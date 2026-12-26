@@ -1934,21 +1934,13 @@ export function isRightPanelOpen(ref: ScopedThreadRef | null): boolean {
   return selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, ref).isOpen;
 }
 
-function selectThreadPanelVisibility(
-  byThreadKey: Record<string, ThreadPanelVisibility>,
-  ref: ScopedThreadRef | null | undefined,
-): ThreadPanelVisibility {
-  if (!ref) return DEFAULT_THREAD_PANEL_VISIBILITY;
-  return byThreadKey[scopedThreadKey(ref)] ?? DEFAULT_THREAD_PANEL_VISIBILITY;
-}
-
+// Codepit fork: the cockpit's tool rail replaces the thread details card, so it never opens.
 export function selectThreadPanelOpen(
-  byThreadKey: Record<string, ThreadPanelVisibility>,
-  ref: ScopedThreadRef | null | undefined,
-  presentation: ThreadPanelPresentation,
+  _byThreadKey: Record<string, ThreadPanelVisibility>,
+  _ref: ScopedThreadRef | null | undefined,
+  _presentation: ThreadPanelPresentation,
 ): boolean {
-  const visibility = selectThreadPanelVisibility(byThreadKey, ref);
-  return presentation === "inline" ? visibility.inlineOpen : visibility.popoverOpen;
+  return false;
 }
 
 export function selectActiveRightPanel(

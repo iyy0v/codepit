@@ -34,6 +34,7 @@ import {
 import { reportMarkdownActionFailure } from "./markdownActionFailure";
 import { WorkspaceEntryTooltip } from "./WorkspaceEntryIcon";
 import { focusedClipboard } from "../../threadPopoutStore";
+import { FilePeek, isPeekableFilePath } from "../../cockpit/FilePeek";
 import { writeTextToClipboard } from "../../hooks/useCopyToClipboard";
 
 interface MarkdownFileLinkProps {
@@ -65,6 +66,12 @@ interface MarkdownFileLinkProps {
   onCopyFile?: (() => void) | undefined;
   /** A link's own label. When set, it renders as an ordinary text link instead of a chip. */
   children?: ReactNode;
+  /** Codepit fork: the folder relative paths resolve from, which turns on the hover sneak peek. */
+  peekCwd?: string | null | undefined;
+  /** Codepit fork: the line the link points at, which the sneak peek centers on. */
+  peekLine?: number | undefined;
+  /** Codepit fork: finds the file on disk the way opening it does, for paths relative to a subfolder. */
+  resolvePeekPath?: (() => Promise<string>) | undefined;
 }
 
 const MARKDOWN_FILE_LINK_CLASS_NAME = "chat-markdown-file-link";
@@ -95,11 +102,15 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
   resolveCopyPaths,
   resolveDragPath,
   children,
+  peekCwd,
+  peekLine,
+  resolvePeekPath,
 }: MarkdownFileLinkProps) {
   const m = useMessages();
   const gt = useGT();
   const nativeDrag = useNativeFileDrag(environmentId, resolveDragPath);
-  const isDirectory = useFileMetadata(environmentId, iconPath)?.kind === "directory";
+  const fileMetadata = useFileMetadata(environmentId, iconPath);
+  const isDirectory = fileMetadata?.kind === "directory";
   const handleOpenInEditor = () => {
     if (!onOpen) {
       return;
@@ -460,6 +471,27 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
         <MarkdownLinkContext value>{children}</MarkdownLinkContext>
       </a>
     );
+  if (
+    environmentId !== null &&
+    peekCwd &&
+    !isDirectory &&
+    !isAppBundle &&
+    isPeekableFilePath(iconPath)
+  ) {
+    return (
+      <FilePeek
+        trigger={trigger}
+        environmentId={environmentId}
+        cwd={peekCwd}
+        path={iconPath}
+        line={peekLine}
+        resolvePath={resolvePeekPath}
+        byteLength={fileMetadata?.byteLength}
+        onOpen={hasPrimaryAction ? handleOpenInFilePreview : undefined}
+        resolveOpenInDiff={resolveOpenInDiff}
+      />
+    );
+  }
   if (sharedTooltip) return withSharedTooltip(trigger, sharedTooltip);
   return (
     <SharedTooltipTrigger
@@ -488,6 +520,8 @@ function areMarkdownFileLinkPropsEqual(
     previous.theme === next.theme &&
     previous.threadRef === next.threadRef &&
     previous.isAppBundle === next.isAppBundle &&
+    previous.peekCwd === next.peekCwd &&
+    previous.peekLine === next.peekLine &&
     previous.onOpen === next.onOpen &&
     previous.onOpenInPanel === next.onOpenInPanel &&
     previous.resolveOpenInDiff === next.resolveOpenInDiff &&

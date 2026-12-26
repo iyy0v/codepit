@@ -1,0 +1,828 @@
+import { useRouter } from "@tanstack/react-router";
+import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
+import { useMessages } from "gt-react";
+import {
+  ArchiveIcon,
+  BotIcon,
+  DownloadIcon,
+  FolderPlusIcon,
+  MoreHorizontalIcon,
+  SearchIcon,
+  SquarePenIcon,
+  SquareTerminalIcon,
+  Trash2Icon,
+  Undo2Icon,
+  XIcon,
+} from "lucide-react";
+import { useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+
+import { ProjectFavicon } from "../components/ProjectFavicon";
+import { ThreadHoverCard, ThreadHoverCardTrigger } from "../components/ThreadHoverCard";
+import { SidebarChromeFooter, SidebarChromeHeader } from "../components/sidebar/SidebarChrome";
+import { SidebarHeaderIconButton } from "../components/sidebar/SidebarThreadHeader";
+import { RelativeTimeLabel } from "../components/sidebar/SidebarThreadRow";
+import { CollapsibleSectionHeader } from "../components/ui/collapsible-section-header";
+import {
+  Menu,
+  MenuItem,
+  MenuPopup,
+  MenuSeparator,
+  MenuSub,
+  MenuSubPopup,
+  MenuSubTrigger,
+  MenuTrigger,
+} from "../components/ui/menu";
+import { SidebarContent, SidebarGroup, SidebarInput } from "../components/ui/sidebar";
+import { isElectron } from "../env";
+import { cn } from "../lib/utils";
+import { useProjects, useQuietThreadShells } from "../state/entities";
+import { usePrimaryEnvironmentId } from "../state/environments";
+import type { ThreadStatusPill } from "../components/Sidebar.logic";
+import {
+  addAgentTab,
+  addTerminalTab,
+  openCockpitTab,
+  openCockpitWorkspace,
+} from "./cockpitNavigation";
+import { shellStatusPill, shellUrgency, useCockpitAttention } from "./cockpitStatus";
+import {
+  readCockpitState,
+  useCockpitStore,
+  type CockpitTab,
+  type CockpitTopic,
+  type CockpitWorkspace,
+} from "./cockpitStore";
+import { NewWorkspaceDialog } from "./NewWorkspaceDialog";
+import { jumpToNextAttention, useCockpitShortcuts } from "./useCockpitShortcuts";
+import { runHerdrImport, useHerdrAutoImport } from "./useHerdrImport";
+import { useRouteCockpitTab } from "./useRouteCockpitTab";
+
+/** Row surfaces match the thread sidebar's cards (see SidebarThreadRow). */
+const ROW_SURFACE =
+  "group/sidebar-row relative w-full cursor-pointer overflow-hidden rounded-md text-left outline-none select-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
+const ROW_ACTIVE =
+  "bg-sidebar-row-active text-sidebar-foreground light:ring-1 light:ring-inset light:ring-sidebar-border/70";
+const ROW_IDLE = "bg-transparent text-sidebar-foreground hover:bg-sidebar-row-hover";
+const ROW_ACTION =
+  "inline-flex cursor-pointer items-center gap-1 rounded-md bg-transparent px-1.5 text-xs text-muted-foreground hover:text-foreground";
+const EMPTY_ACTION =
+  "inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-sidebar-border px-2.5 py-1 text-2xs font-medium text-sidebar-muted-foreground transition-colors hover:bg-sidebar-row-hover hover:text-sidebar-foreground";
+/** Hover swaps the status label for the row's controls, as thread cards swap in Settle. */
+const SLOT_LABEL =
+  "flex items-center self-center tabular-nums text-secondary-label group-has-[:focus-visible]/sidebar-status-slot:absolute group-has-[:focus-visible]/sidebar-status-slot:right-0 group-has-[:focus-visible]/sidebar-status-slot:opacity-0 group-any-hover/sidebar-row:absolute group-any-hover/sidebar-row:right-0 group-any-hover/sidebar-row:opacity-0";
+const SLOT_CONTROLS =
+  "pointer-events-none absolute inset-y-0 right-0 flex items-stretch opacity-0 has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:static has-[:focus-visible]:opacity-100 group-any-hover/sidebar-row:pointer-events-auto group-any-hover/sidebar-row:static group-any-hover/sidebar-row:opacity-100";
+
+type Project = ReturnType<typeof useProjects>[number];
+
+interface WorkspaceSummary {
+  readonly workspace: CockpitWorkspace;
+  readonly project: Project | null;
+  readonly shellByTabId: ReadonlyMap<string, EnvironmentThreadShell>;
+  readonly pill: ThreadStatusPill | null;
+  readonly activityAt: string;
+  readonly agents: number;
+  readonly terminals: number;
+}
+
+function tabTitle(tab: CockpitTab, shell: EnvironmentThreadShell | undefined) {
+  return tab.kind === "agent" ? (shell?.title ?? "New agent") : tab.title;
+}
+
+function summarize(
+  workspace: CockpitWorkspace,
+  shellByKey: ReadonlyMap<string, EnvironmentThreadShell>,
+  projectByKey: ReadonlyMap<string, Project>,
+): WorkspaceSummary {
+  const shellByTabId = new Map<string, EnvironmentThreadShell>();
+  let top: EnvironmentThreadShell | null = null;
+  let activityAt = workspace.createdAt;
+  for (const tab of workspace.tabs) {
+    if (tab.kind !== "agent") continue;
+    const shell = shellByKey.get(`${tab.environmentId}:${tab.threadId}`);
+    if (shell === undefined) continue;
+    shellByTabId.set(tab.id, shell);
+    if (shellUrgency(shell) > shellUrgency(top)) top = shell;
+    const at = resolveThreadActivityTimestamp(shell);
+    if (at !== null && at > activityAt) activityAt = at;
+  }
+  const agents = workspace.tabs.filter((tab) => tab.kind === "agent").length;
+  return {
+    workspace,
+    project:
+      workspace.projectId === null
+        ? null
+        : (projectByKey.get(`${workspace.environmentId}:${workspace.projectId}`) ?? null),
+    shellByTabId,
+    pill: shellStatusPill(top),
+    activityAt,
+    agents,
+    terminals: workspace.tabs.length - agents,
+  };
+}
+
+function matchesQuery(summary: WorkspaceSummary, query: string) {
+  const haystack = [
+    summary.workspace.name,
+    summary.project?.title ?? "",
+    summary.workspace.cwd,
+    ...summary.workspace.tabs.map((tab) => tabTitle(tab, summary.shellByTabId.get(tab.id))),
+  ]
+    .join("\n")
+    .toLowerCase();
+  return query
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((word) => haystack.includes(word));
+}
+
+function InlineRename(props: {
+  readonly value: string;
+  readonly onDone: (next: string | null) => void;
+}) {
+  const [draft, setDraft] = useState(props.value);
+  return (
+    <input
+      autoFocus
+      className="min-w-0 flex-1 rounded-sm bg-background px-1 text-sm outline-1 outline-ring"
+      value={draft}
+      onClick={(event) => event.stopPropagation()}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={() => props.onDone(draft.trim() || null)}
+      onKeyDown={(event) => {
+        event.stopPropagation();
+        if (event.key === "Enter") props.onDone(draft.trim() || null);
+        if (event.key === "Escape") props.onDone(null);
+      }}
+    />
+  );
+}
+
+function StatusLabel({ pill }: { readonly pill: ThreadStatusPill }) {
+  const m = useMessages();
+  return (
+    <span className={cn("inline-flex items-center gap-1 text-xs font-medium", pill.colorClass)}>
+      <span className={cn("size-1.5 rounded-full", pill.dotClass)} />
+      {m(pill.label)}
+    </span>
+  );
+}
+
+function WorkspaceDetails({ summary }: { readonly summary: WorkspaceSummary }) {
+  const m = useMessages();
+  const { workspace } = summary;
+  const note = workspace.notes.trim().split("\n")[0];
+  return (
+    <ThreadHoverCard title={workspace.name}>
+      <span className="truncate font-mono text-2xs" dir="ltr">
+        {workspace.cwd}
+      </span>
+      {workspace.tabs.map((tab) => {
+        const shell = summary.shellByTabId.get(tab.id);
+        const pill = tab.kind === "agent" ? shellStatusPill(shell ?? null) : null;
+        return (
+          <span key={tab.id} className="flex min-w-0 items-center gap-1.5">
+            {tab.kind === "agent" ? (
+              <BotIcon className="size-3 shrink-0" />
+            ) : (
+              <SquareTerminalIcon className="size-3 shrink-0" />
+            )}
+            <span className="min-w-0 truncate text-foreground/80" dir="auto">
+              {tabTitle(tab, shell)}
+            </span>
+            {pill ? (
+              <span className={cn("ml-auto shrink-0", pill.colorClass)}>{m(pill.label)}</span>
+            ) : null}
+          </span>
+        );
+      })}
+      {note ? (
+        <span className="truncate italic" dir="auto">
+          {note}
+        </span>
+      ) : null}
+    </ThreadHoverCard>
+  );
+}
+
+function WorkspaceMenu(props: {
+  readonly workspace: CockpitWorkspace;
+  readonly topics: ReadonlyArray<CockpitTopic>;
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly onRename: () => void;
+}) {
+  const router = useRouter();
+  const { workspace } = props;
+  return (
+    <Menu open={props.open} onOpenChange={props.onOpenChange}>
+      <MenuTrigger
+        render={
+          <button
+            type="button"
+            aria-label="Workspace actions"
+            className={ROW_ACTION}
+            onClick={(event) => event.stopPropagation()}
+          />
+        }
+      >
+        <MoreHorizontalIcon className="size-3.5" />
+      </MenuTrigger>
+      <MenuPopup align="end">
+        <MenuItem onClick={() => void addAgentTab(router, workspace)}>
+          <BotIcon /> New agent tab
+        </MenuItem>
+        <MenuItem onClick={() => addTerminalTab(router, workspace)}>
+          <SquareTerminalIcon /> New terminal tab
+        </MenuItem>
+        <MenuSeparator />
+        <MenuItem onClick={props.onRename}>Rename</MenuItem>
+        <MenuSub>
+          <MenuSubTrigger>Move to topic</MenuSubTrigger>
+          <MenuSubPopup>
+            <MenuItem onClick={() => readCockpitState().moveWorkspace(workspace.id, null)}>
+              No topic
+            </MenuItem>
+            {props.topics.map((topic) => (
+              <MenuItem
+                key={topic.id}
+                onClick={() => readCockpitState().moveWorkspace(workspace.id, topic.id)}
+              >
+                {topic.name}
+              </MenuItem>
+            ))}
+          </MenuSubPopup>
+        </MenuSub>
+        <MenuItem onClick={() => readCockpitState().setWorkspaceArchived(workspace.id, true)}>
+          <ArchiveIcon /> Archive
+        </MenuItem>
+        <MenuSeparator />
+        <MenuItem
+          variant="destructive"
+          onClick={() => readCockpitState().removeWorkspace(workspace.id)}
+        >
+          <Trash2Icon /> Delete workspace
+        </MenuItem>
+      </MenuPopup>
+    </Menu>
+  );
+}
+
+function WorkspaceCard(props: {
+  readonly summary: WorkspaceSummary;
+  readonly active: boolean;
+  readonly topics: ReadonlyArray<CockpitTopic>;
+}) {
+  const router = useRouter();
+  const { summary } = props;
+  const { workspace, project } = summary;
+  const [renaming, setRenaming] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const counts: ReactNode[] = [];
+  if (summary.agents > 0) {
+    counts.push(
+      <span key="agents" className="inline-flex items-center gap-1">
+        <BotIcon className="size-3" />
+        {summary.agents}
+      </span>,
+    );
+  }
+  if (summary.terminals > 0) {
+    counts.push(
+      <span key="terminals" className="inline-flex items-center gap-1">
+        <SquareTerminalIcon className="size-3" />
+        {summary.terminals}
+      </span>,
+    );
+  }
+  const open = () => openCockpitWorkspace(router, workspace);
+  return (
+    <li className="list-none py-0.5">
+      <ThreadHoverCardTrigger
+        card={<WorkspaceDetails summary={summary} />}
+        disabled={renaming || menuOpen}
+        render={
+          <div
+            role="button"
+            tabIndex={0}
+            aria-current={props.active ? "page" : undefined}
+            aria-label={workspace.name}
+            className={cn(ROW_SURFACE, props.active ? ROW_ACTIVE : ROW_IDLE)}
+            onClick={open}
+            onDoubleClick={() => setRenaming(true)}
+            onKeyDown={(event) => {
+              if (event.target !== event.currentTarget) return;
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                open();
+              }
+              if (event.key === "F2") setRenaming(true);
+            }}
+            onContextMenu={(event: ReactMouseEvent) => {
+              event.preventDefault();
+              setMenuOpen(true);
+            }}
+          />
+        }
+      >
+        <div className="relative z-10 px-(--sidebar-row-content-inset) py-(--sidebar-content-inset)">
+          <div className="flex h-5 min-w-0 items-center gap-1.5">
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-clip">
+              {project ? <ProjectFavicon project={project} className="size-4" /> : null}
+              <span
+                className="min-w-0 truncate text-xs font-normal text-secondary-label"
+                dir="auto"
+              >
+                {project?.title ?? workspace.cwd}
+              </span>
+            </div>
+            <span className="group/sidebar-status-slot relative ml-auto flex h-5 shrink-0 items-stretch justify-end text-xs">
+              <span className={SLOT_LABEL}>
+                {summary.pill ? (
+                  <StatusLabel pill={summary.pill} />
+                ) : (
+                  <RelativeTimeLabel timestamp={summary.activityAt} />
+                )}
+              </span>
+              <span
+                className={cn(SLOT_CONTROLS, menuOpen && "pointer-events-auto static opacity-100")}
+              >
+                <WorkspaceMenu
+                  workspace={workspace}
+                  topics={props.topics}
+                  open={menuOpen}
+                  onOpenChange={setMenuOpen}
+                  onRename={() => setRenaming(true)}
+                />
+                <button
+                  type="button"
+                  aria-label="Archive workspace"
+                  className={cn(ROW_ACTION, "-mr-1")}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    readCockpitState().setWorkspaceArchived(workspace.id, true);
+                  }}
+                >
+                  <ArchiveIcon className="size-3.5" />
+                  Archive
+                </button>
+              </span>
+            </span>
+          </div>
+          <div className="mt-1 flex h-5 min-w-0 items-center gap-1.5">
+            {renaming ? (
+              <InlineRename
+                value={workspace.name}
+                onDone={(next) => {
+                  setRenaming(false);
+                  if (next) readCockpitState().renameWorkspace(workspace.id, next);
+                }}
+              />
+            ) : (
+              <span
+                className="min-w-0 truncate text-start text-sm font-medium text-sidebar-foreground"
+                dir="auto"
+              >
+                {workspace.name}
+              </span>
+            )}
+          </div>
+          {counts.length > 0 ? (
+            <div className="mt-1 flex h-5 min-w-0 items-center gap-2.5 text-xs text-secondary-label">
+              {counts}
+            </div>
+          ) : null}
+        </div>
+      </ThreadHoverCardTrigger>
+    </li>
+  );
+}
+
+function TabRows(props: {
+  readonly summary: WorkspaceSummary;
+  readonly routeTabId: string | null;
+}) {
+  const router = useRouter();
+  const { workspace } = props.summary;
+  return workspace.tabs.map((tab) => {
+    const shell = props.summary.shellByTabId.get(tab.id);
+    const pill = tab.kind === "agent" ? shellStatusPill(shell ?? null) : null;
+    const active = props.routeTabId === tab.id;
+    return (
+      <li key={tab.id} className="list-none">
+        <div
+          role="button"
+          tabIndex={0}
+          aria-current={active ? "page" : undefined}
+          className={cn(
+            ROW_SURFACE,
+            active ? ROW_ACTIVE : ROW_IDLE,
+            "flex h-8 items-center gap-2.5 ps-7 pe-2.5",
+          )}
+          onClick={() => openCockpitTab(router, workspace, tab)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              openCockpitTab(router, workspace, tab);
+            }
+          }}
+        >
+          {tab.kind === "agent" ? (
+            <BotIcon className="size-3.5 shrink-0 text-(--sidebar-icon-color)" />
+          ) : (
+            <SquareTerminalIcon className="size-3.5 shrink-0 text-(--sidebar-icon-color)" />
+          )}
+          <span
+            className={cn(
+              "min-w-0 flex-1 truncate text-sm",
+              active ? "text-sidebar-foreground" : "text-sidebar-foreground/80",
+            )}
+            dir="auto"
+          >
+            {tabTitle(tab, shell)}
+          </span>
+          <span className="group/sidebar-status-slot relative flex h-5 shrink-0 items-stretch justify-end text-xs">
+            {pill ? (
+              <span className={SLOT_LABEL}>
+                <StatusLabel pill={pill} />
+              </span>
+            ) : null}
+            <span className={SLOT_CONTROLS}>
+              <button
+                type="button"
+                aria-label="Close tab"
+                className={cn(ROW_ACTION, "-mr-1")}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  const state = readCockpitState();
+                  state.removeTab(workspace.id, tab.id);
+                  if (!active) return;
+                  const next = state.workspaces
+                    .find((candidate) => candidate.id === workspace.id)
+                    ?.tabs.find((candidate) => candidate.id !== tab.id);
+                  if (next) openCockpitTab(router, workspace, next);
+                  else void router.navigate({ to: "/" });
+                }}
+              >
+                <XIcon className="size-3.5" />
+              </button>
+            </span>
+          </span>
+        </div>
+      </li>
+    );
+  });
+}
+
+function TopicHeader(props: {
+  readonly topic: CockpitTopic;
+  readonly count: number;
+  readonly onNewWorkspace: (topicId: string) => void;
+}) {
+  const { topic } = props;
+  const [renaming, setRenaming] = useState(false);
+  if (renaming) {
+    return (
+      <li className="mx-0.5 mt-2 flex h-8 list-none items-center px-1">
+        <InlineRename
+          value={topic.name}
+          onDone={(next) => {
+            setRenaming(false);
+            if (next) readCockpitState().renameTopic(topic.id, next);
+          }}
+        />
+      </li>
+    );
+  }
+  return (
+    <li
+      className="group/topic relative mx-0.5 mt-2 list-none"
+      onDoubleClick={() => setRenaming(true)}
+    >
+      <CollapsibleSectionHeader
+        expanded={!topic.collapsed}
+        onClick={() => readCockpitState().toggleTopic(topic.id)}
+        accessory={<span className="font-normal tabular-nums">{props.count}</span>}
+      >
+        {topic.name}
+      </CollapsibleSectionHeader>
+      <span className="absolute inset-y-0 right-0 flex items-center bg-sidebar opacity-0 group-hover/topic:opacity-100 has-data-popup-open:opacity-100">
+        <Menu>
+          <MenuTrigger
+            render={<button type="button" aria-label="Topic actions" className={ROW_ACTION} />}
+          >
+            <MoreHorizontalIcon className="size-3.5" />
+          </MenuTrigger>
+          <MenuPopup align="end">
+            <MenuItem onClick={() => props.onNewWorkspace(topic.id)}>New workspace here</MenuItem>
+            <MenuItem onClick={() => setRenaming(true)}>Rename topic</MenuItem>
+            <MenuSeparator />
+            <MenuItem
+              variant="destructive"
+              onClick={() => readCockpitState().removeTopic(topic.id)}
+            >
+              Remove topic (keeps workspaces)
+            </MenuItem>
+          </MenuPopup>
+        </Menu>
+      </span>
+    </li>
+  );
+}
+
+function ArchivedRow({ summary }: { readonly summary: WorkspaceSummary }) {
+  const router = useRouter();
+  const { workspace, project } = summary;
+  const restore = () => readCockpitState().setWorkspaceArchived(workspace.id, false);
+  return (
+    <li className="list-none">
+      <div
+        role="button"
+        tabIndex={0}
+        className={cn(
+          ROW_SURFACE,
+          "flex h-9 items-center gap-2.5 px-2.5 text-sidebar-muted-foreground/75 hover:bg-sidebar-row-hover hover:text-sidebar-foreground",
+        )}
+        onClick={() => {
+          restore();
+          openCockpitWorkspace(router, workspace);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            restore();
+            openCockpitWorkspace(router, workspace);
+          }
+        }}
+      >
+        {project ? (
+          <span className="flex shrink-0 opacity-60">
+            <ProjectFavicon project={project} className="size-4" />
+          </span>
+        ) : null}
+        <span className="min-w-0 flex-1 truncate text-sm" dir="auto">
+          {workspace.name}
+        </span>
+        <span className="group/sidebar-status-slot relative ml-auto flex h-6 shrink-0 items-stretch justify-end text-xs">
+          <span className={SLOT_LABEL}>
+            <RelativeTimeLabel timestamp={workspace.archivedAt ?? summary.activityAt} />
+          </span>
+          <span className={SLOT_CONTROLS}>
+            <button
+              type="button"
+              aria-label="Restore workspace"
+              className={ROW_ACTION}
+              onClick={(event) => {
+                event.stopPropagation();
+                restore();
+              }}
+            >
+              <Undo2Icon className="size-3.5" />
+            </button>
+            <button
+              type="button"
+              aria-label="Delete workspace"
+              className={cn(ROW_ACTION, "-mr-1")}
+              onClick={(event) => {
+                event.stopPropagation();
+                readCockpitState().removeWorkspace(workspace.id);
+              }}
+            >
+              <Trash2Icon className="size-3.5" />
+            </button>
+          </span>
+        </span>
+      </div>
+    </li>
+  );
+}
+
+/** The left sidebar: workspaces in place of threads, styled like the thread list. */
+export function WorkspaceSidebar() {
+  const router = useRouter();
+  const topics = useCockpitStore((state) => state.topics);
+  const workspaces = useCockpitStore((state) => state.workspaces);
+  const activeWorkspaceId = useCockpitStore((state) => state.activeWorkspaceId);
+  const routeTab = useRouteCockpitTab();
+  const attention = useCockpitAttention(workspaces);
+  const environmentId = usePrimaryEnvironmentId();
+  const shells = useQuietThreadShells();
+  const projects = useProjects();
+  const [query, setQuery] = useState("");
+  const [archivedOpen, setArchivedOpen] = useState(false);
+  const [dialog, setDialog] = useState<{ open: boolean; topicId: string | null }>({
+    open: false,
+    topicId: null,
+  });
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  useCockpitShortcuts(routeTab, attention);
+  useHerdrAutoImport();
+
+  const shellByKey = new Map(shells.map((shell) => [`${shell.environmentId}:${shell.id}`, shell]));
+  const projectByKey = new Map(
+    projects.map((project) => [`${project.environmentId}:${project.id}`, project]),
+  );
+  const summaries = workspaces.map((workspace) => summarize(workspace, shellByKey, projectByKey));
+  const live = summaries.filter((summary) => !summary.workspace.archivedAt);
+  const archived = summaries
+    .filter((summary) => summary.workspace.archivedAt)
+    .toSorted((a, b) => (b.workspace.archivedAt ?? "").localeCompare(a.workspace.archivedAt ?? ""));
+  const currentWorkspaceId = routeTab?.workspace.id ?? activeWorkspaceId;
+  const routeTabId = routeTab?.tab.id ?? null;
+  const trimmedQuery = query.trim().toLowerCase();
+  const results =
+    trimmedQuery === "" ? null : summaries.filter((summary) => matchesQuery(summary, trimmedQuery));
+  const waiting = attention.filter((entry) => entry.urgency === 3).length;
+  const openDialog = (topicId: string | null) => setDialog({ open: true, topicId });
+
+  const renderWorkspace = (summary: WorkspaceSummary) => {
+    const active = summary.workspace.id === currentWorkspaceId;
+    return [
+      <WorkspaceCard
+        key={summary.workspace.id}
+        summary={summary}
+        active={active}
+        topics={topics}
+      />,
+      active && routeTab !== null ? (
+        <TabRows key={`${summary.workspace.id}:tabs`} summary={summary} routeTabId={routeTabId} />
+      ) : null,
+    ];
+  };
+
+  return (
+    <>
+      <SidebarChromeHeader isElectron={isElectron} />
+      <SidebarContent
+        className="min-h-full"
+        fixedHeader={
+          <SidebarGroup className="z-[1]">
+            <div className="isolate flex items-center gap-1">
+              <div className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-within:bg-sidebar-row-hover focus-within:text-sidebar-foreground focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring/70">
+                <SearchIcon className="size-4 shrink-0 text-(--sidebar-icon-color)" />
+                <SidebarInput
+                  ref={searchInputRef}
+                  nativeInput
+                  type="search"
+                  dir="auto"
+                  value={query}
+                  placeholder="Search"
+                  aria-label="Search workspaces"
+                  onChange={(event) => setQuery(event.currentTarget.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") setQuery("");
+                    if (event.key === "Enter" && results?.[0]) {
+                      openCockpitWorkspace(router, results[0].workspace);
+                      setQuery("");
+                    }
+                  }}
+                  className="min-w-0 flex-1"
+                />
+                {query ? (
+                  <button
+                    type="button"
+                    aria-label="Clear workspace search"
+                    className={ROW_ACTION}
+                    onClick={() => {
+                      setQuery("");
+                      searchInputRef.current?.focus();
+                    }}
+                  >
+                    <XIcon className="size-3" />
+                  </button>
+                ) : null}
+              </div>
+              <div className="flex shrink-0 items-center">
+                {waiting > 0 ? (
+                  <button
+                    type="button"
+                    className="mx-1 rounded-full bg-warning/20 px-1.5 text-2xs font-medium text-warning-foreground tabular-nums hover:bg-warning/30"
+                    title="Agents waiting for you. Click or press Alt+` to jump to the next one."
+                    onClick={() => jumpToNextAttention(router, attention, routeTabId)}
+                  >
+                    {waiting}
+                  </button>
+                ) : null}
+                <Menu>
+                  <MenuTrigger
+                    render={
+                      <button
+                        type="button"
+                        aria-label="More workspace actions"
+                        className={cn(ROW_ACTION, "size-7 justify-center")}
+                      />
+                    }
+                  >
+                    <MoreHorizontalIcon className="size-4" />
+                  </MenuTrigger>
+                  <MenuPopup align="end">
+                    <MenuItem
+                      onClick={() => readCockpitState().addTopic(`Topic ${topics.length + 1}`)}
+                    >
+                      <FolderPlusIcon /> New topic
+                    </MenuItem>
+                    <MenuItem
+                      disabled={environmentId === null}
+                      onClick={() => {
+                        if (environmentId !== null) void runHerdrImport(environmentId, false);
+                      }}
+                    >
+                      <DownloadIcon /> Import from herdr
+                    </MenuItem>
+                  </MenuPopup>
+                </Menu>
+                <SidebarHeaderIconButton label="New workspace" onClick={() => openDialog(null)}>
+                  <SquarePenIcon />
+                </SidebarHeaderIconButton>
+              </div>
+            </div>
+          </SidebarGroup>
+        }
+      >
+        <SidebarGroup className="flex-1" role="presentation">
+          {results !== null ? (
+            results.length > 0 ? (
+              <ul className="flex flex-col gap-px">
+                {results.map((summary) => (
+                  <WorkspaceCard
+                    key={summary.workspace.id}
+                    summary={summary}
+                    active={summary.workspace.id === currentWorkspaceId}
+                    topics={topics}
+                  />
+                ))}
+              </ul>
+            ) : (
+              <p
+                role="status"
+                className="px-2 py-6 text-center text-xs text-sidebar-muted-foreground"
+              >
+                No workspaces found
+              </p>
+            )
+          ) : (
+            <ul className="relative flex flex-1 flex-col gap-px">
+              {workspaces.length === 0 ? (
+                <li className="flex list-none flex-col items-center gap-2 px-2 py-6 text-center text-xs text-muted-foreground/60">
+                  <span>No workspaces yet</span>
+                  <button type="button" className={EMPTY_ACTION} onClick={() => openDialog(null)}>
+                    <SquarePenIcon className="-mx-0.5 size-3" />
+                    New workspace
+                  </button>
+                  {environmentId !== null ? (
+                    <button
+                      type="button"
+                      className={EMPTY_ACTION}
+                      onClick={() => void runHerdrImport(environmentId, false)}
+                    >
+                      <DownloadIcon className="-mx-0.5 size-3" />
+                      Import from herdr
+                    </button>
+                  ) : null}
+                </li>
+              ) : null}
+              {live
+                .filter((summary) => summary.workspace.topicId === null)
+                .flatMap(renderWorkspace)}
+              {topics.flatMap((topic) => {
+                const members = live.filter((summary) => summary.workspace.topicId === topic.id);
+                return [
+                  <TopicHeader
+                    key={`topic:${topic.id}`}
+                    topic={topic}
+                    count={members.length}
+                    onNewWorkspace={openDialog}
+                  />,
+                  ...(topic.collapsed ? [] : members.flatMap(renderWorkspace)),
+                ];
+              })}
+              {archived.length > 0 ? (
+                <li className="relative mx-0.5 mt-auto h-8 list-none pt-2">
+                  <CollapsibleSectionHeader
+                    expanded={archivedOpen}
+                    onClick={() => setArchivedOpen(!archivedOpen)}
+                    accessory={<span className="font-normal tabular-nums">{archived.length}</span>}
+                  >
+                    Archived
+                  </CollapsibleSectionHeader>
+                </li>
+              ) : null}
+              {archivedOpen
+                ? archived.map((summary) => (
+                    <ArchivedRow key={summary.workspace.id} summary={summary} />
+                  ))
+                : null}
+            </ul>
+          )}
+        </SidebarGroup>
+      </SidebarContent>
+      <SidebarChromeFooter isElectron={isElectron} showUtilityLinks={false} />
+      <NewWorkspaceDialog
+        key={dialog.open ? `open:${dialog.topicId}` : "closed"}
+        open={dialog.open}
+        onOpenChange={(next) => setDialog((current) => ({ ...current, open: next }))}
+        defaultTopicId={dialog.topicId}
+      />
+    </>
+  );
+}

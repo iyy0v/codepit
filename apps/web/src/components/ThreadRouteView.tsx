@@ -13,6 +13,8 @@ import { T, useMessages } from "gt-react";
 import { useEffect, useState } from "react";
 
 import ChatView from "./ChatView";
+import { CockpitWorkspaceFrame } from "../cockpit/CockpitWorkspaceFrame";
+import { useRouteCockpitTab } from "../cockpit/useRouteCockpitTab";
 import { PoppedOutThreadState } from "./ThreadPopoutHost";
 import { WorkspacePageHeader } from "./WorkspacePageHeader";
 import { BackgroundThreadContext, HiddenThreadContext } from "./chat/backgroundThread";
@@ -90,6 +92,7 @@ export function ThreadRouteView({
   target: ThreadRouteTarget;
   background?: boolean;
 }) {
+  const cockpitTab = useRouteCockpitTab();
   const navigate = useNavigate();
   // Matches still name the thread being left while a navigation away from it loads.
   const navigating = useRouterState({ select: (state) => state.isLoading });
@@ -282,7 +285,13 @@ export function ThreadRouteView({
       inert={background}
     >
       <BackgroundThreadContext value={background}>
-        <HiddenThreadContext value={background}>{view}</HiddenThreadContext>
+        <HiddenThreadContext value={background}>
+          {cockpitTab && view ? (
+            <CockpitWorkspaceFrame current={cockpitTab}>{view}</CockpitWorkspaceFrame>
+          ) : (
+            view
+          )}
+        </HiddenThreadContext>
       </BackgroundThreadContext>
       {background ? null : redirect}
     </SidebarInset>

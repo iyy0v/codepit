@@ -281,6 +281,11 @@ import * as DatabaseStorage from "./persistence/DatabaseStorage.ts";
 import * as StorageCleanup from "./storageCleanup.ts";
 import * as TerminalManager from "./terminal/Manager.ts";
 import { makePrepareTerminalLaunch } from "./workspace/restoreMissingWorktree.ts";
+import { readHerdrSession } from "./cockpit/HerdrSession.ts";
+import { listDockerContainers, readDockerLogs, runDockerAction } from "./cockpit/Docker.ts";
+import { readFolderUsage } from "./cockpit/FolderUsage.ts";
+import { listListeningPorts } from "./cockpit/Ports.ts";
+import * as ProcessRunner from "./processRunner.ts";
 import { terminalOutputStream, withOutputWindow } from "./terminal/OutputProtocol.ts";
 import { withSocketHeartbeat } from "./socketHeartbeat.ts";
 import * as ServerBrowser from "./preview/ServerBrowser.ts";
@@ -1327,6 +1332,17 @@ const TERMINAL_WS_RPC_TAGS = [
 ] as const;
 export const TerminalWsRpcGroup = pickServerWsRpcGroup(TERMINAL_WS_RPC_TAGS);
 
+// Codepit: host reads and actions behind the cockpit.
+const COCKPIT_WS_RPC_TAGS = [
+  WS_METHODS.cockpitReadHerdrSession,
+  WS_METHODS.cockpitDockerList,
+  WS_METHODS.cockpitDockerAction,
+  WS_METHODS.cockpitDockerLogs,
+  WS_METHODS.cockpitListPorts,
+  WS_METHODS.cockpitFolderUsage,
+] as const;
+export const CockpitWsRpcGroup = pickServerWsRpcGroup(COCKPIT_WS_RPC_TAGS);
+
 const EXTRACTED_WS_RPC_TAGS = new Set<string>([
   ...SERVER_CONFIG_WS_RPC_TAGS,
   ...SERVER_LIFECYCLE_TELEMETRY_WS_RPC_TAGS,
@@ -1335,6 +1351,7 @@ const EXTRACTED_WS_RPC_TAGS = new Set<string>([
   ...ORCHESTRATION_DISPATCH_WS_RPC_TAGS,
   ...VCS_STATUS_AND_WORKSPACE_WS_RPC_TAGS,
   ...TERMINAL_WS_RPC_TAGS,
+  ...COCKPIT_WS_RPC_TAGS,
 ]);
 type ExtractedWsRpcTag =
   | (typeof SERVER_CONFIG_WS_RPC_TAGS)[number]
@@ -1343,7 +1360,8 @@ type ExtractedWsRpcTag =
   | (typeof ORCHESTRATION_READ_WS_RPC_TAGS)[number]
   | (typeof ORCHESTRATION_DISPATCH_WS_RPC_TAGS)[number]
   | (typeof VCS_STATUS_AND_WORKSPACE_WS_RPC_TAGS)[number]
-  | (typeof TERMINAL_WS_RPC_TAGS)[number];
+  | (typeof TERMINAL_WS_RPC_TAGS)[number]
+  | (typeof COCKPIT_WS_RPC_TAGS)[number];
 type RemainingWsRpc = Exclude<ServerWsRpc, { readonly _tag: ExtractedWsRpcTag }>;
 
 // RpcGroup.toLayer derives each handler's requirements by scanning every RPC in
@@ -3349,6 +3367,31 @@ export const layerVcsStatusAndWorkspaceWsRpc = VcsStatusAndWorkspaceWsRpcGroup.t
   }),
 );
 
+export const layerCockpitWsRpc = CockpitWsRpcGroup.toLayer(
+  Effect.gen(function* () {
+    const fileSystem = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const processRunner = yield* ProcessRunner.ProcessRunner;
+    const withRunner = Effect.provideService(ProcessRunner.ProcessRunner, processRunner);
+    return CockpitWsRpcGroup.of({
+      [WS_METHODS.cockpitReadHerdrSession]: () =>
+        readHerdrSession().pipe(
+          Effect.provideService(FileSystem.FileSystem, fileSystem),
+          Effect.provideService(Path.Path, path),
+        ),
+      [WS_METHODS.cockpitDockerList]: () => listDockerContainers().pipe(withRunner),
+      [WS_METHODS.cockpitDockerAction]: (input) => runDockerAction(input).pipe(withRunner),
+      [WS_METHODS.cockpitDockerLogs]: (input) => readDockerLogs(input).pipe(withRunner),
+      [WS_METHODS.cockpitListPorts]: () =>
+        listListeningPorts().pipe(
+          withRunner,
+          Effect.provideService(FileSystem.FileSystem, fileSystem),
+        ),
+      [WS_METHODS.cockpitFolderUsage]: (input) => readFolderUsage(input),
+    });
+  }),
+).pipe(Layer.provide(ProcessRunner.layer));
+
 export const layerTerminalWsRpc = TerminalWsRpcGroup.toLayer(
   Effect.gen(function* () {
     const threadManagement = yield* ThreadManagementService.ThreadManagementService;
@@ -3426,6 +3469,7 @@ const layerWsRpc = (
     }),
     layerVcsStatusAndWorkspaceWsRpc,
     layerTerminalWsRpc,
+    layerCockpitWsRpc,
     Layer.effectContext(
       Effect.gen(function* () {
         const currentSessionId = currentSession.sessionId;

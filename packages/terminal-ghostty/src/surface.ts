@@ -2560,6 +2560,8 @@ export class GhosttyTerminalSurface {
       this.canvas.width = canvasConfiguration.width;
       this.canvas.height = canvasConfiguration.height;
       this.context.setTransform(canvasConfiguration.ratio, 0, 0, canvasConfiguration.ratio, 0, 0);
+      // Codepit fork: unhinted glyph outlines read smoother; resizing resets this, so set it here.
+      this.context.textRendering = "geometricPrecision";
       this.canvasConfigured = true;
       this.canvasDevicePixelRatio = canvasConfiguration.ratio;
     }

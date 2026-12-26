@@ -59,7 +59,9 @@ const STANDARD_THEME_PREVIEW_COLORS: Record<
 export const STANDARD_THEME_CARDS: ReadonlyArray<ThemeCardDefinition> = [
   {
     id: "default",
-    label: "T3 Code",
+    // Codepit fork: the standard look, renamed with the app.
+    // oxlint-disable-next-line t3code/no-untranslated-copy -- a theme's proper name, like the built-in themes'
+    label: "Classic",
     previews: (["light", "dark"] as const).map((mode) => ({
       mode,
       colors: STANDARD_THEME_PREVIEW_COLORS[mode],

@@ -268,42 +268,43 @@ function hexToGhosttyColor(hex: string): GhosttyColor {
   return { r: (value >> 16) & 255, g: (value >> 8) & 255, b: value & 255 };
 }
 
+// Codepit fork: a softer, more saturated palette than the VS Code defaults, tuned to the violet brand.
 const TERMINAL_PALETTES = {
   light: [
-    "#000000",
-    "#cd3131",
-    "#107c10",
-    "#949800",
-    "#0451a5",
-    "#bc05bc",
-    "#0598bc",
-    "#555555",
-    "#666666",
-    "#cd3131",
-    "#14ce14",
-    "#b5ba00",
-    "#0451a5",
-    "#bc05bc",
-    "#0598bc",
-    "#a5a5a5",
+    "#2e3040",
+    "#d6335a",
+    "#12955f",
+    "#a87500",
+    "#2f63d9",
+    "#8b3fe0",
+    "#0b8e9a",
+    "#8a8fa3",
+    "#5c6078",
+    "#e5486d",
+    "#1aab70",
+    "#c28a00",
+    "#4479ef",
+    "#9f55f0",
+    "#13a3b0",
+    "#b4b8c8",
   ].map(hexToGhosttyColor),
   dark: [
-    "#000000",
-    "#cd3131",
-    "#0dbc79",
-    "#e5e510",
-    "#2472c8",
-    "#bc3fbc",
-    "#11a8cd",
-    "#e5e5e5",
-    "#666666",
-    "#f14c4c",
-    "#23d18b",
-    "#f5f543",
-    "#3b8eea",
-    "#d670d6",
-    "#29b8db",
-    "#e5e5e5",
+    "#2e3040",
+    "#ff6e8a",
+    "#6ee7a8",
+    "#fcd56b",
+    "#7aa7ff",
+    "#c792ff",
+    "#5ee0e6",
+    "#c9cede",
+    "#5c6078",
+    "#ff8fa6",
+    "#8ff5c0",
+    "#ffe48f",
+    "#9cbdff",
+    "#dab3ff",
+    "#8cecf0",
+    "#f2f4fa",
   ].map(hexToGhosttyColor),
 };
 
@@ -346,9 +347,13 @@ function readThemeColor(styles: CSSStyleDeclaration, variable: string, fallback:
   return normalizeComputedColor(styles.getPropertyValue(variable), fallback);
 }
 
+// Codepit fork: with no font chosen, prefer a Nerd Font so prompt glyphs and ligatures render.
+const PREFERRED_TERMINAL_FONTS =
+  "JetBrainsMono Nerd Font, JetBrains Mono, Fira Code, Cascadia Code";
+
 function terminalFontOptions(family: string, size: number): { family?: string; size: number } {
   const trimmed = family.trim();
-  return trimmed.length > 0 ? { family: trimmed, size } : { size };
+  return { family: trimmed.length > 0 ? trimmed : PREFERRED_TERMINAL_FONTS, size };
 }
 
 export function terminalThemeFromApp(mountElement?: HTMLElement | null): GhosttyTheme {
@@ -2104,7 +2109,8 @@ export default function ThreadTerminalDrawer({
   );
 
   const drawerClassName = cn(
-    "relative flex min-w-0 flex-col overflow-hidden bg-background",
+    // Codepit fork: the drawer shares the terminal's tinted background, so no box shows around it.
+    "relative flex min-w-0 flex-col overflow-hidden bg-(--terminal-background)",
     isPanel ? "h-full flex-1" : "z-45 shrink-0 border-t border-foreground/17",
   );
 

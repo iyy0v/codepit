@@ -1381,8 +1381,8 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   --code-foreground: var(--foreground);
   --terminal-background: var(--background);
   --terminal-foreground: var(--foreground);
-  --terminal-cursor: rgb(38 56 78);
-  --terminal-selection-background: rgb(37 63 99 / 20%);
+  --terminal-cursor: #7c3aed;
+  --terminal-selection-background: rgb(124 58 237 / 18%);
 
   @variant dark {
     color-scheme: dark;
@@ -1429,8 +1429,11 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     --sidebar-row-active: var(--accent);
     --sidebar-row-selected: var(--muted);
     --sidebar-stage-fade: var(--card);
-    --terminal-cursor: rgb(180 203 255);
-    --terminal-selection-background: rgb(180 203 255 / 25%);
+    /* Codepit fork: a faint violet tint and violet cursor/selection for terminals. */
+    --terminal-background: #0b0a12;
+    --terminal-foreground: #e6e8f2;
+    --terminal-cursor: #a78bfa;
+    --terminal-selection-background: rgb(139 92 246 / 32%);
   }
 }
 
@@ -2463,6 +2466,21 @@ code {
   font-weight: 700;
 }
 
+/* Codepit: Cockpit themes tint inline code and bold labels with the theme's accent, so the
+   names, paths and "Label:" leads in an agent's reply stand out when skimming. */
+html[data-theme-id^="cockpit-"] .chat-markdown:not(.user-message-markdown) {
+  & :not(pre) > code {
+    background: color-mix(in srgb, var(--app-theme-accent) 14%, transparent);
+    color: color-mix(in srgb, var(--app-theme-accent) 55%, var(--foreground));
+  }
+  & strong {
+    color: color-mix(in srgb, var(--app-theme-accent) 30%, var(--foreground));
+  }
+  & :is(h1, h2, h3) {
+    color: color-mix(in srgb, var(--app-theme-accent) 45%, var(--foreground));
+  }
+}
+
 .chat-markdown pre {
   max-width: 100%;
   overflow-x: auto;
@@ -2999,4 +3017,44 @@ code {
 
 .messages-timeline-scroll:focus-visible {
   outline: none;
+}
+
+:root {
+  /* Codepit: the brand's violet, used by the sidebar wordmark. */
+  --cockpit-brand-from: #8b5cf6;
+  --cockpit-brand-to: #6d28d9;
+}
+
+:root.dark {
+  --cockpit-brand-from: #c4b5fd;
+  --cockpit-brand-to: #8b5cf6;
+}
+
+/* Codepit: controls pinned to the window's right edge clear the tool rail and its panel. */
+[data-cockpit-tools] {
+  --workspace-controls-right: calc(
+    env(safe-area-inset-right) + 0.75rem + var(--cockpit-tools-width)
+  );
+}
+.wco [data-cockpit-tools] {
+  --workspace-controls-right: calc(
+    100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px) + 0.75rem +
+      var(--cockpit-tools-width)
+  );
+}
+
+/* Codepit: inside a workspace the tab bar takes the top row, so the thread's pinned
+   title bar controls drop to its header below. */
+[data-cockpit-frame-body] {
+  --workspace-controls-top: calc(env(titlebar-area-y, 0px) + 2.5rem);
+  --workspace-controls-right: calc(
+    env(safe-area-inset-right) + 0.75rem + var(--cockpit-tools-width, 0px) +
+      var(--cockpit-frame-right)
+  );
+}
+.wco [data-cockpit-frame-body] {
+  --workspace-controls-right: calc(
+    100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px) + 0.75rem +
+      var(--cockpit-tools-width, 0px) + var(--cockpit-frame-right)
+  );
 }

@@ -140,6 +140,21 @@ import {
   AgentSessionScanError,
 } from "./agentSessions.ts";
 import {
+  CockpitDockerActionInput,
+  CockpitDockerActionResult,
+  CockpitDockerListInput,
+  CockpitDockerListResult,
+  CockpitDockerLogsInput,
+  CockpitFolderUsageInput,
+  CockpitFolderUsageResult,
+  CockpitListPortsInput,
+  CockpitListPortsResult,
+  CockpitDockerLogsResult,
+  CockpitHostError,
+  CockpitReadHerdrSessionInput,
+  CockpitReadHerdrSessionResult,
+} from "./cockpit.ts";
+import {
   AssetAccessError,
   AssetCreateUrlInput,
   AssetCreateUrlResult,
@@ -567,6 +582,12 @@ export const WS_METHODS = {
   filesystemGetMetadata: "filesystem.getMetadata",
   agentSessionsScan: "agentSessions.scan",
   agentSessionsImport: "agentSessions.import",
+  cockpitReadHerdrSession: "cockpit.readHerdrSession",
+  cockpitDockerList: "cockpit.dockerList",
+  cockpitDockerAction: "cockpit.dockerAction",
+  cockpitDockerLogs: "cockpit.dockerLogs",
+  cockpitListPorts: "cockpit.listPorts",
+  cockpitFolderUsage: "cockpit.folderUsage",
   assetsCreateUrl: "assets.createUrl",
   assetsPersistChatAttachments: "assets.persistChatAttachments",
   attachmentsCreateUploadUrl: "attachments.createUploadUrl",
@@ -1982,6 +2003,42 @@ const WsAgentSessionsImportRpc = Rpc.make(WS_METHODS.agentSessionsImport, {
   ]),
 });
 
+const WsCockpitReadHerdrSessionRpc = Rpc.make(WS_METHODS.cockpitReadHerdrSession, {
+  payload: CockpitReadHerdrSessionInput,
+  success: CockpitReadHerdrSessionResult,
+  error: Schema.Union([CockpitHostError, EnvironmentAuthorizationError]),
+});
+
+const WsCockpitDockerListRpc = Rpc.make(WS_METHODS.cockpitDockerList, {
+  payload: CockpitDockerListInput,
+  success: CockpitDockerListResult,
+  error: Schema.Union([CockpitHostError, EnvironmentAuthorizationError]),
+});
+
+const WsCockpitDockerActionRpc = Rpc.make(WS_METHODS.cockpitDockerAction, {
+  payload: CockpitDockerActionInput,
+  success: CockpitDockerActionResult,
+  error: Schema.Union([CockpitHostError, EnvironmentAuthorizationError]),
+});
+
+const WsCockpitDockerLogsRpc = Rpc.make(WS_METHODS.cockpitDockerLogs, {
+  payload: CockpitDockerLogsInput,
+  success: CockpitDockerLogsResult,
+  error: Schema.Union([CockpitHostError, EnvironmentAuthorizationError]),
+});
+
+const WsCockpitListPortsRpc = Rpc.make(WS_METHODS.cockpitListPorts, {
+  payload: CockpitListPortsInput,
+  success: CockpitListPortsResult,
+  error: Schema.Union([CockpitHostError, EnvironmentAuthorizationError]),
+});
+
+const WsCockpitFolderUsageRpc = Rpc.make(WS_METHODS.cockpitFolderUsage, {
+  payload: CockpitFolderUsageInput,
+  success: CockpitFolderUsageResult,
+  error: Schema.Union([CockpitHostError, EnvironmentAuthorizationError]),
+});
+
 const WsAssetsCreateUrlRpc = Rpc.make(WS_METHODS.assetsCreateUrl, {
   payload: AssetCreateUrlInput,
   success: AssetCreateUrlResult,
@@ -2984,6 +3041,12 @@ export const WsRpcGroup = RpcGroup.make(
   WsWorkspaceLayoutCommandsRpc,
   WsWorkspaceApproveLayoutCommandsRpc,
   WsFilesystemGetMetadataRpc,
+  WsCockpitReadHerdrSessionRpc,
+  WsCockpitDockerListRpc,
+  WsCockpitDockerActionRpc,
+  WsCockpitDockerLogsRpc,
+  WsCockpitListPortsRpc,
+  WsCockpitFolderUsageRpc,
   WsAgentSessionsScanRpc,
   WsAgentSessionsImportRpc,
   WsAssetsCreateUrlRpc,

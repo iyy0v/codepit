@@ -58,6 +58,12 @@ import {
 import { useUiStateStore } from "../uiStateStore";
 import { environmentProjects } from "../state/projects";
 import { primaryEnvironmentIdAtom } from "../state/primaryEnvironment";
+import { findAgentTab, readCockpitState } from "../cockpit/cockpitStore";
+
+function cockpitNotificationBody(threadId: string, title: string): string {
+  const owner = findAgentTab(readCockpitState().workspaces, { threadId });
+  return owner ? `${owner.workspace.name} · ${title}` : title;
+}
 
 interface NotificationState extends ThreadNotificationObservation {
   readonly raw: OrchestrationV2ThreadShell;
@@ -341,7 +347,8 @@ export function startThreadNotifications(
     const tag = threadNotificationTag(environmentId, thread.id);
     try {
       const notification = new Notification(title, {
-        body: thread.title,
+        // Codepit: name the cockpit workspace, since several agents often share a title.
+        body: cockpitNotificationBody(thread.id, thread.title),
         // Closing the previous banner must not withdraw its replacement with the same native ID.
         tag: windows || macDesktop ? `${tag}-${(notificationSequence += 1)}` : tag,
         silent: true,

@@ -316,6 +316,9 @@ export const untranslatedCopy = {
     "**/{test-fixtures,*TestFixtures}.ts",
     "apps/mobile/src/features/development/**",
     "packages/client-runtime/src/rpc/**",
+    // Codepit fork: the cockpit is English-only by choice.
+    "apps/web/src/cockpit/**",
+    "apps/web/src/routes/_chat.cockpit.*",
   ],
   rules: { "t3code/no-untranslated-copy": "error" as const },
 };
@@ -662,6 +665,11 @@ export default defineConfig({
           "apps/web/src/components/device/DeviceDuoViewport.tsx",
         ],
         rules: { "t3code/no-rpc-permission-bypass": ["error", { allowRawClientAccess: true }] },
+      },
+      {
+        // Codepit fork: native titles are enough for the cockpit's own controls.
+        files: ["apps/web/src/cockpit/**"],
+        rules: { "t3code/no-native-title-tooltip": "off" },
       },
       {
         files: ["packages/client-runtime/src/connection/outdatedHostUpdate.ts"],

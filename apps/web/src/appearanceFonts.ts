@@ -34,7 +34,8 @@ export function resolveTerminalFontSizePreference(input: {
   readonly terminal: number;
 }): number {
   if (input.advanced) return input.terminal;
-  return input.code;
+  // Codepit fork: terminal text reads better a step above code text.
+  return input.code + 1;
 }
 
 function quoteFontFamilyName(name: string): string {

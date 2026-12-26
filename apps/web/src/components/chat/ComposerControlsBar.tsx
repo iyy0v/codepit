@@ -28,6 +28,7 @@ import {
 } from "./ComposerModelEffort";
 import type { useComposerProviderModel } from "./useComposerProviderModel";
 import { resolveComposerControlsOwnership } from "./composerControlsOwnership";
+import { ComposerPlanToggle } from "../../cockpit/ComposerPlanToggle";
 
 /**
  * The composer footer controls: the model picker (which also holds effort, speed and
@@ -140,7 +141,8 @@ export function ComposerControlsBar(props: {
     overflowShowsPermissions,
     pickerOwnsModeShortcut,
   } = resolveComposerControlsOwnership({
-    matchesDefault: accessMatchesDefault || props.permissionsShownInStrip,
+    // Codepit fork: the permissions chip stays visible, so the mode is always one click away.
+    matchesDefault: props.permissionsShownInStrip,
     collapsed: composerControlsCollapsed,
     measuredHiddenBlockCount,
   });
@@ -164,6 +166,13 @@ export function ComposerControlsBar(props: {
     onPromptEdit,
   });
   const effort = describeComposerEffort(traitsInput, props.effortDisplay, controlSize, m);
+  const planToggle = (
+    <ComposerPlanToggle
+      target={routeKind === "draft" && draftId ? draftId : (routeThreadRef ?? null)}
+      threadRef={routeKind === "server" ? (routeThreadRef ?? null) : null}
+      size={controlSize}
+    />
+  );
   const restingBlockDefs = showModeBlock
     ? [
         {
@@ -266,6 +275,7 @@ export function ComposerControlsBar(props: {
   ) : (
     <>
       {composerModelPicker}
+      {planToggle}
 
       <>
         {restingBlockDefs.map((def, index) => {

@@ -53,10 +53,12 @@ import {
   type ThemeCardDefinition,
   type ThemeMode,
 } from "./ThemePreviewCircles";
+import { COCKPIT_THEMES } from "../../cockpit/cockpitThemes";
 import { ThemeWireframe } from "./ThemeWireframe";
 import { T, useGT, plural, part } from "gt-react";
 
 const MAINTAINER_THEMES: ReadonlyArray<ThemeDefinition> = [
+  ...COCKPIT_THEMES,
   T3_CHAT_THEME,
   GROVE_THEME,
   OCEAN_THEME,

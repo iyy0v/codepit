@@ -1291,6 +1291,9 @@ function useChatMarkdownState(
             : fileLinkMeta.filePath
         }
         isAppBundle={isAppBundle}
+        peekCwd={cwd}
+        peekLine={fileLinkMeta.line}
+        resolvePeekPath={async () => (await resolveHostPath()).absolutePath}
         workspaceRelativePath={fileLinkMeta.workspaceRelativePath}
         panelPath={isAppBundle ? null : panelPath}
         label={fileLinkLabel(
