@@ -407,7 +407,8 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
             <SidebarTrigger
               variant={isSidebarVisible && stageBackdropVariant ? "media-navigation" : "ghost"}
               className={cn(
-                "pointer-events-auto",
+                // Codepit: on desktop the sidebar's own footer holds this toggle.
+                "pointer-events-auto md:hidden",
                 isSidebarVisible && stageBackdropVariant && "relative top-auto translate-y-0",
               )}
               aria-label={gt`Toggle main sidebar`}
@@ -466,12 +467,16 @@ export function AppSidebarLayout({
   );
   const windowControlsInsetStyle = (
     isMacosDesktop && !isWindowFullscreen
-      ? { "--workspace-controls-left": MACOS_TRAFFIC_LIGHTS_LEFT_INSET }
+      ? {
+          "--workspace-controls-left": MACOS_TRAFFIC_LIGHTS_LEFT_INSET,
+          "--cockpit-brand-inset": MACOS_TRAFFIC_LIGHTS_LEFT_INSET,
+        }
       : {}
   ) as CSSProperties;
   const cockpitToolsWidth = useCockpitToolsWidth();
   const sidebarProviderStyle = {
     "--cockpit-tools-width": showSidebar ? `${cockpitToolsWidth}px` : "0px",
+    "--sidebar-width-icon": "3.5rem",
     "--sidebar-width": `${clampThreadSidebarWidth(sidebarWidth, sidebarMinimumWidth, sidebarMaximumWidth)}px`,
     "--panel-animation-duration": `${panelAnimationDurationMs}ms`,
     ...windowControlsInsetStyle,
@@ -492,7 +497,8 @@ export function AppSidebarLayout({
             <SidebarBrandWidthProbe isElectron={isElectron} onWidthChange={setBrandWidth} />
             <Sidebar
               side="left"
-              collapsible="offcanvas"
+              // Codepit: collapsing keeps a slim column of workspace avatars on screen.
+              collapsible="icon"
               data-app-sidebar=""
               {...sidebarArea}
               role="navigation"

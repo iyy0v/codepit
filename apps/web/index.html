@@ -544,6 +544,16 @@
         };
 
         try {
+          // Codepit: Cockpit's layout style (cockpitStore.ts), before the first paint.
+          const cockpitState = JSON.parse(
+            window.localStorage.getItem("codepit:cockpit:v1") ?? "null",
+          )?.state;
+          if (cockpitState?.layoutStyle === "cards") {
+            document.documentElement.dataset.cockpitLayout = "cards";
+          }
+        } catch {}
+
+        try {
           const storedTheme = window.localStorage.getItem("t3code:theme");
           const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
           const LEGACY_THEME_IDS = {

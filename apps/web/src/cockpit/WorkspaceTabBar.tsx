@@ -113,7 +113,10 @@ function TabChip(props: {
   );
 }
 
-export function WorkspaceTabBar(props: { readonly current: RouteCockpitTab }) {
+export function WorkspaceTabBar(props: {
+  readonly current: RouteCockpitTab;
+  readonly toolbarSlotRef: (node: HTMLDivElement | null) => void;
+}) {
   const router = useRouter();
   const { workspace } = props.current;
   // A split shows a terminal beside the current tab.
@@ -125,6 +128,7 @@ export function WorkspaceTabBar(props: { readonly current: RouteCockpitTab }) {
     <div
       role="tablist"
       aria-label={`${workspace.name} tabs`}
+      data-cockpit-tabbar=""
       className={cn(
         "flex h-10 shrink-0 items-center gap-1 border-b border-border bg-sidebar/60 px-2",
         COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS,
@@ -168,6 +172,7 @@ export function WorkspaceTabBar(props: { readonly current: RouteCockpitTab }) {
         </Menu>
       </div>
       <div className="flex shrink-0 items-center gap-0.5">
+        <div ref={props.toolbarSlotRef} className="flex items-center" />
         <Button
           variant="ghost-muted"
           size="icon-xs"

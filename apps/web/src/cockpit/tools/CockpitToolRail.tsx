@@ -213,6 +213,7 @@ export function CockpitToolRail() {
       {tool ? (
         <aside
           aria-label={tool.label}
+          data-cockpit-tool-panel=""
           className="relative flex h-dvh w-(--cockpit-tool-width) shrink-0 flex-col border-l border-border bg-sidebar text-sidebar-foreground"
           style={{ "--cockpit-tool-width": `${width}px` } as CSSProperties}
         >
@@ -244,6 +245,7 @@ export function CockpitToolRail() {
       ) : null}
       <nav
         aria-label="Tools"
+        data-cockpit-tool-rail=""
         className="flex h-dvh shrink-0 flex-col items-center gap-1 border-l border-border bg-sidebar py-2"
         style={{ width: COCKPIT_RAIL_WIDTH }}
       >

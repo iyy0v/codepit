@@ -1978,6 +1978,10 @@ export const makeClaudeQueryRunner = (
             : {}),
           [PortScanner.AGENT_THREAD_ENV]: input.threadId,
           CLAUDE_CODE_STARTUP_FAILURE_RESULTS: "1",
+          // Codepit: print-mode Claude leaves out TaskCreate/TaskUpdate unless asked, so its
+          // phases never reach the task list; a value the user set still wins.
+          CLAUDE_CODE_ENABLE_TODO_TOOLS:
+            (sdkOptions.env ?? hostEnvironment).CLAUDE_CODE_ENABLE_TODO_TOOLS ?? "1",
           // Claude keys task lists by session, so /clear would start an empty one.
           CLAUDE_CODE_TASK_LIST_ID: claudeTaskListId(
             sdkOptions.env ?? hostEnvironment,

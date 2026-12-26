@@ -1,7 +1,8 @@
 import { XIcon } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 
 import { Button } from "../components/ui/button";
+import { CockpitFrameContext } from "./cockpitFrameContext";
 import { readCockpitState, useCockpitStore } from "./cockpitStore";
 import type { RouteCockpitTab } from "./useRouteCockpitTab";
 import { PaneResizeHandle } from "./PaneResizeHandle";
@@ -14,13 +15,14 @@ export function CockpitWorkspaceFrame(props: {
   readonly children: ReactNode;
 }) {
   const splitWidth = useCockpitStore((state) => state.splitWidth);
+  const [toolbarSlot, setToolbarSlot] = useState<HTMLElement | null>(null);
   const { workspace, tab } = props.current;
   const splitTab = workspace.tabs.find(
     (candidate) => candidate.id === workspace.splitTabId && candidate.id !== tab.id,
   );
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <WorkspaceTabBar current={props.current} />
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col" data-cockpit-frame="">
+      <WorkspaceTabBar current={props.current} toolbarSlotRef={setToolbarSlot} />
       <div
         className="flex min-h-0 min-w-0 flex-1"
         data-cockpit-frame-body=""
@@ -32,9 +34,14 @@ export function CockpitWorkspaceFrame(props: {
           } as CSSProperties
         }
       >
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">{props.children}</div>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col" data-cockpit-main="">
+          <CockpitFrameContext value={{ toolbarSlot }}>{props.children}</CockpitFrameContext>
+        </div>
         {splitTab?.kind === "terminal" ? (
-          <div className="relative flex min-h-0 w-(--cockpit-split-width) shrink-0 flex-col border-l border-border">
+          <div
+            className="relative flex min-h-0 w-(--cockpit-split-width) shrink-0 flex-col border-l border-border"
+            data-cockpit-split=""
+          >
             <PaneResizeHandle
               label="Resize split"
               readWidth={() => readCockpitState().splitWidth}

@@ -180,7 +180,8 @@ export function TimelineMinimap({
       className={cn(
         "pointer-events-none absolute bottom-0 h-[calc(100cqh+var(--chat-header-height,0px))] w-18",
         // Align to the viewport edge even when the scroller's lane insets differ.
-        "left-[calc(50%-50cqw+(var(--chat-lane-inset-end,0px)-var(--chat-lane-inset-start,0px))/2)]",
+        // Codepit: the minimap sits on the right edge; Cockpit's phase list owns the left.
+        "right-[calc(50%-50cqw+(var(--chat-lane-inset-start,0px)-var(--chat-lane-inset-end,0px))/2)]",
         !hasPersistentGutter && "hidden [@media(pointer:fine)]:block",
       )}
       data-testid="timeline-minimap"
@@ -207,7 +208,7 @@ export function TimelineMinimap({
           }}
           style={{
             height: resolveTimelineMinimapHeightStyle(items.length),
-            left: hitStripLeft,
+            right: hitStripLeft,
             width: hitStripWidth,
           }}
         >
@@ -299,7 +300,7 @@ export function TimelineMinimap({
       {/* Everything visible is painted outside the scroller, or macOS scroll bounce drags it with the messages. */}
       <div
         className={cn(
-          "pointer-events-none absolute bottom-0 left-0 top-[calc(-1*var(--chat-header-height,0px))] z-40 select-none",
+          "pointer-events-none absolute right-0 bottom-0 top-[calc(-1*var(--chat-header-height,0px))] z-40 select-none",
           !hasPersistentGutter &&
             "hidden transition-opacity duration-150 [@media(pointer:fine)]:block",
           !hasPersistentGutter && hoveredControl === null && focus === null && "opacity-0",
@@ -309,12 +310,12 @@ export function TimelineMinimap({
           className="absolute top-1/2 -translate-y-1/2"
           style={{
             height: resolveTimelineMinimapHeightStyle(items.length),
-            left: hitStripLeft,
+            right: hitStripLeft,
           }}
         >
           {focus?.control === "rail" && focus.visible ? (
             <span
-              className="absolute inset-y-0 left-0 ring-2 ring-inset ring-ring/70"
+              className="absolute inset-y-0 right-0 ring-2 ring-inset ring-ring/70"
               style={{ width: hitStripWidth }}
             />
           ) : null}
@@ -340,7 +341,7 @@ export function TimelineMinimap({
               <span
                 aria-hidden="true"
                 className={cn(
-                  "pointer-events-none absolute left-0 h-0.5 w-6 origin-left -translate-y-1/2 rounded-full transition-transform duration-150 after:absolute after:inset-0 after:rounded-full after:bg-foreground/55 after:opacity-0 after:transition-opacity after:duration-150 data-[in-view=true]:after:opacity-100",
+                  "pointer-events-none absolute right-0 h-0.5 w-6 origin-right -translate-y-1/2 rounded-full transition-transform duration-150 after:absolute after:inset-0 after:rounded-full after:bg-foreground/55 after:opacity-0 after:transition-opacity after:duration-150 data-[in-view=true]:after:opacity-100",
                   activeDistance === 0 ? "bg-muted-foreground/60" : "bg-muted-foreground/25",
                   activeDistance === 0
                     ? "scale-x-100"
@@ -369,7 +370,7 @@ export function TimelineMinimap({
           {activeItem ? (
             // Display-only: it overlaps the message column, and the strip keeps tracking beneath it.
             <span
-              className="absolute left-8 w-80 -translate-y-1/2"
+              className="absolute right-8 w-80 -translate-y-1/2"
               style={{ top: `${activeTopPercent}%` }}
             >
               <span className="dropdown-glass block rounded-xl p-3 text-left text-popover-foreground shadow-xl shadow-black/25">
@@ -397,8 +398,8 @@ export function TimelineMinimap({
 }
 
 const NAVIGATION_PLACEMENT = {
-  previous: "absolute left-1 z-10 inline-flex -translate-x-1/2 bottom-[calc(100%+6px)]",
-  next: "absolute left-1 z-10 inline-flex -translate-x-1/2 top-[calc(100%+6px)]",
+  previous: "absolute right-1 z-10 inline-flex translate-x-1/2 bottom-[calc(100%+6px)]",
+  next: "absolute right-1 z-10 inline-flex translate-x-1/2 top-[calc(100%+6px)]",
 };
 
 /** The invisible hit target; `TimelineMinimapNavigationIcon` paints it. */

@@ -10,8 +10,70 @@ import {
 import { useTheme } from "../../hooks/useTheme";
 import { cn } from "../../lib/utils";
 import { getThemeDefinition } from "../../themePalette";
+import { readCockpitState, useCockpitStore, type CockpitLayoutStyle } from "../cockpitStore";
 
 type ThemeCardData = ReturnType<typeof useThemeCards>[number];
+
+const LAYOUT_OPTIONS: ReadonlyArray<{
+  readonly style: CockpitLayoutStyle;
+  readonly label: string;
+}> = [
+  { style: "classic", label: "Classic" },
+  { style: "cards", label: "Cards" },
+];
+
+/** A tiny sketch of the window: sidebar, tab bar, chat and tool rail. */
+function LayoutSketch(props: { readonly style: CockpitLayoutStyle }) {
+  const cards = props.style === "cards";
+  const pane = cards ? "rounded-sm border border-border bg-background" : "bg-background";
+  return (
+    <span
+      aria-hidden
+      className={cn("flex h-12 w-full", cards ? "gap-1 bg-muted p-1" : "gap-px bg-border")}
+    >
+      <span className={cn("w-1/4", pane, !cards && "bg-sidebar")} />
+      <span className={cn("flex flex-1 flex-col", cards ? "gap-1" : "gap-px")}>
+        <span className={cn("h-2 shrink-0", pane, !cards && "bg-sidebar")} />
+        <span className={cn("flex-1", pane)} />
+      </span>
+      <span className={cn("w-1.5", pane, !cards && "bg-sidebar")} />
+    </span>
+  );
+}
+
+function LayoutPicker() {
+  const layoutStyle = useCockpitStore((state) => state.layoutStyle);
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="text-2xs font-medium tracking-wide text-muted-foreground uppercase">Layout</h3>
+      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Layout">
+        {LAYOUT_OPTIONS.map(({ style, label }) => (
+          <button
+            key={style}
+            type="button"
+            role="radio"
+            aria-checked={layoutStyle === style}
+            className={cn(
+              "flex cursor-pointer flex-col overflow-hidden rounded-lg border text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+              layoutStyle === style
+                ? "border-primary ring-1 ring-primary ring-inset"
+                : "border-border hover:border-muted-foreground/40",
+            )}
+            onClick={() => readCockpitState().setLayoutStyle(style)}
+          >
+            <LayoutSketch style={style} />
+            <span className="flex items-center gap-1.5 px-2 py-1.5 text-xs">
+              {label}
+              {layoutStyle === style ? (
+                <CheckIcon className="ml-auto size-3.5 text-primary" />
+              ) : null}
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 function ThemeCard(props: {
   readonly card: ThemeCardData;
@@ -103,6 +165,7 @@ export function ThemesTool() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-3">
+      <LayoutPicker />
       <div
         className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1"
         role="radiogroup"

@@ -191,6 +191,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import { BackgroundThreadContext } from "./chat/backgroundThread";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
@@ -392,6 +393,8 @@ import type {
   MessagesTimelineHistoryControls,
   TimelineTurnNavigation,
 } from "./chat/MessagesTimeline";
+import { ChatPhaseRail } from "../cockpit/ChatPhaseRail";
+import { CockpitFrameContext } from "../cockpit/cockpitFrameContext";
 import { ThreadTimeline } from "./chat/ThreadTimeline";
 import { NativeChildWorkDialog } from "./chat/NativeChildWorkDialog";
 import { ProviderSubagentBar } from "./chat/ProviderSubagentBar";
@@ -2075,6 +2078,7 @@ export default function ChatView(props: ChatViewProps) {
   const filesHead = gitStatusQuery.data?.headSha ?? gitStatusQuery.data?.refName ?? null;
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const backgroundThread = use(BackgroundThreadContext);
+  const cockpitFrame = use(CockpitFrameContext);
   const ownerDocument = view.document;
   const scriptKeybindings =
     environmentById.get(environmentId)?.serverConfig?.keybindings ?? DEFAULT_RESOLVED_KEYBINDINGS;
@@ -4182,6 +4186,12 @@ export default function ChatView(props: ChatViewProps) {
     worktreePath: detailsWorktreePath,
   } = activeThread;
   const detailsTaskList = embedded ? null : findLatestTaskList(serverProjection);
+  // Codepit: the phase rail shows the task list in every chat, split panes included.
+  const phasePlan = embedded ? findLatestTaskList(serverProjection) : detailsTaskList;
+  // Codepit: in a workspace the tab bar names the thread, so the header goes and its panel
+  // buttons move into the tab bar.
+  const cockpitToolbarSlot = cockpitFrame !== null && !embedded ? cockpitFrame.toolbarSlot : null;
+  const cockpitFramed = cockpitFrame !== null && !embedded;
 
   const content = (
     <div
@@ -4191,7 +4201,10 @@ export default function ChatView(props: ChatViewProps) {
       {embedded ? null : (
         <DeviceSetupDialogHost threadKey={activeThreadKey} threadRef={activeThreadRef} />
       )}
-      {rightPanelControlsAtRoot && !embedded ? panelLayoutControls : null}
+      {rightPanelControlsAtRoot && !embedded && !cockpitFramed ? panelLayoutControls : null}
+      {cockpitToolbarSlot && !backgroundThread
+        ? createPortal(panelToggleControls, cockpitToolbarSlot)
+        : null}
       <div
         className={cn(
           "flex min-h-0 min-w-0 flex-col overflow-x-hidden",
@@ -4201,13 +4214,14 @@ export default function ChatView(props: ChatViewProps) {
         data-chat-column
         style={
           {
-            "--chat-header-height": embedded ? "0px" : "var(--workspace-topbar-height)",
+            "--chat-header-height":
+              embedded || cockpitFramed ? "0px" : "var(--workspace-topbar-height)",
           } as CSSProperties
         }
         inert={rightPanelMaximized}
         onMouseUp={preventMiddleClickPasteOutsideEditable}
       >
-        {embedded ? null : (
+        {embedded || cockpitFramed ? null : (
           <header
             ref={threadPanelPopoverAnchorRef}
             data-chat-header
@@ -4256,7 +4270,8 @@ export default function ChatView(props: ChatViewProps) {
           </header>
         )}
 
-        <div className="relative flex min-h-0 min-w-0 flex-1">
+        <div className="@container/chat-area relative flex min-h-0 min-w-0 flex-1">
+          <ChatPhaseRail plan={phasePlan} />
           <ThreadFindCanvas
             findOptions={{
               skills: timelineSkills,
@@ -4788,6 +4803,7 @@ export default function ChatView(props: ChatViewProps) {
                     </div>
                     <div
                       aria-hidden
+                      data-chat-composer-spacer=""
                       className="h-[calc(env(safe-area-inset-bottom)+1rem)] sm:h-[calc(env(safe-area-inset-bottom)+1.25rem)]"
                     />
                   </div>

@@ -35,6 +35,9 @@ export interface CockpitTerminalTab {
 
 export type CockpitTab = CockpitAgentTab | CockpitTerminalTab;
 
+/** Classic: edge-to-edge panes. Cards: every region floats as a rounded card. */
+export type CockpitLayoutStyle = "classic" | "cards";
+
 export type CockpitToolId =
   | "files"
   | "git"
@@ -84,6 +87,9 @@ interface CockpitState {
   /** Cockpit applied its default theme once; later choices are the user's own. */
   readonly defaultThemeApplied: boolean;
   readonly splitWidth: number;
+  /** The phase list beside a chat is folded into a thin strip. */
+  readonly phaseRailCollapsed: boolean;
+  readonly layoutStyle: CockpitLayoutStyle;
 
   readonly addTopic: (name: string) => string;
   readonly renameTopic: (topicId: string, name: string) => void;
@@ -122,6 +128,8 @@ interface CockpitState {
   readonly setHerdrImportOffered: () => void;
   readonly setDefaultThemeApplied: () => void;
   readonly setSplitWidth: (width: number) => void;
+  readonly setPhaseRailCollapsed: (collapsed: boolean) => void;
+  readonly setLayoutStyle: (style: CockpitLayoutStyle) => void;
 }
 
 const mapWorkspace = (
@@ -141,6 +149,8 @@ export const useCockpitStore = create<CockpitState>()(
       herdrImportOffered: false,
       defaultThemeApplied: false,
       splitWidth: 560,
+      phaseRailCollapsed: false,
+      layoutStyle: "classic",
 
       addTopic: (name) => {
         const id = randomUUID();
@@ -306,6 +316,8 @@ export const useCockpitStore = create<CockpitState>()(
       setDefaultThemeApplied: () => set({ defaultThemeApplied: true }),
       setSplitWidth: (width) =>
         set({ splitWidth: Math.round(Math.min(1400, Math.max(280, width))) }),
+      setPhaseRailCollapsed: (collapsed) => set({ phaseRailCollapsed: collapsed }),
+      setLayoutStyle: (style) => set({ layoutStyle: style }),
     }),
     {
       name: "codepit:cockpit:v1",
@@ -316,6 +328,16 @@ export const useCockpitStore = create<CockpitState>()(
     },
   ),
 );
+
+/** index.css draws the layout from this attribute; index.html sets it before the first paint. */
+function applyLayoutStyle(style: CockpitLayoutStyle) {
+  if (typeof document === "undefined") return;
+  document.documentElement.dataset.cockpitLayout = style;
+}
+applyLayoutStyle(useCockpitStore.getState().layoutStyle);
+useCockpitStore.subscribe((state, previous) => {
+  if (state.layoutStyle !== previous.layoutStyle) applyLayoutStyle(state.layoutStyle);
+});
 
 export function readCockpitState() {
   return useCockpitStore.getState();

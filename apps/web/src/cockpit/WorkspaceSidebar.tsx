@@ -8,6 +8,8 @@ import {
   DownloadIcon,
   FolderPlusIcon,
   MoreHorizontalIcon,
+  PanelLeftCloseIcon,
+  PanelLeftOpenIcon,
   SearchIcon,
   SquarePenIcon,
   SquareTerminalIcon,
@@ -16,6 +18,7 @@ import {
   XIcon,
 } from "lucide-react";
 import { useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+import { Link } from "@tanstack/react-router";
 
 import { ProjectFavicon } from "../components/ProjectFavicon";
 import { ThreadHoverCard, ThreadHoverCardTrigger } from "../components/ThreadHoverCard";
@@ -33,7 +36,11 @@ import {
   MenuSubTrigger,
   MenuTrigger,
 } from "../components/ui/menu";
-import { SidebarContent, SidebarGroup, SidebarInput } from "../components/ui/sidebar";
+import { ProjectMonogram } from "../components/ProjectMonogram";
+import { SidebarContent, SidebarGroup, SidebarInput, useSidebar } from "../components/ui/sidebar";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "../components/ui/tooltip";
+import { deriveProjectIdentity } from "../projectIdentity";
+import { CockpitLogo } from "./CockpitBrand";
 import { isElectron } from "../env";
 import { cn } from "../lib/utils";
 import { useProjects, useQuietThreadShells } from "../state/entities";
@@ -73,6 +80,10 @@ const SLOT_LABEL =
   "flex items-center self-center tabular-nums text-secondary-label group-has-[:focus-visible]/sidebar-status-slot:absolute group-has-[:focus-visible]/sidebar-status-slot:right-0 group-has-[:focus-visible]/sidebar-status-slot:opacity-0 group-any-hover/sidebar-row:absolute group-any-hover/sidebar-row:right-0 group-any-hover/sidebar-row:opacity-0";
 const SLOT_CONTROLS =
   "pointer-events-none absolute inset-y-0 right-0 flex items-stretch opacity-0 has-[:focus-visible]:pointer-events-auto has-[:focus-visible]:static has-[:focus-visible]:opacity-100 group-any-hover/sidebar-row:pointer-events-auto group-any-hover/sidebar-row:static group-any-hover/sidebar-row:opacity-100";
+
+/** One tab under its workspace: the trunk line, its branch, and an elbow on the last. */
+const TREE_BRANCH =
+  "relative list-none py-0.5 ps-2 before:absolute before:start-0 before:top-0 before:h-full before:w-px before:bg-muted-foreground/45 after:absolute after:start-0 after:top-1/2 after:h-px after:w-2 after:bg-muted-foreground/45 last:before:h-1/2 last:before:w-2 last:before:rounded-es-md last:before:border-s last:before:border-b last:before:border-muted-foreground/45 last:before:bg-transparent last:after:hidden";
 
 type Project = ReturnType<typeof useProjects>[number];
 
@@ -222,7 +233,7 @@ function WorkspaceMenu(props: {
           <button
             type="button"
             aria-label="Workspace actions"
-            className={ROW_ACTION}
+            className={cn(ROW_ACTION, "-mr-1")}
             onClick={(event) => event.stopPropagation()}
           />
         }
@@ -355,18 +366,6 @@ function WorkspaceCard(props: {
                   onOpenChange={setMenuOpen}
                   onRename={() => setRenaming(true)}
                 />
-                <button
-                  type="button"
-                  aria-label="Archive workspace"
-                  className={cn(ROW_ACTION, "-mr-1")}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    readCockpitState().setWorkspaceArchived(workspace.id, true);
-                  }}
-                >
-                  <ArchiveIcon className="size-3.5" />
-                  Archive
-                </button>
               </span>
             </span>
           </div>
@@ -381,7 +380,7 @@ function WorkspaceCard(props: {
               />
             ) : (
               <span
-                className="min-w-0 truncate text-start text-sm font-medium text-sidebar-foreground"
+                className="min-w-0 truncate text-start text-sm font-semibold text-sidebar-foreground"
                 dir="auto"
               >
                 {workspace.name}
@@ -405,12 +404,12 @@ function TabRows(props: {
 }) {
   const router = useRouter();
   const { workspace } = props.summary;
-  return workspace.tabs.map((tab) => {
+  const rows = workspace.tabs.map((tab) => {
     const shell = props.summary.shellByTabId.get(tab.id);
     const pill = tab.kind === "agent" ? shellStatusPill(shell ?? null) : null;
     const active = props.routeTabId === tab.id;
     return (
-      <li key={tab.id} className="list-none">
+      <li key={tab.id} className={TREE_BRANCH}>
         <div
           role="button"
           tabIndex={0}
@@ -418,7 +417,7 @@ function TabRows(props: {
           className={cn(
             ROW_SURFACE,
             active ? ROW_ACTIVE : ROW_IDLE,
-            "flex h-8 items-center gap-2.5 ps-7 pe-2.5",
+            "flex h-8 items-center gap-2 ps-2 pe-2.5",
           )}
           onClick={() => openCockpitTab(router, workspace, tab)}
           onKeyDown={(event) => {
@@ -473,6 +472,12 @@ function TabRows(props: {
       </li>
     );
   });
+  // Under the workspace's icon: a tree line runs down and branches into each tab.
+  return (
+    <li className="-mt-0.5 list-none">
+      <ul className="ms-3 flex flex-col pb-0.5">{rows}</ul>
+    </li>
+  );
 }
 
 function TopicHeader(props: {
@@ -634,6 +639,16 @@ export function WorkspaceSidebar() {
     trimmedQuery === "" ? null : summaries.filter((summary) => matchesQuery(summary, trimmedQuery));
   const waiting = attention.filter((entry) => entry.urgency === 3).length;
   const openDialog = (topicId: string | null) => setDialog({ open: true, topicId });
+  const sidebar = useSidebar();
+  const compact = !sidebar.open && !sidebar.isMobile;
+  const newWorkspaceDialog = (
+    <NewWorkspaceDialog
+      key={dialog.open ? `open:${dialog.topicId}` : "closed"}
+      open={dialog.open}
+      onOpenChange={(next) => setDialog((current) => ({ ...current, open: next }))}
+      defaultTopicId={dialog.topicId}
+    />
+  );
 
   const renderWorkspace = (summary: WorkspaceSummary) => {
     const active = summary.workspace.id === currentWorkspaceId;
@@ -649,6 +664,26 @@ export function WorkspaceSidebar() {
       ) : null,
     ];
   };
+
+  if (compact) {
+    return (
+      <>
+        <CompactWorkspaceSidebar
+          live={live}
+          topics={topics}
+          currentWorkspaceId={currentWorkspaceId}
+          routeTabId={routeTabId}
+          onSearch={() => {
+            sidebar.setOpen(true);
+            requestAnimationFrame(() => searchInputRef.current?.focus());
+          }}
+          onNewWorkspace={() => openDialog(null)}
+          onExpand={() => sidebar.setOpen(true)}
+        />
+        {newWorkspaceDialog}
+      </>
+    );
+  }
 
   return (
     <>
@@ -817,12 +852,143 @@ export function WorkspaceSidebar() {
         </SidebarGroup>
       </SidebarContent>
       <SidebarChromeFooter isElectron={isElectron} showUtilityLinks={false} />
-      <NewWorkspaceDialog
-        key={dialog.open ? `open:${dialog.topicId}` : "closed"}
-        open={dialog.open}
-        onOpenChange={(next) => setDialog((current) => ({ ...current, open: next }))}
-        defaultTopicId={dialog.topicId}
-      />
+      <div className="hidden shrink-0 px-2 pb-2 md:flex">
+        <button
+          type="button"
+          aria-label="Collapse sidebar"
+          title="Collapse sidebar (Ctrl+B)"
+          className="flex size-8 cursor-pointer items-center justify-center rounded-md text-sidebar-muted-foreground outline-none hover:bg-sidebar-row-hover hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+          onClick={() => sidebar.setOpen(false)}
+        >
+          <PanelLeftCloseIcon className="size-4" />
+        </button>
+      </div>
+      {newWorkspaceDialog}
     </>
+  );
+}
+
+function CompactButton(props: {
+  readonly label: string;
+  readonly active?: boolean;
+  readonly onClick: () => void;
+  readonly children: ReactNode;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <button
+            type="button"
+            aria-label={props.label}
+            aria-current={props.active ? "page" : undefined}
+            className={cn(
+              "relative flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+              props.active
+                ? "bg-sidebar-row-active text-sidebar-foreground"
+                : "text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground",
+            )}
+            onClick={props.onClick}
+          />
+        }
+      >
+        {props.children}
+      </TooltipTrigger>
+      <TooltipPopup side="right">{props.label}</TooltipPopup>
+    </Tooltip>
+  );
+}
+
+/** Codepit: the collapsed sidebar stays on screen as a column of workspace avatars. */
+function CompactWorkspaceSidebar(props: {
+  readonly live: ReadonlyArray<WorkspaceSummary>;
+  readonly topics: ReadonlyArray<CockpitTopic>;
+  readonly currentWorkspaceId: string | null;
+  readonly routeTabId: string | null;
+  readonly onSearch: () => void;
+  readonly onNewWorkspace: () => void;
+  readonly onExpand: () => void;
+}) {
+  const router = useRouter();
+  const groups = [
+    props.live.filter((summary) => summary.workspace.topicId === null),
+    ...props.topics
+      .filter((topic) => !topic.collapsed)
+      .map((topic) => props.live.filter((summary) => summary.workspace.topicId === topic.id)),
+  ].filter((group) => group.length > 0);
+  return (
+    <div className="flex min-h-0 flex-1 flex-col items-center gap-1 py-2">
+      <Link
+        to="/"
+        aria-label="Cockpit home"
+        className={cn(
+          "mb-1 flex size-9 shrink-0 items-center justify-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+          isElectron && "[-webkit-app-region:no-drag]",
+        )}
+      >
+        <CockpitLogo className="size-6" />
+      </Link>
+      <CompactButton label="Search workspaces" onClick={props.onSearch}>
+        <SearchIcon className="size-4" />
+      </CompactButton>
+      <CompactButton label="New workspace" onClick={props.onNewWorkspace}>
+        <SquarePenIcon className="size-4" />
+      </CompactButton>
+      <div className="flex min-h-0 w-full flex-1 scrollbar-gutter-both flex-col items-center gap-1 overflow-y-auto pt-1">
+        {groups.map((group, index) => (
+          <div key={group[0]!.workspace.id} className="flex w-full flex-col items-center gap-1">
+            {index > 0 ? <span aria-hidden className="my-1 h-px w-6 bg-sidebar-border" /> : null}
+            {group.map((summary) => {
+              const { workspace } = summary;
+              const active = workspace.id === props.currentWorkspaceId;
+              const identity = deriveProjectIdentity(workspace.name);
+              return (
+                <div key={workspace.id} className="flex flex-col items-center gap-0.5">
+                  <CompactButton
+                    label={workspace.name}
+                    active={active}
+                    onClick={() => openCockpitWorkspace(router, workspace)}
+                  >
+                    <ProjectMonogram
+                      text={identity.monogram}
+                      color={identity.color}
+                      className="size-6"
+                    />
+                    {summary.pill ? (
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "absolute top-1 right-1 size-2 rounded-full ring-2 ring-sidebar",
+                          summary.pill.dotClass,
+                        )}
+                      />
+                    ) : null}
+                  </CompactButton>
+                  {active
+                    ? workspace.tabs.map((tab) => (
+                        <CompactButton
+                          key={tab.id}
+                          label={tabTitle(tab, summary.shellByTabId.get(tab.id))}
+                          active={tab.id === props.routeTabId}
+                          onClick={() => openCockpitTab(router, workspace, tab)}
+                        >
+                          {tab.kind === "agent" ? (
+                            <BotIcon className="size-3.5" />
+                          ) : (
+                            <SquareTerminalIcon className="size-3.5" />
+                          )}
+                        </CompactButton>
+                      ))
+                    : null}
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      <CompactButton label="Expand sidebar" onClick={props.onExpand}>
+        <PanelLeftOpenIcon className="size-4" />
+      </CompactButton>
+    </div>
   );
 }
