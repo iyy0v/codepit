@@ -82,7 +82,7 @@ const layerHandler = (
     readonly iconWriteError?: PlatformError.PlatformError;
   } = {},
 ) =>
-  DesktopLinuxUrlHandler.layer.pipe(
+  Layer.effect(DesktopLinuxUrlHandler.DesktopLinuxUrlHandler, DesktopLinuxUrlHandler.make).pipe(
     Layer.provide(
       Layer.mergeAll(
         Layer.effect(

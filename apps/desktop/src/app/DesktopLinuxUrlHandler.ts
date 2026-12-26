@@ -475,4 +475,8 @@ export const make = Effect.gen(function* () {
   return DesktopLinuxUrlHandler.of({ register });
 });
 
-export const layer = Layer.effect(DesktopLinuxUrlHandler, make);
+// Codepit: registering writes over Cockpit's launcher and takes t3code:// links from T3 Code.
+export const layer = Layer.succeed(
+  DesktopLinuxUrlHandler,
+  DesktopLinuxUrlHandler.of({ register: Effect.void }),
+);

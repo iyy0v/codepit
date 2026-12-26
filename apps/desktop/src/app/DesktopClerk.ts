@@ -1,4 +1,5 @@
 import { createClerkBridge } from "@clerk/electron";
+import * as Electron from "electron";
 import * as NodeURL from "node:url";
 import { storage } from "@clerk/electron/storage";
 import * as Context from "effect/Context";
@@ -108,6 +109,9 @@ const decodeLaunchInstanceMetadata = Schema.decodeUnknownOption(
 );
 
 function createDesktopClerkBridge(tokenDirectory: string, isDevelopment: boolean) {
+  // Codepit: the bridge makes the app the system's t3code:// handler; those links stay with T3 Code.
+  const electronApp: typeof Electron.app | undefined = Electron.app;
+  if (electronApp !== undefined) electronApp.setAsDefaultProtocolClient = () => false;
   return createClerkBridge({
     storage: storage({ path: tokenDirectory }),
     manageSingleInstanceLock: false,
