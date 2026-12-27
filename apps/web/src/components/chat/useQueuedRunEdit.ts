@@ -18,7 +18,7 @@ import {
 } from "@codepit/contracts/chatAttachment";
 import type {
   ComposerContextRecord,
-  EnvironmentContextRecord,
+  MentionContextRecords,
   ResponseContextRecord,
   OrchestrationMessageContext,
   ThreadContextRecord,
@@ -115,7 +115,7 @@ interface QueuedRunEditContent {
   readonly reviewComments: ReadonlyArray<ReviewCommentContext>;
   readonly previewAnnotations: ReadonlyArray<PreviewAnnotationPayload>;
   readonly threadContexts: ReadonlyArray<ThreadContextRecord>;
-  readonly environmentContexts: ReadonlyArray<EnvironmentContextRecord>;
+  readonly environmentContexts: ReadonlyArray<MentionContextRecords>;
   readonly replyTo?: ResponseContextRecord | null;
 }
 
@@ -370,7 +370,8 @@ export function useQueuedRunEdit(input: {
       store.setEnvironmentContexts(
         target,
         records.filter(
-          (record): record is EnvironmentContextRecord => record.kind === "environment",
+          (record): record is MentionContextRecords =>
+            record.kind === "environment" || record.kind === "database",
         ),
       );
       if (reply) store.setReplyTo(target, reply);

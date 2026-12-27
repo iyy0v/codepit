@@ -3,6 +3,7 @@ import { useMessages } from "gt-react";
 import {
   BotIcon,
   Columns2Icon,
+  DatabaseIcon,
   PlusIcon,
   SquareTerminalIcon,
   XIcon,
@@ -66,7 +67,7 @@ function TabChip(props: {
       onAuxClick={(event) => {
         if (event.button === 1) close();
       }}
-      onDoubleClick={() => props.tab.kind === "terminal" && setRenaming(true)}
+      onDoubleClick={() => props.tab.kind !== "agent" && setRenaming(true)}
       onKeyDown={(event) => {
         if (event.key === "Enter") openCodepitTab(router, props.workspace, props.tab);
       }}
@@ -79,10 +80,12 @@ function TabChip(props: {
     >
       {props.tab.kind === "agent" ? (
         <BotIcon className="size-3.5 shrink-0" />
+      ) : props.tab.kind === "database" ? (
+        <DatabaseIcon className="size-3.5 shrink-0" />
       ) : (
         <SquareTerminalIcon className="size-3.5 shrink-0" />
       )}
-      {renaming && props.tab.kind === "terminal" ? (
+      {renaming && props.tab.kind !== "agent" ? (
         <input
           autoFocus
           defaultValue={props.tab.title}

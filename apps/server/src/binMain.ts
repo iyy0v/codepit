@@ -55,6 +55,9 @@ export async function runCliCommand() {
   } else if (command === "__peer-name-lookup") {
     const { runPeerNameLookupWorker } = await import("./peer/peerNameLookupWorker.ts");
     runPeerNameLookupWorker();
+  } else if (command === "__database-worker") {
+    const { runDatabaseWorker } = await import("./codepit/database/databaseWorker.ts");
+    runDatabaseWorker();
   } else if (command === "__speech-worker") {
     const mode = process.argv[3];
     if (mode === "synthesis") {

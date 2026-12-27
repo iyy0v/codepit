@@ -166,6 +166,18 @@ import {
   CodepitReadHerdrSessionResult,
 } from "./codepit.ts";
 import {
+  DatabaseActInput,
+  DatabaseActResult,
+  DatabaseAnswer,
+  DatabaseCallInput,
+  DatabaseDiscoverInput,
+  DatabaseDiscoverResult,
+  DatabaseSaveInput,
+  DatabaseSaveResult,
+  DatabaseState,
+  DatabaseSubscribeInput,
+} from "./codepitDatabase.ts";
+import {
   AssetAccessError,
   AssetCreateUrlInput,
   AssetCreateUrlResult,
@@ -607,6 +619,11 @@ export const WS_METHODS = {
   codepitVpnAct: "codepit.vpnAct",
   codepitVpnLogin: "codepit.vpnLogin",
   codepitVpnAssign: "codepit.vpnAssign",
+  codepitDatabaseSubscribe: "codepit.databaseSubscribe",
+  codepitDatabaseDiscover: "codepit.databaseDiscover",
+  codepitDatabaseSave: "codepit.databaseSave",
+  codepitDatabaseAct: "codepit.databaseAct",
+  codepitDatabaseCall: "codepit.databaseCall",
   codepitFolderUsage: "codepit.folderUsage",
   assetsCreateUrl: "assets.createUrl",
   assetsPersistChatAttachments: "assets.persistChatAttachments",
@@ -2109,6 +2126,37 @@ const WsCodepitVpnAssignRpc = Rpc.make(WS_METHODS.codepitVpnAssign, {
   error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
 });
 
+const WsCodepitDatabaseSubscribeRpc = Rpc.make(WS_METHODS.codepitDatabaseSubscribe, {
+  payload: DatabaseSubscribeInput,
+  success: DatabaseState,
+  error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
+  stream: true,
+});
+
+const WsCodepitDatabaseDiscoverRpc = Rpc.make(WS_METHODS.codepitDatabaseDiscover, {
+  payload: DatabaseDiscoverInput,
+  success: DatabaseDiscoverResult,
+  error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
+});
+
+const WsCodepitDatabaseSaveRpc = Rpc.make(WS_METHODS.codepitDatabaseSave, {
+  payload: DatabaseSaveInput,
+  success: DatabaseSaveResult,
+  error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
+});
+
+const WsCodepitDatabaseActRpc = Rpc.make(WS_METHODS.codepitDatabaseAct, {
+  payload: DatabaseActInput,
+  success: DatabaseActResult,
+  error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
+});
+
+const WsCodepitDatabaseCallRpc = Rpc.make(WS_METHODS.codepitDatabaseCall, {
+  payload: DatabaseCallInput,
+  success: DatabaseAnswer,
+  error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
+});
+
 const WsCodepitFolderUsageRpc = Rpc.make(WS_METHODS.codepitFolderUsage, {
   payload: CodepitFolderUsageInput,
   success: CodepitFolderUsageResult,
@@ -3132,6 +3180,11 @@ export const WsRpcGroup = RpcGroup.make(
   WsCodepitVpnActRpc,
   WsCodepitVpnLoginRpc,
   WsCodepitVpnAssignRpc,
+  WsCodepitDatabaseSubscribeRpc,
+  WsCodepitDatabaseDiscoverRpc,
+  WsCodepitDatabaseSaveRpc,
+  WsCodepitDatabaseActRpc,
+  WsCodepitDatabaseCallRpc,
   WsAgentSessionsScanRpc,
   WsAgentSessionsImportRpc,
   WsAssetsCreateUrlRpc,

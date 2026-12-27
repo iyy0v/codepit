@@ -1,4 +1,5 @@
 import type { EnvironmentId, ProjectId, ThreadId } from "@codepit/contracts/baseSchemas";
+import type { DatabaseFilter } from "@codepit/contracts/codepitDatabase";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
@@ -33,7 +34,29 @@ export interface CodepitTerminalTab {
   readonly restoreCommand?: string | undefined;
 }
 
-export type CodepitTab = CodepitAgentTab | CodepitTerminalTab;
+/** What a database tab shows. */
+export type DatabaseView =
+  | {
+      readonly kind: "table";
+      readonly schema: string;
+      readonly name: string;
+      readonly filters?: ReadonlyArray<DatabaseFilter> | undefined;
+    }
+  | { readonly kind: "collection"; readonly schema: string; readonly name: string }
+  | { readonly kind: "query"; readonly queryId?: string | undefined }
+  | { readonly kind: "keys" | "diagram" | "activity" | "backups" | "compare" };
+
+export interface CodepitDatabaseTab {
+  readonly id: string;
+  readonly kind: "database";
+  readonly title: string;
+  readonly connectionId: string;
+  readonly view: DatabaseView;
+  /** What is written in a query tab. */
+  readonly text?: string | undefined;
+}
+
+export type CodepitTab = CodepitAgentTab | CodepitTerminalTab | CodepitDatabaseTab;
 
 /** Classic: edge-to-edge panes. Cards: every region floats as a rounded card. */
 export type CodepitLayoutStyle = "classic" | "cards";
@@ -44,6 +67,7 @@ export type CodepitToolId =
   | "repos"
   | "servers"
   | "docker"
+  | "databases"
   | "vpn"
   | "notes"
   | "usage"

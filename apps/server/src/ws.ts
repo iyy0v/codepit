@@ -286,6 +286,7 @@ import { listDockerContainers, readDockerLogs, runDockerAction } from "./codepit
 import { readFolderUsage } from "./codepit/FolderUsage.ts";
 import { listListeningPorts } from "./codepit/Ports.ts";
 import * as PlanRunner from "./codepit/PlanRunner.ts";
+import * as Databases from "./codepit/Databases.ts";
 import * as Vpn from "./codepit/Vpn.ts";
 import * as ProcessRunner from "./processRunner.ts";
 import { terminalOutputStream, withOutputWindow } from "./terminal/OutputProtocol.ts";
@@ -1351,6 +1352,11 @@ const CODEPIT_WS_RPC_TAGS = [
   WS_METHODS.codepitVpnAct,
   WS_METHODS.codepitVpnLogin,
   WS_METHODS.codepitVpnAssign,
+  WS_METHODS.codepitDatabaseSubscribe,
+  WS_METHODS.codepitDatabaseDiscover,
+  WS_METHODS.codepitDatabaseSave,
+  WS_METHODS.codepitDatabaseAct,
+  WS_METHODS.codepitDatabaseCall,
 ] as const;
 export const CodepitWsRpcGroup = pickServerWsRpcGroup(CODEPIT_WS_RPC_TAGS);
 
@@ -3385,6 +3391,7 @@ export const layerCodepitWsRpc = CodepitWsRpcGroup.toLayer(
     const processRunner = yield* ProcessRunner.ProcessRunner;
     const planRunner = yield* PlanRunner.PlanRunner;
     const vpn = yield* Vpn.Vpn;
+    const databases = yield* Databases.Databases;
     const withRunner = Effect.provideService(ProcessRunner.ProcessRunner, processRunner);
     return CodepitWsRpcGroup.of({
       [WS_METHODS.codepitReadHerdrSession]: () =>
@@ -3410,6 +3417,11 @@ export const layerCodepitWsRpc = CodepitWsRpcGroup.toLayer(
       [WS_METHODS.codepitVpnAct]: (input) => vpn.act(input),
       [WS_METHODS.codepitVpnLogin]: (input) => vpn.login(input),
       [WS_METHODS.codepitVpnAssign]: (input) => vpn.assign(input),
+      [WS_METHODS.codepitDatabaseSubscribe]: () => databases.watch,
+      [WS_METHODS.codepitDatabaseDiscover]: (input) => databases.discover(input),
+      [WS_METHODS.codepitDatabaseSave]: (input) => databases.save(input),
+      [WS_METHODS.codepitDatabaseAct]: (input) => databases.act(input),
+      [WS_METHODS.codepitDatabaseCall]: (input) => databases.call(input),
     });
   }),
 ).pipe(Layer.provide(ProcessRunner.layer));

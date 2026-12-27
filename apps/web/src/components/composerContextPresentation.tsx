@@ -11,7 +11,9 @@ import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
 import type { ChatAttachment } from "@codepit/contracts/chatAttachment";
 import type {
   ComposerContextId,
+  DatabaseContextRecord,
   EnvironmentContextRecord,
+  MentionContextRecords,
   ThreadContextRecord,
 } from "@codepit/contracts/composerContext";
 import type { PreviewAnnotationPayload } from "@codepit/contracts/ipc";
@@ -53,6 +55,7 @@ import type { TerminalContextDraft } from "~/lib/terminalContext";
 import type { ReviewCommentContext } from "~/reviewCommentContext";
 import { isQueuedFileAttachment, isQueuedImageAttachment } from "./chat/queuedMessageEdit";
 import { ComposerPendingTerminalContextChip } from "./chat/ComposerPendingTerminalContexts";
+import { DatabaseContextChip } from "../codepit/database/DatabaseContextChip";
 import { EnvironmentContextChip } from "./EnvironmentContextChip";
 import { ThreadContextChip } from "./ThreadContextChip";
 import { useLinkedEnvironments } from "~/state/peerLinks";
@@ -98,7 +101,8 @@ export type ComposerDraftContextRecord =
       contextId?: ComposerContextId | undefined;
     }
   | { kind: "thread"; record: ThreadContextRecord }
-  | { kind: "environment"; record: EnvironmentContextRecord };
+  | { kind: "environment"; record: EnvironmentContextRecord }
+  | { kind: "database"; record: DatabaseContextRecord };
 
 export {
   ComposerContextActionsContext,
@@ -123,7 +127,7 @@ export function composerContextRecordsFromDraft(input: {
   reviewComments?: ReadonlyArray<ReviewCommentContext>;
   previewAnnotations?: ReadonlyArray<PreviewAnnotationPayload>;
   threadContexts?: ReadonlyArray<ThreadContextRecord>;
-  environmentContexts?: ReadonlyArray<EnvironmentContextRecord>;
+  environmentContexts?: ReadonlyArray<MentionContextRecords>;
   images?: ReadonlyArray<ComposerImageAttachment>;
   files?: ReadonlyArray<ComposerFileAttachment>;
   existingAttachments?:
@@ -196,7 +200,10 @@ export function composerContextRecordsFromDraft(input: {
     records.set(record.contextId, { kind: "thread", record });
   }
   for (const record of input.environmentContexts ?? []) {
-    records.set(record.contextId, { kind: "environment", record });
+    records.set(
+      record.contextId,
+      record.kind === "database" ? { kind: "database", record } : { kind: "environment", record },
+    );
   }
   return records;
 }
@@ -604,6 +611,7 @@ const composerContextPresentationRegistry = createContextPresentationRegistry<
     "preview-annotation",
     "thread",
     "environment",
+    "database",
   ],
   handlers: [
     {
@@ -700,6 +708,16 @@ const composerContextPresentationRegistry = createContextPresentationRegistry<
       render: (entry, context) =>
         entry.kind === "environment" ? (
           <EnvironmentContextChip record={entry.record} />
+        ) : (
+          <UnresolvedContextChip label={context.label} />
+        ),
+    },
+    {
+      kind: "database",
+      canRender: (entry) => entry.kind === "database",
+      render: (entry, context) =>
+        entry.kind === "database" ? (
+          <DatabaseContextChip record={entry.record} />
         ) : (
           <UnresolvedContextChip label={context.label} />
         ),

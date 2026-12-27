@@ -15,7 +15,7 @@ import {
   COMPOSER_CONTEXT_TERMINAL_TEXT_MAX_CHARS,
   type ComposerContextId,
   type ComposerContextRecord,
-  type EnvironmentContextRecord,
+  type MentionContextRecords,
   type FileContextRecord,
   type ImageContextRecord,
   type KnownComposerContextRecord,
@@ -426,9 +426,9 @@ export function responseContextRecord(
 
 /** One record per machine: mentioning the same machine twice reuses the chip. */
 export function environmentContextReference(
-  record: EnvironmentContextRecord,
+  record: MentionContextRecords,
 ): ComposerContextReference {
-  return { kind: "environment", contextId: record.contextId, label: record.label };
+  return { kind: record.kind, contextId: record.contextId, label: record.label };
 }
 
 export function terminalContextRecord(context: TerminalContextDraft): TerminalContextRecord {
@@ -626,7 +626,7 @@ export function buildMessageContext(input: {
   reviewComments: ReadonlyArray<ReviewCommentContext>;
   previewAnnotations: ReadonlyArray<PreviewAnnotationPayload>;
   threadContexts?: ReadonlyArray<ThreadContextRecord>;
-  environmentContexts?: ReadonlyArray<EnvironmentContextRecord>;
+  environmentContexts?: ReadonlyArray<MentionContextRecords>;
   replyTo?: ResponseContextRecord | null;
   attachments?: ReadonlyArray<BoundComposerAttachment>;
 }): OrchestrationMessageContext | undefined {

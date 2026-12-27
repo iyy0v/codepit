@@ -76,6 +76,31 @@ export const codepitVpnLogin = createEnvironmentRpcCommand(connectionAtomRuntime
   tag: WS_METHODS.codepitVpnLogin,
 });
 
+export const databaseLive = createEnvironmentRpcSubscriptionAtomFamily(connectionAtomRuntime, {
+  label: "environment-data:codepit:databases",
+  tag: WS_METHODS.codepitDatabaseSubscribe,
+});
+
+export const databaseDiscover = createEnvironmentRpcCommand(connectionAtomRuntime, {
+  label: "environment-data:codepit:database-discover",
+  tag: WS_METHODS.codepitDatabaseDiscover,
+});
+
+export const databaseSave = createEnvironmentRpcCommand(connectionAtomRuntime, {
+  label: "environment-data:codepit:database-save",
+  tag: WS_METHODS.codepitDatabaseSave,
+});
+
+export const databaseAct = createEnvironmentRpcCommand(connectionAtomRuntime, {
+  label: "environment-data:codepit:database-act",
+  tag: WS_METHODS.codepitDatabaseAct,
+});
+
+export const databaseCall = createEnvironmentRpcCommand(connectionAtomRuntime, {
+  label: "environment-data:codepit:database-call",
+  tag: WS_METHODS.codepitDatabaseCall,
+});
+
 export const codepitVpnAssign = createEnvironmentRpcCommand(connectionAtomRuntime, {
   label: "environment-data:codepit:vpn-assign",
   tag: WS_METHODS.codepitVpnAssign,

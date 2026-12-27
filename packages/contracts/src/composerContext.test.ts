@@ -118,6 +118,15 @@ const knownRecords: Record<(typeof COMPOSER_CONTEXT_KINDS)[number], Record<strin
     label: "vps",
     environmentId: "environment-vps",
   },
+  database: {
+    ...base,
+    kind: "database",
+    label: "orders id=5",
+    connectionId: "connection-1",
+    database: "shop (PostgreSQL, development)",
+    what: "1 row of orders",
+    text: "id (bigint): 5",
+  },
   response: {
     ...base,
     kind: "response",

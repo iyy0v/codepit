@@ -5,7 +5,12 @@ import { DraftId, useComposerDraftStore, type ComposerThreadTarget } from "../co
 import type { TerminalContextSelection } from "../lib/terminalContext";
 import { readThreadShell } from "../state/entities";
 import { addAgentTab, openCodepitTab } from "./codepitNavigation";
-import { readCodepitState, type CodepitAgentTab, type CodepitWorkspace } from "./codepitStore";
+import {
+  readCodepitState,
+  useCodepitStore,
+  type CodepitAgentTab,
+  type CodepitWorkspace,
+} from "./codepitStore";
 
 function composerTarget(tab: CodepitAgentTab): ComposerThreadTarget {
   const ref = scopeThreadRef(tab.environmentId, tab.threadId);
@@ -21,12 +26,43 @@ function quoteSelection(selection: TerminalContextSelection): string {
   return `From terminal "${selection.terminalLabel}" (${lines}):\n\n\`\`\`\n${selection.text.trimEnd()}\n\`\`\`\n`;
 }
 
+/** The agent tab last looked at in each workspace. */
+const lastAgent = new Map<string, string>();
+useCodepitStore.subscribe(({ workspaces }) => {
+  for (const { activeTabId, id, tabs } of workspaces) {
+    const active = tabs.find((tab) => tab.id === activeTabId);
+    if (active?.kind === "agent") lastAgent.set(id, active.id);
+  }
+});
+
+const currentOf = (workspace: CodepitWorkspace) =>
+  readCodepitState().workspaces.find((candidate) => candidate.id === workspace.id) ?? workspace;
+
+function agentOf(workspace: CodepitWorkspace): CodepitAgentTab | undefined {
+  const agents = currentOf(workspace).tabs.filter(
+    (tab): tab is CodepitAgentTab => tab.kind === "agent",
+  );
+  return agents.find((tab) => tab.id === lastAgent.get(workspace.id)) ?? agents.at(-1);
+}
+
+/** The composer of the workspace's agent, made when there is none; null when it can't have one. */
+export async function workspaceAgentComposer(router: AnyRouter, workspace: CodepitWorkspace) {
+  if (agentOf(workspace) === undefined) await addAgentTab(router, currentOf(workspace));
+  const agent = agentOf(workspace);
+  if (agent === undefined) return null;
+  const shell = readThreadShell(scopeThreadRef(agent.environmentId, agent.threadId));
+  return { target: composerTarget(agent), title: shell?.title ?? "the new agent" };
+}
+
+export function openWorkspaceAgent(router: AnyRouter, workspace: CodepitWorkspace) {
+  const agent = agentOf(workspace);
+  if (agent !== undefined) openCodepitTab(router, currentOf(workspace), agent);
+}
+
 /** Adds text to the composer of the workspace's agent (the last one used, or a new one) and opens it. */
 export function sendToWorkspaceAgent(router: AnyRouter, workspace: CodepitWorkspace, text: string) {
-  const current =
-    readCodepitState().workspaces.find((candidate) => candidate.id === workspace.id) ?? workspace;
-  const agents = current.tabs.filter((tab): tab is CodepitAgentTab => tab.kind === "agent");
-  const target = agents.at(-1);
+  const current = currentOf(workspace);
+  const target = agentOf(workspace);
   if (!target) {
     void addAgentTab(router, current, { prompt: text });
     return;

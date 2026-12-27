@@ -12,6 +12,7 @@ import {
   PanelLeftOpenIcon,
   SearchIcon,
   SquarePenIcon,
+  DatabaseIcon,
   SquareTerminalIcon,
   Trash2Icon,
   Undo2Icon,
@@ -131,7 +132,7 @@ function summarize(
     pill: shellStatusPill(top),
     activityAt,
     agents,
-    terminals: workspace.tabs.length - agents,
+    terminals: workspace.tabs.filter((tab) => tab.kind === "terminal").length,
   };
 }
 
@@ -198,6 +199,8 @@ function WorkspaceDetails({ summary }: { readonly summary: WorkspaceSummary }) {
           <span key={tab.id} className="flex min-w-0 items-center gap-1.5">
             {tab.kind === "agent" ? (
               <BotIcon className="size-3 shrink-0" />
+            ) : tab.kind === "database" ? (
+              <DatabaseIcon className="size-3 shrink-0" />
             ) : (
               <SquareTerminalIcon className="size-3 shrink-0" />
             )}
@@ -434,6 +437,8 @@ function TabRows(props: {
         >
           {tab.kind === "agent" ? (
             <BotIcon className="size-3.5 shrink-0 text-(--sidebar-icon-color)" />
+          ) : tab.kind === "database" ? (
+            <DatabaseIcon className="size-3.5 shrink-0 text-(--sidebar-icon-color)" />
           ) : (
             <SquareTerminalIcon className="size-3.5 shrink-0 text-(--sidebar-icon-color)" />
           )}
@@ -979,6 +984,8 @@ function CompactWorkspaceSidebar(props: {
                         >
                           {tab.kind === "agent" ? (
                             <BotIcon className="size-3.5" />
+                          ) : tab.kind === "database" ? (
+                            <DatabaseIcon className="size-3.5" />
                           ) : (
                             <SquareTerminalIcon className="size-3.5" />
                           )}

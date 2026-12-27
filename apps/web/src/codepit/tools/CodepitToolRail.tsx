@@ -3,6 +3,7 @@ import {
   BellIcon,
   BellOffIcon,
   BoxesIcon,
+  DatabaseIcon,
   FolderGit2Icon,
   FolderTreeIcon,
   GaugeIcon,
@@ -33,6 +34,7 @@ import {
 import { CodepitSessionRestore } from "../CodepitSessionRestore";
 import { PaneResizeHandle } from "../PaneResizeHandle";
 import { useRouteCodepitTab } from "../useRouteCodepitTab";
+import { DatabasesTool, useDatabaseRequestToast } from "./DatabasesTool";
 import { DockerTool } from "./DockerTool";
 import { FilesTool } from "./FilesTool";
 import { GitTool } from "./GitTool";
@@ -52,6 +54,7 @@ const TOOLS: ReadonlyArray<{ id: CodepitToolId; label: string; icon: LucideIcon 
   { id: "repos", label: "Repos", icon: FolderGit2Icon },
   { id: "servers", label: "Servers", icon: ServerIcon },
   { id: "docker", label: "Docker", icon: BoxesIcon },
+  { id: "databases", label: "Databases", icon: DatabaseIcon },
   { id: "vpn", label: "VPN", icon: ShieldIcon },
   { id: "notes", label: "Notes", icon: NotebookPenIcon },
   { id: "usage", label: "Usage", icon: GaugeIcon },
@@ -134,6 +137,12 @@ function ToolBody(props: {
           workspace={workspace}
         />
       ) : null;
+    case "databases":
+      return workspace ? (
+        <DatabasesTool workspace={workspace} />
+      ) : (
+        <NeedsWorkspace label="databases" />
+      );
     case "vpn":
       return environmentId ? (
         <VpnTool environmentId={workspace?.environmentId ?? environmentId} workspace={workspace} />
@@ -215,6 +224,7 @@ export function CodepitToolRail() {
   const tool = TOOLS.find((candidate) => candidate.id === activeTool) ?? null;
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const vpnAsks = useVpnLoginToast(workspace?.environmentId ?? primaryEnvironmentId);
+  const databaseAsks = useDatabaseRequestToast(workspace?.environmentId ?? primaryEnvironmentId);
   useCodepitDefaultTheme();
 
   return (
@@ -270,7 +280,8 @@ export function CodepitToolRail() {
             onClick={() => readCodepitState().toggleTool(candidate.id)}
           >
             <candidate.icon className="size-4" />
-            {candidate.id === "vpn" && vpnAsks ? (
+            {(candidate.id === "vpn" && vpnAsks) ||
+            (candidate.id === "databases" && databaseAsks) ? (
               <span className="absolute top-1 right-1 size-2 rounded-full bg-warning" />
             ) : null}
           </RailButton>

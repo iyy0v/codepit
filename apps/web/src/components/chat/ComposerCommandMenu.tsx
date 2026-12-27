@@ -1,4 +1,5 @@
 import { formatProviderSkillDisplayName } from "@codepit/shared/inlineSkills";
+import type { DatabaseMentionItem } from "~/codepit/database/databaseMentions";
 import type { ComposerPathSearchTarget } from "@codepit/client-runtime/state/threads";
 import {
   resolveProviderSkillSourceKind,
@@ -11,6 +12,7 @@ import type { ProjectEntry } from "@codepit/contracts/project";
 import type { ProviderDriverKind, ProviderInstanceId } from "@codepit/contracts/providerInstance";
 import type { ServerProviderSkill, ServerProviderSlashCommand } from "@codepit/contracts/server";
 import {
+  DatabaseIcon,
   BlocksIcon,
   FolderIcon,
   MessagesSquareIcon,
@@ -97,6 +99,7 @@ export type ComposerCommandItem =
       label: string;
       description: string;
     }
+  | DatabaseMentionItem
   | {
       id: string;
       type: "model";
@@ -372,6 +375,9 @@ const ComposerCommandMenuItem = memo(function ComposerCommandMenuItem(props: {
           aria-hidden="true"
           className="size-4 shrink-0 text-secondary-label"
         />
+      ) : null}
+      {props.item.type === "database" ? (
+        <DatabaseIcon aria-hidden="true" className="size-4 shrink-0 text-secondary-label" />
       ) : null}
       {props.item.type === "model" ? (
         <ProviderInstanceIcon

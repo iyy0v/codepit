@@ -1,7 +1,7 @@
 import type { ChatAttachment } from "@codepit/contracts/chatAttachment";
 import type {
   ComposerContextId,
-  EnvironmentContextRecord,
+  MentionContextRecords,
   ThreadContextRecord,
 } from "@codepit/contracts/composerContext";
 import type { PreviewAnnotationPayload } from "@codepit/contracts/ipc";
@@ -38,7 +38,7 @@ export interface RetainedContextPayloads extends RetainedAttachmentContextPayloa
   terminals: Map<string, TerminalContextDraft>;
   reviewComments: Map<string, ReviewCommentContext>;
   threads: Map<string, ThreadContextRecord>;
-  environments: Map<string, EnvironmentContextRecord>;
+  environments: Map<string, MentionContextRecords>;
 }
 
 function createRetainedContextPayloads(): RetainedContextPayloads {

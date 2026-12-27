@@ -55,7 +55,7 @@ import type {
   ComposerContextId,
   ResponseContextRecord,
   ThreadContextRecord,
-  EnvironmentContextRecord,
+  MentionContextRecords,
   ComposerContextRecord,
 } from "@codepit/contracts/composerContext";
 import type { ScopedThreadRef } from "@codepit/contracts/environment";
@@ -502,7 +502,7 @@ export interface ChatComposerHandle {
     previewAnnotations: PreviewAnnotationPayload[];
     reviewComments: ReviewCommentContext[];
     threadContexts: ThreadContextRecord[];
-    environmentContexts: EnvironmentContextRecord[];
+    environmentContexts: MentionContextRecords[];
     selectedPromptEffort: string | null;
     selectedModelSelection: ModelSelection;
     multipleModelSelections: ReadonlyArray<ModelSelection> | null;
@@ -1590,6 +1590,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     environmentId,
     linkedEnvironments,
     gitCwd,
+    databaseProjectId: activeProjectId,
     activeThreadId,
     pullRequestProjectId,
     pullRequestRepository,
@@ -2902,9 +2903,12 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       }
       return;
     }
-    if (item.type === "environment") {
+    if (item.type === "environment" || item.type === "database") {
       if (trigger.kind !== "path") return;
-      const record = environmentContextRecord(item.environmentId, item.label);
+      const record =
+        item.type === "database"
+          ? item.record
+          : environmentContextRecord(item.environmentId, item.label);
       const replacement = `${formatInlineContextReference(environmentContextReference(record))} `;
       const replacementRangeEnd = extendReplacementRangeForTrailingSpace(
         snapshot.value,

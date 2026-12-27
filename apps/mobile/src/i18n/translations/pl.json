@@ -3587,6 +3587,16 @@
       }
     ]
   ],
+  "fc9ed9e0480c23e8": [["count", "plural", { "few": ["Przejrzano bazy danych ", ["count"], " razy"], "many": ["Przejrzano bazy danych ", ["count"], " razy"], "one": ["Przejrzano bazy danych ", ["count"], " raz"], "other": ["Przejrzano bazy danych ", ["count"], " razy"] }]],
+  "76dd125be421341f": [["count", "plural", { "few": ["Próbowano przejrzeć bazy danych ", ["count"], " razy"], "many": ["Próbowano przejrzeć bazy danych ", ["count"], " razy"], "one": ["Próbowano przejrzeć bazy danych ", ["count"], " raz"], "other": ["Próbowano przejrzeć bazy danych ", ["count"], " razy"] }]],
+  "8d42e5c4468395a2": [["count", "plural", { "few": ["Wykonano zapytanie do bazy danych ", ["count"], " razy"], "many": ["Wykonano zapytanie do bazy danych ", ["count"], " razy"], "one": ["Wykonano zapytanie do bazy danych ", ["count"], " raz"], "other": ["Wykonano zapytanie do bazy danych ", ["count"], " razy"] }]],
+  "a0fbd5127ecc4121": [
+    [
+      "count",
+      "plural",
+      { "few": ["Próbowano wykonać zapytanie do bazy danych ", ["count"], " razy"], "many": ["Próbowano wykonać zapytanie do bazy danych ", ["count"], " razy"], "one": ["Próbowano wykonać zapytanie do bazy danych ", ["count"], " raz"], "other": ["Próbowano wykonać zapytanie do bazy danych ", ["count"], " razy"] }
+    ]
+  ],
   "5c1b76d71d997bd9": [["count", "plural", { "few": ["Sprawdzono motywy ", ["count"], " razy"], "many": ["Sprawdzono motywy ", ["count"], " razy"], "one": ["Sprawdzono motywy ", ["count"], " raz"], "other": ["Sprawdzono motywy ", ["count"], " razy"] }]],
   "1b154eba05367b3e": [["count", "plural", { "few": ["Próbowano sprawdzić motywy ", ["count"], " razy"], "many": ["Próbowano sprawdzić motywy ", ["count"], " razy"], "one": ["Próbowano sprawdzić motywy ", ["count"], " raz"], "other": ["Próbowano sprawdzić motywy ", ["count"], " razy"] }]],
   "bc21d23c12125114": [["count", "plural", { "few": ["Ustawiono motyw ", ["count"], " razy"], "many": ["Ustawiono motyw ", ["count"], " razy"], "one": ["Ustawiono motyw ", ["count"], " raz"], "other": ["Ustawiono motyw ", ["count"], " razy"] }]],

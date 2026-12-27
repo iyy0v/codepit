@@ -13,6 +13,7 @@ import {
   type CodepitTab,
   type CodepitNotesScope,
   type CodepitWorkspace,
+  type DatabaseView,
 } from "./codepitStore";
 
 function agentTabHasThread(tab: CodepitAgentTab): boolean {
@@ -22,7 +23,7 @@ function agentTabHasThread(tab: CodepitAgentTab): boolean {
 /** Shows a tab: agent tabs open their thread (or unsent draft), terminal tabs their own page. */
 export function openCodepitTab(router: AnyRouter, workspace: CodepitWorkspace, tab: CodepitTab) {
   readCodepitState().setActiveTab(workspace.id, tab.id);
-  if (tab.kind === "terminal") {
+  if (tab.kind !== "agent") {
     void router.navigate({
       to: "/codepit/$workspaceId/$tabId",
       params: { workspaceId: workspace.id, tabId: tab.id },
@@ -141,4 +142,44 @@ export function addTerminalTab(
   readCodepitState().addTab(workspace.id, tab, { activate: options?.activate ?? true });
   if (options?.activate !== false) openCodepitTab(router, workspace, tab);
   return tab;
+}
+
+const sameView = (a: DatabaseView, b: DatabaseView) => {
+  if (a.kind !== b.kind || a.kind === "query") return false;
+  if ((a.kind === "table" || a.kind === "collection") && "name" in b) {
+    return a.schema === b.schema && a.name === b.name;
+  }
+  return true;
+};
+
+/** Opens a view of a database, or goes to the tab that already shows it. */
+export function openDatabaseTab(
+  router: AnyRouter,
+  workspace: CodepitWorkspace,
+  input: {
+    readonly connectionId: string;
+    readonly title: string;
+    readonly view: DatabaseView;
+    readonly text?: string;
+  },
+) {
+  const state = readCodepitState();
+  const current = state.workspaces.find((candidate) => candidate.id === workspace.id) ?? workspace;
+  const filtered = input.view.kind === "table" && input.view.filters !== undefined;
+  const existing = filtered
+    ? undefined
+    : current.tabs.find(
+        (tab) =>
+          tab.kind === "database" &&
+          tab.connectionId === input.connectionId &&
+          sameView(tab.view, input.view) &&
+          !(tab.view.kind === "table" && tab.view.filters !== undefined),
+      );
+  if (existing !== undefined) {
+    openCodepitTab(router, current, existing);
+    return;
+  }
+  const tab: CodepitTab = { id: randomUUID(), kind: "database", ...input };
+  state.addTab(workspace.id, tab);
+  openCodepitTab(router, current, tab);
 }

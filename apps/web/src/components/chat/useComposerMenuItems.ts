@@ -28,6 +28,7 @@ import {
 import { formatProviderSkillDisplayName } from "@codepit/shared/inlineSkills";
 import { matchesPullRequestQuery } from "@codepit/shared/pullRequestComposerTrigger";
 
+import { useDatabaseMentions } from "../../codepit/database/databaseMentions";
 import type { ComposerTrigger } from "../../composer-logic";
 import type { DraftId } from "../../composerDraftStore";
 import { basenameOfPath } from "../../pierre-icons";
@@ -82,6 +83,7 @@ export function useComposerMenuItems({
   threadPullRequests,
   sideChatAvailable,
   sideChatDisabledReason,
+  databaseProjectId,
   freshSessionAvailable,
   forkAvailable,
   secretAvailable,
@@ -99,6 +101,7 @@ export function useComposerMenuItems({
   readonly environmentId: EnvironmentId;
   readonly linkedEnvironments: ReadonlyMap<EnvironmentId, string>;
   readonly gitCwd: string | null;
+  readonly databaseProjectId: ProjectId | null;
   readonly activeThreadId: ThreadId | null;
   readonly pullRequestProjectId: ProjectId | null;
   readonly pullRequestRepository: string | null;
@@ -225,6 +228,22 @@ export function useComposerMenuItems({
     machine: environmentMachines.get(identity.environmentId) ?? ("server" as const),
   }));
 
+  // Codepit: a worktree works with the databases of its project.
+  const databaseMentions = useDatabaseMentions(
+    environmentId,
+    [
+      ...(gitCwd === null ? [] : [gitCwd]),
+      ...projects.flatMap((project) =>
+        project.environmentId === environmentId && project.id === databaseProjectId
+          ? [project.workspaceRoot]
+          : [],
+      ),
+    ],
+    isPathTrigger && questionAttachmentTarget === null && pathTriggerQuery.trim() !== ""
+      ? pathTriggerQuery
+      : null,
+  );
+
   const results = ((): ComposerCommandItem[] => {
     if (!composerTrigger) return [];
     if (composerTrigger.kind === "path") {
@@ -253,6 +272,7 @@ export function useComposerMenuItems({
               messages,
             )
           : []),
+        ...databaseMentions,
         ...matchComposerModelItems({
           instanceEntries: modelMentions.instanceEntries,
           modelOptionsByInstance: modelMentions.modelOptionsByInstance,

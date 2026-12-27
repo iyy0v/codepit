@@ -24,6 +24,7 @@ import {
   isImageAttachment,
   isVideoAttachment,
 } from "../../types";
+import { DatabaseContextChip } from "../../codepit/database/DatabaseContextChip";
 import { EnvironmentContextChip } from "../EnvironmentContextChip";
 import { ThreadContextChip } from "../ThreadContextChip";
 import { RenderErrorBoundary } from "../RenderErrorBoundary";
@@ -441,6 +442,16 @@ const userMessageContextPresentationRegistry = createContextPresentationRegistry
       render: (record, context) =>
         record.kind === "environment" ? (
           <EnvironmentContextChip record={record} copyMarkdown={context.copyMarkdown} />
+        ) : (
+          <UnavailableUserMessageContextChip {...context} />
+        ),
+    },
+    {
+      kind: "database",
+      canRender: (record) => record.kind === "database",
+      render: (record, context) =>
+        record.kind === "database" ? (
+          <DatabaseContextChip record={record} copyMarkdown={context.copyMarkdown} />
         ) : (
           <UnavailableUserMessageContextChip {...context} />
         ),

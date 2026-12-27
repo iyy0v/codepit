@@ -22,7 +22,7 @@ import {
 import type {
   OrchestrationMessageContext,
   ThreadContextRecord,
-  EnvironmentContextRecord,
+  MentionContextRecords,
   ResponseContextRecord,
 } from "@codepit/contracts/composerContext";
 import type { ScopedProjectRef, ScopedThreadRef } from "@codepit/contracts/environment";
@@ -1481,7 +1481,7 @@ export interface ComposerSendContents {
   readonly previewAnnotations: ReadonlyArray<PreviewAnnotationPayload>;
   readonly reviewComments: ReadonlyArray<ReviewCommentContext>;
   readonly threadContexts: ReadonlyArray<ThreadContextRecord>;
-  readonly environmentContexts: ReadonlyArray<EnvironmentContextRecord>;
+  readonly environmentContexts: ReadonlyArray<MentionContextRecords>;
   /** The response the message replies to. `prompt` already leads with its reference. */
   readonly replyTo: ResponseContextRecord | null;
 }

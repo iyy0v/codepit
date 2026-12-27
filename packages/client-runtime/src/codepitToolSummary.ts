@@ -1574,6 +1574,52 @@ export function summarizeCodepitToolCalls(
           );
       break;
     }
+    case "database-read": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Looked at databases ${{ count }} time`,
+                other: part`Looked at databases ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to look at databases ${{ count }} time`,
+                other: part`Tried to look at databases ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
+    case "database-query": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Queried a database ${{ count }} time`,
+                other: part`Queried a database ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to query a database ${{ count }} time`,
+                other: part`Tried to query a database ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
     case "theme-read": {
       const count = selected.length;
       label = done

@@ -25,7 +25,8 @@ to switch.
 
 Git actions in Codepit, such as push, pull and pull requests, use the VPN too. So does the
 [built-in browser](./browser.md): a project with a VPN always gets the browser that runs on the
-Codepit machine, also in the desktop app, with sign-ins of its own for each VPN.
+Codepit machine, also in the desktop app, with sign-ins of its own for each VPN. The same goes for
+the project's [databases](./databases.md), except those on the Codepit machine itself.
 
 ## Your login
 

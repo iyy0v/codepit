@@ -827,6 +827,33 @@
           "copyrights": ["Copyright (c) Microsoft Corporation"]
         }
       ]
+    },
+    {
+      "name": "react-compiler-runtime",
+      "generatedNotices": [
+        {
+          "licenseId": "MIT",
+          "copyrights": ["Copyright (c) Meta Platforms, Inc. and affiliates."]
+        }
+      ]
+    },
+    {
+      "name": "pg-types",
+      "generatedNotices": [
+        {
+          "licenseId": "MIT",
+          "copyrights": ["Copyright (c) 2014 Brian M. Carlson"]
+        }
+      ]
+    },
+    {
+      "name": "pgpass",
+      "generatedNotices": [
+        {
+          "licenseId": "MIT",
+          "copyrights": ["Copyright (c) 2013-2016 Hannes Hörl"]
+        }
+      ]
     }
   ]
 }
