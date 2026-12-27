@@ -5,7 +5,12 @@ terminals in different projects keep working without you switching between VPNs.
 and other apps keep the machine's own connection.
 
 Project VPNs work when Codepit runs on Linux, with OpenVPN profiles (`.ovpn`). The machine needs
-OpenVPN 2.7 or newer and `passt` installed.
+OpenVPN 2.7 or newer. The desktop app brings everything else; a server you run yourself also needs
+`passt`.
+
+If something is missing, the **VPN** panel says so and offers to install it on Arch, Debian, Ubuntu,
+Fedora, openSUSE and their relatives. The password prompt opens on the screen of the machine running
+Codepit. On a machine without a screen, run the command the panel shows in a terminal instead.
 
 ## Set one up
 

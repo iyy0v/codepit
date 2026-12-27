@@ -1,3 +1,4 @@
+import { useAtomValue } from "@effect/atom-react";
 import { runAtomCommand } from "@codepit/client-runtime/state/runtime";
 import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
 import {
@@ -32,6 +33,7 @@ import {
   codepitVpnAct,
   codepitVpnAssign,
   codepitVpnImport,
+  codepitVpnInstall,
   codepitVpnLive,
   codepitVpnLogin,
 } from "../codepitRpc";
@@ -80,6 +82,16 @@ async function importFile(environmentId: EnvironmentId, file: File) {
     { reportFailure: false },
   );
   if (result._tag === "Failure") reportFailure(`Could not import ${file.name}`, result.cause);
+}
+
+async function install(environmentId: EnvironmentId) {
+  const result = await runAtomCommand(
+    appAtomRegistry,
+    codepitVpnInstall,
+    { environmentId, input: {} },
+    { reportFailure: false },
+  );
+  if (result._tag === "Failure") reportFailure("Could not install it", result.cause);
 }
 
 /** Says when a VPN waits for a login, wherever the user is; true while one does. */
@@ -355,6 +367,39 @@ function VpnPicker(props: {
   );
 }
 
+function Unavailable(props: {
+  readonly environmentId: EnvironmentId;
+  readonly reason: string;
+  readonly offer: CodepitVpnState["install"];
+}) {
+  const { environmentId, offer } = props;
+  const mayInstall = useAtomValue(codepitVpnInstall.permissionAtom(environmentId));
+  return (
+    <div className="flex flex-col gap-2 text-xs text-muted-foreground">
+      <p>{props.reason}</p>
+      {offer ? (
+        <>
+          <Button
+            size="sm"
+            disabled={offer.running || !mayInstall}
+            onClick={() => void install(environmentId)}
+          >
+            {offer.running ? "Installing…" : `Install ${offer.packages.join(", ")}`}
+          </Button>
+          <p>
+            {offer.running
+              ? "The machine running Codepit may be asking for your password on its screen."
+              : "Asks for your password on the screen of the machine running Codepit, then runs:"}
+          </p>
+          {offer.running ? null : (
+            <code className="font-mono break-words select-text">{offer.command}</code>
+          )}
+        </>
+      ) : null}
+    </div>
+  );
+}
+
 /** Codepit: which VPN each workspace uses, and the VPNs' connections and logins. */
 export function VpnTool(props: {
   readonly environmentId: EnvironmentId;
@@ -383,7 +428,11 @@ export function VpnTool(props: {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3">
       {state.unavailable !== null ? (
-        <p className="text-xs text-muted-foreground">{state.unavailable}</p>
+        <Unavailable
+          environmentId={environmentId}
+          reason={state.unavailable}
+          offer={state.install}
+        />
       ) : null}
       {state.profiles.length > 0 ? (
         <section className="flex flex-col gap-3">

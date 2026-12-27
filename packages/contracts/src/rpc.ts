@@ -156,6 +156,7 @@ import {
   CodepitVpnActInput,
   CodepitVpnAssignInput,
   CodepitVpnImportInput,
+  CodepitVpnInstallInput,
   CodepitVpnLoginInput,
   CodepitVpnState,
   CodepitVpnSubscribeInput,
@@ -601,6 +602,7 @@ export const WS_METHODS = {
   codepitPlanRunStart: "codepit.planRunStart",
   codepitPlanRunAct: "codepit.planRunAct",
   codepitVpnSubscribe: "codepit.vpnSubscribe",
+  codepitVpnInstall: "codepit.vpnInstall",
   codepitVpnImport: "codepit.vpnImport",
   codepitVpnAct: "codepit.vpnAct",
   codepitVpnLogin: "codepit.vpnLogin",
@@ -2077,6 +2079,12 @@ const WsCodepitVpnSubscribeRpc = Rpc.make(WS_METHODS.codepitVpnSubscribe, {
   stream: true,
 });
 
+const WsCodepitVpnInstallRpc = Rpc.make(WS_METHODS.codepitVpnInstall, {
+  payload: CodepitVpnInstallInput,
+  success: CodepitVpnState,
+  error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
+});
+
 const WsCodepitVpnImportRpc = Rpc.make(WS_METHODS.codepitVpnImport, {
   payload: CodepitVpnImportInput,
   success: CodepitVpnState,
@@ -3119,6 +3127,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsCodepitPlanRunStartRpc,
   WsCodepitPlanRunActRpc,
   WsCodepitVpnSubscribeRpc,
+  WsCodepitVpnInstallRpc,
   WsCodepitVpnImportRpc,
   WsCodepitVpnActRpc,
   WsCodepitVpnLoginRpc,

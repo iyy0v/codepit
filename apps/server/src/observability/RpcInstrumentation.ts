@@ -242,6 +242,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.codepitPlanRunStart]: "workspace",
   [WS_METHODS.codepitPlanRunAct]: "workspace",
   [WS_METHODS.codepitVpnSubscribe]: "workspace",
+  [WS_METHODS.codepitVpnInstall]: "workspace",
   [WS_METHODS.codepitVpnImport]: "workspace",
   [WS_METHODS.codepitVpnAct]: "workspace",
   [WS_METHODS.codepitVpnLogin]: "workspace",

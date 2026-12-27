@@ -12,7 +12,7 @@ import {
 } from "@codepit/contracts/codepit";
 import { writeFileStringAtomically } from "@codepit/shared/atomicWrite";
 import * as HostProcess from "@codepit/shared/HostProcess";
-import { resolveCommandPath } from "@codepit/shared/shell";
+import { resolveCommandPaths } from "@codepit/shared/shell";
 import * as NodeSocket from "@effect/platform-node/NodeSocket";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -52,6 +52,7 @@ import {
   parseManagementLine,
 } from "./openvpn.ts";
 import * as VpnNetwork from "./vpnNetwork.ts";
+import { packageInstall, type VpnPackage } from "./vpnPackages.ts";
 
 const Stored = Schema.Struct({
   profiles: Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String })),
@@ -87,6 +88,20 @@ interface Session {
   readonly challenge: OpenVpnChallenge | null;
 }
 
+/** Why this machine can't run VPNs, and what to install when that is the reason. */
+interface Unavailable {
+  readonly problem: string;
+  readonly missing: ReadonlyArray<VpnPackage>;
+  readonly install: NetworkedCommand | null;
+}
+type Host = VpnNetwork.VpnTools | Unavailable;
+
+const PKEXEC = "/usr/bin/pkexec";
+const listed = (names: ReadonlyArray<string>) =>
+  names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+const asTyped = ({ command, args }: NetworkedCommand) =>
+  ["sudo", command.replace(/^.*\//, ""), ...args].join(" ");
+
 const isHostError = Schema.is(CodepitHostError);
 const problem = (operation: string) => (cause: unknown) =>
   isHostError(cause)
@@ -104,6 +119,8 @@ export class Vpn extends Context.Service<
   Vpn,
   {
     readonly watch: Stream.Stream<CodepitVpnState>;
+    /** Installs what the machine lacks; its owner is asked for their password on its screen. */
+    readonly install: Effect.Effect<CodepitVpnState, CodepitHostError>;
     readonly importProfile: (
       input: CodepitVpnImportInput,
     ) => Effect.Effect<CodepitVpnState, CodepitHostError>;
@@ -182,23 +199,54 @@ const make = Effect.gen(function* () {
       }),
     );
 
-  const findTools = Effect.gen(function* () {
-    if (platform !== "linux") return "Project VPNs only work when Codepit runs on Linux.";
+  const unavailable = (problem: string): Unavailable => ({ problem, missing: [], install: null });
+  const lacking = Effect.fnUntraced(function* (missing: ReadonlyArray<VpnPackage>) {
+    const osRelease = yield* fileSystem
+      .readFileString("/etc/os-release")
+      .pipe(Effect.orElseSucceed(() => ""));
+    const install = packageInstall(osRelease, missing);
+    const canInstall =
+      install !== null &&
+      (yield* Effect.forEach([install.command, PKEXEC], (program) =>
+        fileSystem.exists(program).pipe(Effect.orElseSucceed(() => false)),
+      )).every(Boolean);
+    return {
+      problem: `Project VPNs need ${listed(missing)}, which this machine doesn't have.`,
+      missing,
+      install: canInstall ? install : null,
+    } satisfies Unavailable;
+  });
+
+  const findTools: Effect.Effect<Host> = Effect.gen(function* () {
+    if (platform !== "linux") {
+      return unavailable("Project VPNs only work when Codepit runs on Linux.");
+    }
     // Debian keeps openvpn and ip where ordinary users don't look.
     const env = { ...environment, PATH: `${environment.PATH ?? ""}:/usr/sbin:/sbin:/usr/bin:/bin` };
     const find = (command: string) =>
-      resolveCommandPath(command, { env }).pipe(
+      // Not the cached lookup: it would still miss what was just installed.
+      resolveCommandPaths(command, { env, until: () => true }).pipe(
+        Effect.map(([first = null]) => first),
         Effect.provideService(FileSystem.FileSystem, fileSystem),
         Effect.provideService(Path.Path, path),
       );
-    const [shell, nsenter, unshare, pasta, openvpn, ip] = yield* Effect.all(
-      [find("sh"), find("nsenter"), find("unshare"), find("pasta"), find("openvpn"), find("ip")],
+    const [nsenter, unshare, pasta, openvpn, ip] = yield* Effect.all(
+      [
+        find("nsenter"),
+        find("unshare"),
+        config.pastaPath === undefined ? find("pasta") : Effect.succeed(config.pastaPath),
+        find("openvpn"),
+        find("ip"),
+      ],
       { concurrency: "unbounded" },
     );
-    if (pasta === null) return 'Install "passt" on this machine to use project VPNs.';
-    if (openvpn === null) return 'Install "openvpn" on this machine to use project VPNs.';
-    if (shell === null || nsenter === null || unshare === null || ip === null) {
-      return 'Install "util-linux" and "iproute2" on this machine to use project VPNs.';
+    if (pasta === null || openvpn === null || nsenter === null || unshare === null || ip === null) {
+      return yield* lacking([
+        ...(pasta === null ? (["passt"] as const) : []),
+        ...(openvpn === null ? (["openvpn"] as const) : []),
+        ...(nsenter === null || unshare === null ? (["util-linux"] as const) : []),
+        ...(ip === null ? (["iproute2"] as const) : []),
+      ]);
     }
     const probe = yield* runner
       .run({
@@ -208,7 +256,9 @@ const make = Effect.gen(function* () {
       })
       .pipe(Effect.option);
     if (Option.isNone(probe) || probe.value.code !== 0) {
-      return "This machine doesn't let ordinary users create private networks (user namespaces are off).";
+      return unavailable(
+        "This machine doesn't let ordinary users create private networks (user namespaces are off).",
+      );
     }
     // Its exit code for --version has been 1 for most of its life.
     const version = yield* runner
@@ -217,23 +267,65 @@ const make = Effect.gen(function* () {
     const numbers = Option.isSome(version)
       ? /^OpenVPN (\d+)\.(\d+)/.exec(version.value.stdout)
       : null;
-    if (numbers === null) return "OpenVPN is installed but doesn't start.";
+    if (numbers === null) return unavailable("OpenVPN is installed but doesn't start.");
     // Older ones don't tell the route script that a VPN wants all traffic, which would then leak.
     if (Number(numbers[1]) * 100 + Number(numbers[2]) < 207) {
-      return `Project VPNs need OpenVPN 2.7 or newer. This machine has ${numbers[1]}.${numbers[2]}.`;
+      return unavailable(
+        `Project VPNs need OpenVPN 2.7 or newer. This machine has ${numbers[1]}.${numbers[2]}.`,
+      );
     }
     return {
-      shell,
+      shell: "/bin/sh",
       nsenter,
       unshare,
       pasta,
       openvpn,
     } satisfies VpnNetwork.VpnTools;
   });
-  const tools = yield* Effect.cached(findTools);
+  const host = yield* SubscriptionRef.make<Host>(unavailable(""));
+  const installing = yield* SubscriptionRef.make(false);
+  const checking = yield* Semaphore.make(1);
+  /** Looks again until everything is there, so installing by hand needs no restart. */
+  const tools = checking.withPermit(
+    Effect.gen(function* () {
+      const before = yield* SubscriptionRef.get(host);
+      if (!("problem" in before)) return before;
+      const found = yield* findTools;
+      yield* SubscriptionRef.set(host, found);
+      return found;
+    }),
+  );
   const requireTools = Effect.gen(function* () {
     const found = yield* tools;
-    return typeof found === "string" ? yield* failWith("use a VPN", found) : found;
+    return "problem" in found ? yield* failWith("use a VPN", found.problem) : found;
+  });
+
+  const installMissing = Effect.gen(function* () {
+    const found = yield* tools;
+    if (!("problem" in found)) return;
+    if (found.install === null) return yield* failWith("install packages", found.problem);
+    const byHand = `Run this in a terminal on that machine: ${asTyped(found.install)}`;
+    const { code, stderr, stdout } = yield* runner.run({
+      command: PKEXEC,
+      args: [found.install.command, ...found.install.args],
+      timeout: "15 minutes",
+      outputMode: "truncate",
+    });
+    // pkexec's own codes for a closed prompt, and for one it couldn't show or that failed.
+    if (code === 126) {
+      return yield* failWith("install packages", "The password prompt was closed.");
+    }
+    if (code === 127) {
+      return yield* failWith(
+        "install packages",
+        `The machine running Codepit couldn't confirm your password. ${byHand}`,
+      );
+    }
+    if (code !== 0) {
+      const reason = (stderr.trim() || stdout.trim()).split("\n").slice(-3).join("\n");
+      return yield* failWith("install packages", `${reason}\n${byHand}`.trim());
+    }
+    yield* tools;
   });
 
   const spawn = ({ command, args }: NetworkedCommand) =>
@@ -658,9 +750,14 @@ const make = Effect.gen(function* () {
     { profiles, defaultProfileId, folders }: Stored,
     states: ReadonlyMap<string, Live>,
     logins: ReadonlySet<string>,
-    found: VpnNetwork.VpnTools | string,
+    found: Host,
+    running: boolean,
   ): CodepitVpnState => ({
-    unavailable: typeof found === "string" ? found : null,
+    unavailable: "problem" in found ? found.problem : null,
+    install:
+      "problem" in found && found.install !== null
+        ? { packages: found.missing, command: asTyped(found.install), running }
+        : null,
     profiles: profiles.map((profile) => ({
       ...profile,
       ...(states.get(profile.id) ?? OFF),
@@ -675,6 +772,7 @@ const make = Effect.gen(function* () {
       yield* SubscriptionRef.get(live),
       yield* SubscriptionRef.get(savedLogins),
       yield* tools,
+      yield* SubscriptionRef.get(installing),
     );
   });
   const known = Effect.fnUntraced(function* (operation: string, id: string) {
@@ -683,6 +781,22 @@ const make = Effect.gen(function* () {
       return yield* failWith(operation, "This VPN was removed.");
     }
   });
+
+  // Runs on its own: a client that leaves must not stop a package manager halfway.
+  const install: Vpn["Service"]["install"] = Effect.gen(function* () {
+    const started = yield* Effect.gen(function* () {
+      if (yield* SubscriptionRef.getAndSet(installing, true)) return null;
+      return yield* installMissing.pipe(
+        Effect.ensuring(SubscriptionRef.set(installing, false)),
+        Effect.forkIn(layerScope),
+      );
+    }).pipe(Effect.uninterruptible);
+    if (started === null) {
+      return yield* failWith("install packages", "An installation is already running.");
+    }
+    yield* Fiber.join(started);
+    return yield* read;
+  }).pipe(Effect.mapError(problem("install packages")), Effect.withSpan("Vpn.install"));
 
   const importProfile: Vpn["Service"]["importProfile"] = Effect.fn("Vpn.importProfile")(
     function* (input) {
@@ -800,17 +914,21 @@ const make = Effect.gen(function* () {
   );
 
   const watch = Stream.unwrap(
-    Effect.map(tools, (found) =>
+    Effect.as(
+      tools,
       Stream.zipLatestAll(
         SubscriptionRef.changes(settings),
         SubscriptionRef.changes(live),
         SubscriptionRef.changes(savedLogins),
-      ).pipe(Stream.map(([saved, states, logins]) => forClient(saved, states, logins, found))),
+        SubscriptionRef.changes(host),
+        SubscriptionRef.changes(installing),
+      ).pipe(Stream.map((parts) => forClient(...parts))),
     ),
   );
 
   return Vpn.of({
     watch,
+    install,
     importProfile,
     act,
     login,

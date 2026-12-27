@@ -56,6 +56,11 @@ export const codepitVpnLive = createEnvironmentRpcSubscriptionAtomFamily(connect
   tag: WS_METHODS.codepitVpnSubscribe,
 });
 
+export const codepitVpnInstall = createEnvironmentRpcCommand(connectionAtomRuntime, {
+  label: "environment-data:codepit:vpn-install",
+  tag: WS_METHODS.codepitVpnInstall,
+});
+
 export const codepitVpnImport = createEnvironmentRpcCommand(connectionAtomRuntime, {
   label: "environment-data:codepit:vpn-import",
   tag: WS_METHODS.codepitVpnImport,

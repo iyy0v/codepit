@@ -115,6 +115,7 @@ const withHarness = <A, E, R>(
     | DesktopBackendConfiguration.DesktopBackendConfiguration
   >,
   prepared = true,
+  environment?: Parameters<typeof layerEnvironment>[1],
 ) =>
   Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem;
@@ -129,7 +130,7 @@ const withHarness = <A, E, R>(
           Layer.provideMerge(DesktopAppSettings.layerTest()),
           Layer.provideMerge(DesktopWslEnvironment.layerTest()),
           Layer.provideMerge(DesktopWslServerTree.layerTest()),
-          Layer.provideMerge(layerEnvironment(baseDir)),
+          Layer.provideMerge(layerEnvironment(baseDir, environment)),
         ),
       ),
     );
@@ -277,6 +278,26 @@ describe("DesktopBackendConfiguration", () => {
         );
       }),
     ),
+  );
+
+  it.effect("resolvePrimary hands a packaged Linux backend the pasta it ships", () =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const resourcesPath = yield* fileSystem.makeTempDirectoryScoped();
+      const pastaPath = path.join(resourcesPath, "pasta", "pasta");
+      yield* fileSystem.makeDirectory(path.dirname(pastaPath));
+      yield* fileSystem.writeFileString(pastaPath, "");
+      const { bootstrap } = yield* withHarness(
+        Effect.flatMap(
+          DesktopBackendConfiguration.DesktopBackendConfiguration,
+          (configuration) => configuration.resolvePrimary,
+        ),
+        true,
+        { platform: "linux", resourcesPath },
+      );
+      assert.equal(bootstrap.pastaPath, pastaPath);
+    }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
   );
 
   it.effect("resolvePrimary keeps the app's Windows health detector out of the backend", () =>

@@ -216,6 +216,17 @@ export type CodepitVpnProfile = typeof CodepitVpnProfile.Type;
 export const CodepitVpnState = Schema.Struct({
   /** Why VPNs can't run on this host; null when they can. */
   unavailable: Schema.NullOr(Schema.String),
+  /** Set when installing packages on the host may fix that; left out by older servers. */
+  install: Schema.optionalKey(
+    Schema.NullOr(
+      Schema.Struct({
+        packages: Schema.Array(Schema.String),
+        /** What it runs as root, to show. */
+        command: Schema.String,
+        running: Schema.Boolean,
+      }),
+    ),
+  ),
   profiles: Schema.Array(CodepitVpnProfile),
   /** Used by every folder without a choice of its own. */
   defaultProfileId: Schema.NullOr(Schema.String),
@@ -227,6 +238,8 @@ export const CodepitVpnState = Schema.Struct({
 export type CodepitVpnState = typeof CodepitVpnState.Type;
 
 export const CodepitVpnSubscribeInput = Schema.Struct({});
+
+export const CodepitVpnInstallInput = Schema.Struct({});
 
 export const CodepitVpnImportInput = Schema.Struct({
   name: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(100)),
