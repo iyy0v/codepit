@@ -1,13 +1,13 @@
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
-import { hasManagedProgram, providerProgram } from "@t3tools/client-runtime/provider-install";
-import { providerVersionRow } from "@t3tools/client-runtime/provider-page-text";
-import { providerVersionState } from "@t3tools/client-runtime/provider-update";
+import { errorDisplayMessage } from "@codepit/client-runtime/errors";
+import { hasManagedProgram, providerProgram } from "@codepit/client-runtime/provider-install";
+import { providerVersionRow } from "@codepit/client-runtime/provider-page-text";
+import { providerVersionState } from "@codepit/client-runtime/provider-update";
 import {
   type AtomCommandResult,
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
-import type { ServerProvider } from "@t3tools/contracts/server";
+} from "@codepit/client-runtime/state/runtime";
+import type { ServerProvider } from "@codepit/contracts/server";
 import { useGT, useMessages } from "gt-react-native";
 import { type ReactNode, useRef, useState } from "react";
 
@@ -115,7 +115,7 @@ export function ProviderVersionSection({
   );
 }
 
-/** The program T3 Code downloads for a provider: its state, replacing it and removing it. */
+/** The program Codepit downloads for a provider: its state, replacing it and removing it. */
 export function ProviderProgramSection({
   environment,
   provider,

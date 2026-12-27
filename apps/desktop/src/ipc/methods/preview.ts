@@ -2,11 +2,11 @@ import {
   BrowserImportResult,
   BrowserImportSource,
   DesktopPreviewImportCookiesInputSchema,
-} from "@t3tools/contracts/browserImport";
+} from "@codepit/contracts/browserImport";
 import {
   DEFAULT_BROWSER_PROFILE_ID,
   INCOGNITO_BROWSER_PROFILE_ID,
-} from "@t3tools/contracts/browserProfile";
+} from "@codepit/contracts/browserProfile";
 import {
   DesktopPreviewAnnotationSendEnabledInputSchema,
   DesktopPreviewAnnotationThemeInputSchema,
@@ -35,9 +35,9 @@ import {
   DesktopSharesLoopbackInputSchema,
   DesktopPreviewWebviewConfigSchema,
   PreviewAnnotationSubmissionResultSchema,
-} from "@t3tools/contracts/ipc";
-import { PreviewForwardedShortcut, MAX_KEYBINDINGS_COUNT } from "@t3tools/contracts/keybindings";
-import { PreviewCaptureFailure } from "@t3tools/contracts/previewCapture";
+} from "@codepit/contracts/ipc";
+import { PreviewForwardedShortcut, MAX_KEYBINDINGS_COUNT } from "@codepit/contracts/keybindings";
+import { PreviewCaptureFailure } from "@codepit/contracts/previewCapture";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Option from "effect/Option";

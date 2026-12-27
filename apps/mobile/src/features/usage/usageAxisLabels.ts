@@ -1,4 +1,4 @@
-import { formatDayShort, formatHourShort } from "@t3tools/shared/usageFormat";
+import { formatDayShort, formatHourShort } from "@codepit/shared/usageFormat";
 
 import { DEFAULT_LOCALE } from "../../i18n/locales";
 

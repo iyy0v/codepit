@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import * as HostProcess from "@t3tools/shared/HostProcess";
+import * as HostProcess from "@codepit/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { beforeEach, vi } from "vite-plus/test";
@@ -38,7 +38,7 @@ vi.mock("electron", () => ({
     setDesktopName: setDesktopNameMock,
     getVersion: () => "0.0.37",
     isPackaged: true,
-    getAppPath: () => "/tmp/.mount_T3/resources/app.asar",
+    getAppPath: () => "/tmp/.mount_Codepit/resources/app.asar",
     commandLine: {
       appendSwitch: appendSwitchMock,
       getSwitchValue: getSwitchValueMock,
@@ -100,7 +100,7 @@ describe("DesktopPreReadyPlatform", () => {
             ),
           ),
         );
-        assert.deepEqual(setDesktopNameMock.mock.calls, [["com.codepit.Cockpit.desktop"]]);
+        assert.deepEqual(setDesktopNameMock.mock.calls, [["com.codepit.App.desktop"]]);
         assert.isFalse(
           writeFileSyncMock.mock.calls.some(([path]) => String(path).startsWith("/xdg/")),
           "nothing may be written over the user's launcher",

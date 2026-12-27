@@ -1,15 +1,15 @@
-import { formatProviderSkillDisplayName } from "@t3tools/shared/inlineSkills";
-import type { ServerProviderSkill } from "@t3tools/contracts/server";
+import { formatProviderSkillDisplayName } from "@codepit/shared/inlineSkills";
+import type { ServerProviderSkill } from "@codepit/contracts/server";
 import {
   dedupeProviderSkillsByName,
   isProviderSkillUserInvocable,
   providerSkillSearchText,
-} from "@t3tools/client-runtime/providerSkills";
+} from "@codepit/client-runtime/providerSkills";
 import {
   insertRankedSearchResult,
   normalizeSearchQuery,
   scoreQueryMatch,
-} from "@t3tools/shared/searchRanking";
+} from "@codepit/shared/searchRanking";
 
 export function scoreProviderSkill(skill: ServerProviderSkill, rawQuery: string): number | null {
   const query = providerSkillSearchText(rawQuery);

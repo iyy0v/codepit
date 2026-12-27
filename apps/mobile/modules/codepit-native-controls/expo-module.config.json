@@ -1,0 +1,21 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["CodepitNativeControlsModule", "CodepitKeyboardCommandsModule"],
+    "appDelegateSubscribers": [
+      "CodepitWorkspaceOrientationSubscriber",
+      "CodepitMenuDismissTouchGateSubscriber",
+      "CodepitBackgroundGraceSubscriber"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.codepitnativecontrols.CodepitNativeControlsModule",
+      "expo.modules.codepitnativecontrols.CodepitWorkspaceNavigationModule",
+      "expo.modules.codepitnativecontrols.CodepitKeyboardCommandsModule",
+      "expo.modules.codepitnativecontrols.CodepitFoldPostureModule",
+      "expo.modules.codepitnativecontrols.CodepitSecretInputModule",
+      "expo.modules.codepitnativecontrols.CodepitStoreUpdateModule"
+    ]
+  }
+}

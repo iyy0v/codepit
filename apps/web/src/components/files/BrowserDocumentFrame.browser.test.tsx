@@ -4,9 +4,9 @@ import {
   HTML_RENDER_SELECTION_SCRIPT,
   injectHtmlRenderBootstrap,
   readFilePreviewScroll,
-} from "@t3tools/shared/htmlRender";
-import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+} from "@codepit/shared/htmlRender";
+import { EnvironmentId, ThreadId } from "@codepit/contracts/baseSchemas";
+import { scopeThreadRef } from "@codepit/client-runtime/environment";
 import { createPortal } from "react-dom";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { cdp, page, userEvent } from "vite-plus/test/browser";
@@ -32,7 +32,7 @@ vi.mock("~/lib/openIssueLink", () => ({ useOpenIssueLink: () => links.openIssueL
 vi.mock(import("~/state/server"), async (original) => {
   const actual = await original();
   const { Atom } = await import("effect/reactivity");
-  const { compileResolvedKeybindingsConfig } = await import("@t3tools/shared/keybindings");
+  const { compileResolvedKeybindingsConfig } = await import("@codepit/shared/keybindings");
   const keybindings = compileResolvedKeybindingsConfig([
     { key: "ctrl+shift+u", command: "chat.citeSelection" },
     { key: "mod+shift+]", command: "thread.next" },
@@ -194,7 +194,7 @@ describe("HtmlRenderDocument", () => {
   });
 
   it("opens a clicked issue link beside the thread, as chat Markdown does", async () => {
-    const issueUrl = "https://github.com/pingdotgg/t3code/issues/41939";
+    const issueUrl = "https://github.com/iyy0v/codepit/issues/41939";
     const html = injectHtmlRenderBootstrap(
       `<!doctype html><html><body><a href="${issueUrl}">Issue #41939</a></body></html>`,
     );
@@ -219,7 +219,7 @@ describe("HtmlRenderDocument", () => {
 
   it("cancels a clicked thread link so the frame does not navigate away from the report", async () => {
     const html = injectHtmlRenderBootstrap(`<!doctype html><html><body>
-      <a href="t3-thread://v2/environment/thread">Open owner</a>
+      <a href="codepit-thread://v2/environment/thread">Open owner</a>
       <script>
         document.addEventListener("click", (event) => {
           parent.postMessage({ linkClick: true, cancelled: event.defaultPrevented }, "*");

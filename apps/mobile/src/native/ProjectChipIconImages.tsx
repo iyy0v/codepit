@@ -1,8 +1,8 @@
-import type { ProjectIconColor } from "@t3tools/contracts/project";
+import type { ProjectIconColor } from "@codepit/contracts/project";
 import {
   resolveSvgColorScheme,
   type FaviconColorScheme,
-} from "@t3tools/shared/projectFaviconColorScheme";
+} from "@codepit/shared/projectFaviconColorScheme";
 import * as Base64 from "effect/encoding/Base64";
 import * as Result from "effect/Result";
 import * as Effect from "effect/Effect";

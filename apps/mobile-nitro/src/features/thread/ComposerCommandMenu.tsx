@@ -1,24 +1,24 @@
 import {
   composerSearchQuery,
   settleComposerSearch,
-} from "@t3tools/client-runtime/composer-editor/trigger-continuation";
-import { MACHINE_SYMBOLS } from "@t3tools/client-runtime/machine-symbols";
+} from "@codepit/client-runtime/composer-editor/trigger-continuation";
+import { MACHINE_SYMBOLS } from "@codepit/client-runtime/machine-symbols";
 import { useAtomValue } from "@effect/atom-react";
-import { appThreadOpens } from "@t3tools/client-runtime/state/thread-search";
+import { appThreadOpens } from "@codepit/client-runtime/state/thread-search";
 import {
   type ComposerEnvironmentCandidate,
   matchComposerEnvironmentItems,
   matchComposerProjectItems,
   matchComposerThreadItems,
-} from "@t3tools/client-runtime/composerThreadItems";
-import { offersLinkedEnvironments } from "@t3tools/client-runtime/link-request";
-import { projectPanelPath } from "@t3tools/client-runtime/project-entry-path";
-import { pullRequestComposerContext } from "@t3tools/client-runtime/pull-request-agent-tasks";
-import { threadPullRequestKeyOf } from "@t3tools/client-runtime/thread-pull-requests";
+} from "@codepit/client-runtime/composerThreadItems";
+import { offersLinkedEnvironments } from "@codepit/client-runtime/link-request";
+import { projectPanelPath } from "@codepit/client-runtime/project-entry-path";
+import { pullRequestComposerContext } from "@codepit/client-runtime/pull-request-agent-tasks";
+import { threadPullRequestKeyOf } from "@codepit/client-runtime/thread-pull-requests";
 import {
   formatComposerModelMention,
   rankComposerModelMentions,
-} from "@t3tools/client-runtime/composer-model-mentions";
+} from "@codepit/client-runtime/composer-model-mentions";
 import {
   dedupeProviderSkillsByName,
   dedupeSlashMenuItems,
@@ -31,47 +31,47 @@ import {
   resolveProviderSkillSourceKind,
   resolveProviderSkillsForCwd,
   resolveProviderSlashCommandsForCwd,
-} from "@t3tools/client-runtime/providerSkills";
-import { AuthFilesystemReadScope } from "@t3tools/contracts/auth";
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+} from "@codepit/client-runtime/providerSkills";
+import { AuthFilesystemReadScope } from "@codepit/contracts/auth";
+import type { EnvironmentId, ProjectId } from "@codepit/contracts/baseSchemas";
 import type {
   ComposerContextRecord,
   PullRequestContextMetadata,
-} from "@t3tools/contracts/composerContext";
-import type { EnvironmentMachineKind, ScopedThreadRef } from "@t3tools/contracts/environment";
-import type { ProjectSearchEntriesResult } from "@t3tools/contracts/project";
-import type { PullRequestListResult } from "@t3tools/contracts/pullRequest";
+} from "@codepit/contracts/composerContext";
+import type { EnvironmentMachineKind, ScopedThreadRef } from "@codepit/contracts/environment";
+import type { ProjectSearchEntriesResult } from "@codepit/contracts/project";
+import type { PullRequestListResult } from "@codepit/contracts/pullRequest";
 import {
   resolveEnvironmentMachineKind,
   type ServerProvider,
   type ServerProviderSkill,
   type ServerProviderSlashCommand,
-} from "@t3tools/contracts/server";
-import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
+} from "@codepit/contracts/server";
+import type { ThreadPullRequestLink } from "@codepit/contracts/threadPullRequest";
 import {
   composerPullRequestsFromLinks,
   filterComposerPullRequestMatches,
   withLinkedComposerPullRequestsFirst,
-} from "@t3tools/shared/composerPullRequestMatches";
+} from "@codepit/shared/composerPullRequestMatches";
 import {
   formatComposerContextReference,
   threadContextRecord,
-} from "@t3tools/shared/composerContextReferences";
+} from "@codepit/shared/composerContextReferences";
 import {
   type ComposerTrigger,
   type ComposerTriggerKind,
   serializeComposerFileLink,
-} from "@t3tools/shared/composerTrigger";
-import { sanitizeComposerContextLabel } from "@t3tools/shared/composerContextReferences";
-import { formatProviderSkillDisplayName } from "@t3tools/shared/inlineSkills";
-import { foldSearchText } from "@t3tools/shared/path";
-import { foldPullRequestCompletionSearch } from "@t3tools/shared/pullRequestComposerTrigger";
+} from "@codepit/shared/composerTrigger";
+import { sanitizeComposerContextLabel } from "@codepit/shared/composerContextReferences";
+import { formatProviderSkillDisplayName } from "@codepit/shared/inlineSkills";
+import { foldSearchText } from "@codepit/shared/path";
+import { foldPullRequestCompletionSearch } from "@codepit/shared/pullRequestComposerTrigger";
 import {
   insertRankedSearchResult,
   normalizeSearchQuery,
   scoreQueryMatch,
-} from "@t3tools/shared/searchRanking";
-import { USAGE_LIMITS_COMMAND } from "@t3tools/shared/usageLimits";
+} from "@codepit/shared/searchRanking";
+import { USAGE_LIMITS_COMMAND } from "@codepit/shared/usageLimits";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
@@ -127,7 +127,7 @@ type CommandItem =
     }
   | {
       readonly id: string;
-      /** T3's own commands, which the composer runs rather than sends. */
+      /** Codepit's own commands, which the composer runs rather than sends. */
       readonly type: "command";
       readonly command: "side" | "btw" | "clear" | "fork" | "usage" | "secret";
       readonly label: string;
@@ -281,7 +281,7 @@ const PULL_REQUEST_STATE_LABELS = {
   merged: msg({ context: "pull request state" })`merged`,
 } as const;
 
-/** `/`: apps/mobile's T3 and provider commands, then skills. */
+/** `/`: apps/mobile's Codepit and provider commands, then skills. */
 function slashItems(input: {
   readonly trigger: ComposerTrigger;
   readonly atPromptStart: boolean;
@@ -322,7 +322,7 @@ function slashItems(input: {
   };
   // Like /model, /secret works anywhere in a message.
   if (input.offersSecret) local("secret", resolve(msg("Add a key or password, kept out of chat")));
-  // Providers expand commands only at the start of a message, and T3's own run only there too.
+  // Providers expand commands only at the start of a message, and Codepit's own run only there too.
   if (input.atPromptStart && input.local.sideChatUnavailableReason === null) {
     local("side", resolve(msg("Ask a side question in a new side chat")));
     local("btw", resolve(msg("Same as /side")));

@@ -1,4 +1,4 @@
-import { MACHINE_SYMBOLS } from "@t3tools/client-runtime/machine-symbols";
+import { MACHINE_SYMBOLS } from "@codepit/client-runtime/machine-symbols";
 import { useAtomValue } from "@effect/atom-react";
 import {
   connectionCatalogDisplayUrl,
@@ -10,13 +10,13 @@ import {
   hasSavedBearerRoute,
   hostFreezeNotice,
   orchestrationProtocolCompatibilityError,
-} from "@t3tools/client-runtime/connection";
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
-import { Discovery, relayOfflineReasonMessage } from "@t3tools/client-runtime/relay";
-import { runAtomCommand, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
-import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
+} from "@codepit/client-runtime/connection";
+import { errorDisplayMessage } from "@codepit/client-runtime/errors";
+import { Discovery, relayOfflineReasonMessage } from "@codepit/client-runtime/relay";
+import { runAtomCommand, squashAtomCommandFailure } from "@codepit/client-runtime/state/runtime";
+import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
+import type { EnvironmentMachineKind } from "@codepit/contracts/environment";
+import { resolveEnvironmentMachineKind } from "@codepit/contracts/server";
 import * as Option from "effect/Option";
 import { msg, type Msg } from "gt-i18n";
 import { useState } from "react";
@@ -47,7 +47,7 @@ import {
   environmentStatusText,
   phaseColor,
 } from "./environmentStatus.ts";
-import { openAccount } from "./T3ConnectProfilePage.tsx";
+import { openAccount } from "./CodepitConnectProfilePage.tsx";
 
 export function StatusDot(props: {
   readonly phase: EnvironmentConnectionPhase;
@@ -83,9 +83,9 @@ export function setEnvironmentPinned(environmentId: EnvironmentId, pinned: boole
 }
 
 const RELAY_REMOVAL_ACCOUNT_NOTE: Record<Discovery.RelayEnvironmentRegistration, string | Msg> = {
-  registered: msg`It stays on your ${{ connect: "T3 Connect" }} account and keeps its host space. Deregister it under ${{ account: "T3 Account" }} → ${{ connect: "T3 Connect" }} to free it.`,
-  unregistered: msg`It's no longer on your ${{ connect: "T3 Connect" }} account.`,
-  unknown: msg`This doesn't change your ${{ connect: "T3 Connect" }} account. To deregister it there, use ${{ account: "T3 Account" }} → ${{ connect: "T3 Connect" }}.`,
+  registered: msg`It stays on your ${{ connect: "Codepit Connect" }} account and keeps its host space. Deregister it under ${{ account: "Codepit Account" }} → ${{ connect: "Codepit Connect" }} to free it.`,
+  unregistered: msg`It's no longer on your ${{ connect: "Codepit Connect" }} account.`,
+  unknown: msg`This doesn't change your ${{ connect: "Codepit Connect" }} account. To deregister it there, use ${{ account: "Codepit Account" }} → ${{ connect: "Codepit Connect" }}.`,
 };
 
 /** apps/mobile's onRemoveEnvironmentPress: confirms, and resolves whether it removed. */
@@ -109,7 +109,7 @@ export async function removeEnvironment(environmentId: EnvironmentId): Promise<b
       `${mNow(msg`Forget ${{ name }} and its cached threads on this device.`)}\n\n${mNow(RELAY_REMOVAL_ACCOUNT_NOTE[registration])}`,
       [
         { title: mNow(msg("Cancel")), style: "cancel" },
-        ...(withAccount ? [{ title: mNow(msg`Open ${{ account: "T3 Account" }}`) }] : []),
+        ...(withAccount ? [{ title: mNow(msg`Open ${{ account: "Codepit Account" }}`) }] : []),
         { title: mNow(msg("Remove")), style: "destructive" },
       ],
     );
@@ -469,7 +469,7 @@ export function ConnectionEnvironmentRow(props: {
           {relay ? (
             <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
               {m(
-                msg`Managed by ${{ product: "T3 Connect" }}. Tunnel details update automatically.`,
+                msg`Managed by ${{ product: "Codepit Connect" }}. Tunnel details update automatically.`,
               )}
             </Text>
           ) : (
@@ -759,7 +759,7 @@ function Card(props: { readonly children: React.ReactNode; readonly padding?: nu
 }
 
 /**
- * apps/mobile's CloudEnvironmentRows: this device's T3 Connect environments, and (signed in) the
+ * apps/mobile's CloudEnvironmentRows: this device's Codepit Connect environments, and (signed in) the
  * account's other linked machines, each switched on to add it here.
  */
 export function CloudEnvironmentRows(props: {
@@ -782,8 +782,8 @@ export function CloudEnvironmentRows(props: {
     <View layout={{ gap: 12, paddingTop: showHeader ? 20 : 0 }}>
       {showHeader ? (
         <Text fontSize={14} fontWeight="bold" color={theme.secondary} layout={{ paddingLeft: 4 }}>
-          {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product name */}
-          T3 CONNECT
+          {/* oxlint-disable-next-line codepit/no-untranslated-copy -- product name */}
+          Codepit CONNECT
         </Text>
       ) : null}
       {hasRows ? (
@@ -817,7 +817,7 @@ export function CloudEnvironmentRows(props: {
       {discoveryError !== null && !discovery.refreshing ? (
         <Card padding={20}>
           <Text fontSize={16} fontWeight="bold" color={theme.foreground}>
-            {m(msg`Could not load ${{ product: "T3 Connect" }} environments`)}
+            {m(msg`Could not load ${{ product: "Codepit Connect" }} environments`)}
           </Text>
           <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
             {errorDisplayMessage(discoveryError, m) ?? discoveryError.message}

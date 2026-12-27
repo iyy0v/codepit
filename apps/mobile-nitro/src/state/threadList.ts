@@ -1,14 +1,14 @@
 import { useAtomValue } from "@effect/atom-react";
-import { deadlineStore, minuteTick } from "@t3tools/client-runtime/clock";
-import { enabledEnvironmentIds } from "@t3tools/client-runtime/state/connections";
-import { createOrchestrationEnvironmentAtoms } from "@t3tools/client-runtime/state/orchestration";
-import { createEnvironmentSummaryAtoms } from "@t3tools/client-runtime/state/presentation";
+import { deadlineStore, minuteTick } from "@codepit/client-runtime/clock";
+import { enabledEnvironmentIds } from "@codepit/client-runtime/state/connections";
+import { createOrchestrationEnvironmentAtoms } from "@codepit/client-runtime/state/orchestration";
+import { createEnvironmentSummaryAtoms } from "@codepit/client-runtime/state/presentation";
 import {
   createEnvironmentServerConfigsAtom,
   createEnvironmentShellSummaryAtom,
-} from "@t3tools/client-runtime/state/shell";
-import { nextSnoozeWakeAfter } from "@t3tools/client-runtime/state/thread-list";
-import { createThreadListEnvironmentsAtom } from "@t3tools/client-runtime/state/thread-list-environments";
+} from "@codepit/client-runtime/state/shell";
+import { nextSnoozeWakeAfter } from "@codepit/client-runtime/state/thread-list";
+import { createThreadListEnvironmentsAtom } from "@codepit/client-runtime/state/thread-list-environments";
 import {
   createThreadSearchResultsAtomFamily,
   makeThreadSearchKey,
@@ -18,16 +18,16 @@ import {
   type SettledThreadSearch,
   type ThreadSearchResultsState,
   type ThreadSearchScope,
-} from "@t3tools/client-runtime/state/thread-search";
+} from "@codepit/client-runtime/state/thread-search";
 import {
   createWorkspaceConnectionAtoms,
   isEnvironmentShellPending,
   projectWorkspaceState,
-} from "@t3tools/client-runtime/state/workspace";
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { messageSearchTokens } from "@t3tools/shared/paletteSearch";
-import { normalizeThreadSearchQuery } from "@t3tools/shared/String";
+} from "@codepit/client-runtime/state/workspace";
+import { AuthOrchestrationOperateScope } from "@codepit/contracts/auth";
+import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
+import { messageSearchTokens } from "@codepit/shared/paletteSearch";
+import { normalizeThreadSearchQuery } from "@codepit/shared/String";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { useEffect, useState, useSyncExternalStore } from "react";

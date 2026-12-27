@@ -1,7 +1,7 @@
-import { formatModelSlugName } from "@t3tools/shared/model";
+import { formatModelSlugName } from "@codepit/shared/model";
 import { useSharedThreadPullRequestBadge } from "~/state/pullRequests";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
-import { asLaunchingThread } from "@t3tools/client-runtime/state/thread-inbox";
+import { asLaunchingThread } from "@codepit/client-runtime/state/thread-inbox";
 import { ThreadHoverCard, ThreadHoverCardTrigger } from "../ThreadHoverCard";
 import { ThreadTerminalStatusButton } from "../ThreadStatusIndicators";
 import { discardComposerDraft } from "../../lib/discardComposerDraft";
@@ -11,7 +11,7 @@ import { contextMenuSourceOf } from "../../contextMenuSource";
 import { requestCustomSnooze } from "../customSnoozeDialogStore";
 import { useSupportsMultiplePullRequests } from "~/hooks/useSupportsMultiplePullRequests";
 import { useDeadlinePassed } from "~/hooks/useDeadline";
-import { resolveThreadCurrentPullRequestLink } from "@t3tools/client-runtime/thread-pull-requests";
+import { resolveThreadCurrentPullRequestLink } from "@codepit/client-runtime/thread-pull-requests";
 import { useDraggable } from "@dnd-kit/core";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -19,26 +19,26 @@ import {
   canSnooze,
   hasQueuedTurnStart,
   QUEUED_TURN_START_GRACE_MS,
-} from "@t3tools/client-runtime/state/thread-settled";
+} from "@codepit/client-runtime/state/thread-settled";
 import {
   resolveSettledThreadTimestamp,
   resolveThreadActivityTimestamp,
-} from "@t3tools/client-runtime/state/thread-sort";
-import { type EnvironmentThreadSearchMatch } from "@t3tools/client-runtime/state/thread-search";
+} from "@codepit/client-runtime/state/thread-sort";
+import { type EnvironmentThreadSearchMatch } from "@codepit/client-runtime/state/thread-search";
 import {
   formatWorkingDurationLabel,
   resolveThreadProviderStack,
   workingDurationShownMs,
-} from "@t3tools/client-runtime/state/models";
-import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { secondTick, toServerClock } from "@t3tools/client-runtime/clock";
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { EnvironmentMachineKind, ScopedThreadRef } from "@t3tools/contracts/environment";
-import type { ContextMenuSource } from "@t3tools/contracts/ipc";
-import type { ProjectIconColor } from "@t3tools/contracts/project";
+} from "@codepit/client-runtime/state/models";
+import { scopeThreadRef, scopedThreadKey } from "@codepit/client-runtime/environment";
+import { secondTick, toServerClock } from "@codepit/client-runtime/clock";
+import { AuthOrchestrationOperateScope } from "@codepit/contracts/auth";
+import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
+import type { EnvironmentMachineKind, ScopedThreadRef } from "@codepit/contracts/environment";
+import type { ContextMenuSource } from "@codepit/contracts/ipc";
+import type { ProjectIconColor } from "@codepit/contracts/project";
 
-import type { TimestampFormat } from "@t3tools/contracts/settings";
+import type { TimestampFormat } from "@codepit/contracts/settings";
 import {
   AlarmClockIcon,
   AlarmClockOffIcon,
@@ -89,10 +89,10 @@ import {
   useEnvironmentScope,
   useEnvironmentScopeDenied,
 } from "../../state/session";
-import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
+import { formatCompactRelativeTime } from "@codepit/client-runtime/relative-time";
 import { parseTimestampDate } from "../../timestampFormat";
 import type { SidebarThreadSummary } from "../../types";
-import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
+import type { EnvironmentProject } from "@codepit/client-runtime/state/shell";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
@@ -110,7 +110,7 @@ import {
   resolveThreadListRowStatus,
   shouldRecedeThreadListRow,
   type ThreadListStatus,
-} from "@t3tools/client-runtime/state/thread-status";
+} from "@codepit/client-runtime/state/thread-status";
 import {
   animateSidebarLayoutChanges,
   resolveSidebarRowAccessibility,

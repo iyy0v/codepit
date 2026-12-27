@@ -23,7 +23,7 @@ import {
   type ThemeAppearance,
   type ThemeDefinition,
   type ThemeHalves,
-  T3_CHAT_THEME,
+  CODEPIT_CHAT_THEME,
   EMBER_THEME,
   GROVE_THEME,
   IRIS_THEME,
@@ -53,13 +53,13 @@ import {
   type ThemeCardDefinition,
   type ThemeMode,
 } from "./ThemePreviewCircles";
-import { COCKPIT_THEMES } from "../../cockpit/cockpitThemes";
+import { CODEPIT_THEMES } from "../../codepit/codepitThemes";
 import { ThemeWireframe } from "./ThemeWireframe";
 import { T, useGT, plural, part } from "gt-react";
 
 const MAINTAINER_THEMES: ReadonlyArray<ThemeDefinition> = [
-  ...COCKPIT_THEMES,
-  T3_CHAT_THEME,
+  ...CODEPIT_THEMES,
+  CODEPIT_CHAT_THEME,
   GROVE_THEME,
   OCEAN_THEME,
   EMBER_THEME,

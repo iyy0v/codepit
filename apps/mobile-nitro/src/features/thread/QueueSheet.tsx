@@ -2,33 +2,33 @@ import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import {
   collectComposerModelMentions,
   composerModelMentionsToPlainText,
-} from "@t3tools/client-runtime/composer-model-mentions";
-import { queuedRunEditBlockedReason } from "@t3tools/client-runtime/queued-run-edit";
-import { queuedRunMoves } from "@t3tools/client-runtime/state/thread-workflows";
+} from "@codepit/client-runtime/composer-model-mentions";
+import { queuedRunEditBlockedReason } from "@codepit/client-runtime/queued-run-edit";
+import { queuedRunMoves } from "@codepit/client-runtime/state/thread-workflows";
 import {
   resolveUserMessagePresentation,
   withoutVoiceReferences,
-} from "@t3tools/client-runtime/user-message";
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+} from "@codepit/client-runtime/user-message";
+import { AuthOrchestrationOperateScope } from "@codepit/contracts/auth";
 import type {
   EnvironmentId,
   RunId,
   ScheduledTaskId,
   ThreadId,
-} from "@t3tools/contracts/baseSchemas";
-import { assistantCitationsToPlainText } from "@t3tools/shared/assistantCitations";
+} from "@codepit/contracts/baseSchemas";
+import { assistantCitationsToPlainText } from "@codepit/shared/assistantCitations";
 import {
   isAttachmentOnlyBootstrapPrompt,
   replaceComposerContextReferences,
   stripAttachmentOnlyBootstrapPrompt,
-} from "@t3tools/shared/composerContextReferences";
+} from "@codepit/shared/composerContextReferences";
 import {
   collectComposerInlineTokens,
   composerFileLinksToPlainText,
   restoreTrailingTokenSpace,
-} from "@t3tools/shared/composerInlineTokens";
-import { markdownMathRanges } from "@t3tools/shared/markdownMath";
-import { T3UIKit } from "app-t3uikit";
+} from "@codepit/shared/composerInlineTokens";
+import { markdownMathRanges } from "@codepit/shared/markdownMath";
+import { CodepitUIKit } from "app-codepituikit";
 import * as Cause from "effect/Cause";
 import * as Atom from "effect/reactivity/Atom";
 import { msg, plural, part } from "gt-i18n";
@@ -293,9 +293,9 @@ function ThreadQueue(props: { readonly target: QueueTarget }) {
                       environmentId={target.environmentId}
                       scheduledTaskId={presentation?.scheduledTaskId}
                     />
-                  ) : attribution === "t3code" ? (
+                  ) : attribution === "codepit" ? (
                     <Text fontSize={11} fontWeight="medium" color={theme.muted}>
-                      {m(msg("Sent by T3 Code"))}
+                      {m(msg("Sent by Codepit"))}
                     </Text>
                   ) : null}
                   <Text
@@ -396,8 +396,8 @@ function ThreadQueue(props: { readonly target: QueueTarget }) {
   );
 }
 
-let native: T3UIKit | undefined;
-const uikit = () => (native ??= new T3UIKit());
+let native: CodepitUIKit | undefined;
+const uikit = () => (native ??= new CodepitUIKit());
 let sheet: ViewController | undefined;
 
 /** Opens the native "Queued" sheet for a thread. Its React root is created once and reused. */

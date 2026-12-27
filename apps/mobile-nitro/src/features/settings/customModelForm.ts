@@ -4,10 +4,10 @@ import {
   customModelDraft,
   type CustomModelMode,
   type SettledCustomModel,
-} from "@t3tools/client-runtime/custom-model-editor";
-import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
-import type { ServerProviderModel } from "@t3tools/contracts/server";
-import type { CustomModelDefinition } from "@t3tools/shared/model";
+} from "@codepit/client-runtime/custom-model-editor";
+import type { ProviderDriverKind } from "@codepit/contracts/providerInstance";
+import type { ServerProviderModel } from "@codepit/contracts/server";
+import type { CustomModelDefinition } from "@codepit/shared/model";
 import * as Atom from "effect/reactivity/Atom";
 import type { Msg } from "gt-i18n";
 import type { StackNavigationProp } from "nitro-ui-navigation";

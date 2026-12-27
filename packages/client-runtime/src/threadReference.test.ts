@@ -1,10 +1,10 @@
-import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
+import { EnvironmentId, ThreadId } from "@codepit/contracts/baseSchemas";
+import type { ThreadPullRequestLink } from "@codepit/contracts/threadPullRequest";
 import {
   decodeComposerContextFragment,
   encodeComposerContextFragment,
-} from "@t3tools/shared/composerContextClipboard";
-import { threadLinkContextReferences } from "@t3tools/shared/composerContextReferences";
+} from "@codepit/shared/composerContextClipboard";
+import { threadLinkContextReferences } from "@codepit/shared/composerContextReferences";
 import { describe, expect, it } from "vite-plus/test";
 
 import { resolveThreadReferenceCopyTarget } from "./threadReference.ts";
@@ -30,13 +30,13 @@ describe("resolveThreadReferenceCopyTarget", () => {
     expect(
       resolveThreadReferenceCopyTarget({
         ...thread,
-        openPanelPullRequestUrl: "https://github.com/t3/pr/14",
+        openPanelPullRequestUrl: "https://github.com/codepit/pr/14",
         pullRequests: [crossRepositoryPullRequest],
-        linkedPullRequestUrl: "https://github.com/t3/pr/12",
+        linkedPullRequestUrl: "https://github.com/codepit/pr/12",
       }),
     ).toMatchObject({
       kind: "pull-request",
-      value: "https://github.com/t3/pr/14",
+      value: "https://github.com/codepit/pr/14",
       successTitle: "PR link copied",
     });
   });
@@ -63,9 +63,9 @@ describe("resolveThreadReferenceCopyTarget", () => {
       ],
     });
     // The plain text opens the thread anywhere and pastes back as the copied record's chip.
-    expect(target!.value).toBe("https://app.t3.codes/threads/env-1/thread-1");
+    expect(target!.value).toBe("https://app.codepit.invalid/threads/env-1/thread-1");
     expect(threadLinkContextReferences(target!.value, pasted!.records, () => undefined)).toEqual({
-      text: `[Fix the login flow](t3-context://v1/thread/${pasted!.records[0]!.contextId})`,
+      text: `[Fix the login flow](codepit-context://v1/thread/${pasted!.records[0]!.contextId})`,
       records: pasted!.records,
     });
   });

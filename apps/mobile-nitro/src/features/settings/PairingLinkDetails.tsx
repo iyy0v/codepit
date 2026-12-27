@@ -1,25 +1,25 @@
-import { MACHINE_SYMBOLS } from "@t3tools/client-runtime/machine-symbols";
+import { MACHINE_SYMBOLS } from "@codepit/client-runtime/machine-symbols";
 import { useAtomValue } from "@effect/atom-react";
 import {
   accessFailureMessage,
   type AccessEnvironment,
   grantedPermissionsLabel,
   openLinkLeft,
-} from "@t3tools/client-runtime/access-matrix";
-import { toServerClock } from "@t3tools/client-runtime/clock";
-import { createdPairingLinksAtom } from "@t3tools/client-runtime/created-pairing-links";
+} from "@codepit/client-runtime/access-matrix";
+import { toServerClock } from "@codepit/client-runtime/clock";
+import { createdPairingLinksAtom } from "@codepit/client-runtime/created-pairing-links";
 import {
   type AccessPairingLink,
   selectPairingShareOption,
-} from "@t3tools/client-runtime/environment-access";
-import { qrCodePath } from "@t3tools/client-runtime/qr-code-path";
+} from "@codepit/client-runtime/environment-access";
+import { qrCodePath } from "@codepit/client-runtime/qr-code-path";
 import {
   isAtomCommandInterrupted,
   runAtomCommand,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
-import { AuthAccessWriteScope } from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+} from "@codepit/client-runtime/state/runtime";
+import { AuthAccessWriteScope } from "@codepit/contracts/auth";
+import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
 import { msg } from "gt-i18n";
 import { Image, Text, View } from "nitro-ui-renderer";
 import { ImageLoader } from "nitro-ui-renderer/hybrids";

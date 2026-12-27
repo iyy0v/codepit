@@ -1,20 +1,20 @@
-// T3 ingest retains events and deduplicates retries by UUID.
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { resolveTelemetryStatus } from "@t3tools/shared/otelEnvironment";
-import { hashTelemetryId } from "@t3tools/shared/telemetryId";
-import { scrubErrorTag, scrubModelId } from "@t3tools/shared/telemetryScrub";
-import type { ClientOs } from "@t3tools/contracts/baseSchemas";
+// Codepit ingest retains events and deduplicates retries by UUID.
+import * as HostProcess from "@codepit/shared/HostProcess";
+import { resolveTelemetryStatus } from "@codepit/shared/otelEnvironment";
+import { hashTelemetryId } from "@codepit/shared/telemetryId";
+import { scrubErrorTag, scrubModelId } from "@codepit/shared/telemetryScrub";
+import type { ClientOs } from "@codepit/contracts/baseSchemas";
 import {
   sendingTelemetryTier,
   TelemetryLockedError,
   type ServerSetTelemetryTierInput,
   type ServerTelemetryStatus,
-} from "@t3tools/contracts/server";
+} from "@codepit/contracts/server";
 import {
   isTelemetryTierBelow,
   type ServerSettingsError,
   type TelemetryTier,
-} from "@t3tools/contracts/settings";
+} from "@codepit/contracts/settings";
 import * as Clock from "effect/Clock";
 import * as Config from "effect/Config";
 import * as Context from "effect/Context";
@@ -114,11 +114,11 @@ function retryDelayMs(failures: number, random: number): number {
 }
 
 const TelemetryEnvConfig = Config.all({
-  ingestHost: Config.String("T3CODE_TELEMETRY_HOST").pipe(
-    Config.withDefault("https://ingest.t3.codes"),
+  ingestHost: Config.String("CODEPIT_TELEMETRY_HOST").pipe(
+    Config.withDefault("https://ingest.codepit.invalid"),
   ),
-  flushBatchSize: Config.Number("T3CODE_TELEMETRY_FLUSH_BATCH_SIZE").pipe(Config.withDefault(20)),
-  maxBufferedEvents: Config.Number("T3CODE_TELEMETRY_MAX_BUFFERED_EVENTS").pipe(
+  flushBatchSize: Config.Number("CODEPIT_TELEMETRY_FLUSH_BATCH_SIZE").pipe(Config.withDefault(20)),
+  maxBufferedEvents: Config.Number("CODEPIT_TELEMETRY_MAX_BUFFERED_EVENTS").pipe(
     Config.withDefault(1_000),
   ),
   wslDistroName: Config.String("WSL_DISTRO_NAME").pipe(Config.option),
@@ -199,7 +199,7 @@ export class AnalyticsService extends Context.Service<
       observedBy: "server" | "client",
     ) => Effect.Effect<void, never, Scope.Scope>;
   }
->()("t3/telemetry/AnalyticsService") {}
+>()("codepit/telemetry/AnalyticsService") {}
 
 function serverOsFromNodePlatform(platform: string): ClientOs {
   switch (platform) {
@@ -236,7 +236,7 @@ export const make = Effect.gen(function* () {
   const resolveStatus = (configuredTier: TelemetryTier | undefined): ServerTelemetryStatus => {
     const status = resolveTelemetryStatus({ env: hostEnvironment, configuredTier, deniedByPolicy });
     // A cached PATH does not establish consent from the current login shell.
-    return hostEnvironment.T3CODE_DESKTOP_SHELL_DISCOVERY_PENDING === "1" &&
+    return hostEnvironment.CODEPIT_DESKTOP_SHELL_DISCOVERY_PENDING === "1" &&
       status.effectiveTier !== "off"
       ? { ...status, paused: true }
       : status;
@@ -357,6 +357,8 @@ export const make = Effect.gen(function* () {
   }
 
   const postEvents = (tier: SendingTier, events: ReadonlyArray<BufferedAnalyticsEvent>) => {
+    // Codepit has no telemetry service: the default host never resolves, so nothing is sent.
+    if (telemetryConfig.ingestHost.endsWith(".invalid")) return Effect.void;
     const installId = events[0]?.installId ?? null;
     return HttpClientRequest.post(`${telemetryConfig.ingestHost}/v2/events`).pipe(
       HttpClientRequest.bodyJson({

@@ -180,7 +180,7 @@ export function TimelineMinimap({
       className={cn(
         "pointer-events-none absolute bottom-0 h-[calc(100cqh+var(--chat-header-height,0px))] w-18",
         // Align to the viewport edge even when the scroller's lane insets differ.
-        // Codepit: the minimap sits on the right edge; Cockpit's phase list owns the left.
+        // Codepit: the minimap sits on the right edge; Codepit's phase list owns the left.
         "right-[calc(50%-50cqw+(var(--chat-lane-inset-start,0px)-var(--chat-lane-inset-end,0px))/2)]",
         !hasPersistentGutter && "hidden [@media(pointer:fine)]:block",
       )}

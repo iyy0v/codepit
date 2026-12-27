@@ -1,16 +1,16 @@
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
-import { isProviderCheckPending } from "@t3tools/client-runtime/state/provider-instance-display";
-import { serverUpdateFailureText, splitMoreInfoLink } from "@t3tools/client-runtime/state/server";
+import { errorDisplayMessage } from "@codepit/client-runtime/errors";
+import { isProviderCheckPending } from "@codepit/client-runtime/state/provider-instance-display";
+import { serverUpdateFailureText, splitMoreInfoLink } from "@codepit/client-runtime/state/server";
 import { T, useGT, useMessages, Var } from "gt-react-native";
 import * as Dialog from "../../components/ui/Dialog";
 import { useAtom, useAtomValue } from "@effect/atom-react";
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
-import { AuthProvidersManageScope, AuthOrchestrationReadScope } from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { ServerProvider } from "@t3tools/contracts/server";
-import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import { managedUpdatesDenial } from "@t3tools/client-runtime/contract-labels";
-import { sessionPermissionsUnavailableMessage } from "@t3tools/shared/authScopeOptions";
+import { AuthProvidersManageScope, AuthOrchestrationReadScope } from "@codepit/contracts/auth";
+import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
+import type { ServerProvider } from "@codepit/contracts/server";
+import { settlePromise, squashAtomCommandFailure } from "@codepit/client-runtime/state/runtime";
+import { managedUpdatesDenial } from "@codepit/client-runtime/contract-labels";
+import { sessionPermissionsUnavailableMessage } from "@codepit/shared/authScopeOptions";
 import * as Cause from "effect/Cause";
 import * as Exit from "effect/Exit";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -149,8 +149,8 @@ function EnvironmentDetail({ environmentId }: { readonly environmentId: Environm
         ? gt`Update ${{ environment: environment.environmentLabel }}?`
         : gt`Update environment?`,
       capabilities.serverSelfUpdate === "desktop-managed"
-        ? gt`Install ${{ product: "T3 Code" }} ${{ version: targetVersion }}. The desktop app will close and relaunch. Running threads may be interrupted.`
-        : gt`Install ${{ product: "T3 Code" }} ${{ version: targetVersion }}. The server will restart and reconnect. Running threads may be interrupted.`,
+        ? gt`Install ${{ product: "Codepit" }} ${{ version: targetVersion }}. The desktop app will close and relaunch. Running threads may be interrupted.`
+        : gt`Install ${{ product: "Codepit" }} ${{ version: targetVersion }}. The server will restart and reconnect. Running threads may be interrupted.`,
       [
         { text: gt`Cancel`, style: "cancel" },
         {
@@ -304,7 +304,7 @@ function EnvironmentDetail({ environmentId }: { readonly environmentId: Environm
             {notice ? <Text className="px-2 text-sm text-foreground-muted">{notice}</Text> : null}
             {config && !outdated ? (
               <>
-                <SettingsSection title="T3 Code">
+                <SettingsSection title="Codepit">
                   <View className="gap-1 p-4">
                     <Text className="text-base text-foreground">
                       <T>
@@ -345,7 +345,7 @@ function EnvironmentDetail({ environmentId }: { readonly environmentId: Environm
                       <Text className="text-sm text-foreground-muted">
                         {capabilities?.serverSelfUpdate === "desktop-managed"
                           ? gt`Update the desktop app on this machine.`
-                          : gt`Update and restart ${{ product: "T3 Code" }} on this machine.`}
+                          : gt`Update and restart ${{ product: "Codepit" }} on this machine.`}
                       </Text>
                     ) : null}
                   </View>
@@ -423,7 +423,7 @@ function EnvironmentDetail({ environmentId }: { readonly environmentId: Environm
                               iconUrl={provider.iconUrl}
                               size={18}
                             />
-                            <Text className="min-w-0 flex-1 text-base font-t3-medium text-foreground">
+                            <Text className="min-w-0 flex-1 text-base font-codepit-medium text-foreground">
                               {provider.displayName ?? provider.driver}
                             </Text>
                           </View>

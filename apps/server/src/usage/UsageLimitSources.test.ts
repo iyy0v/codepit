@@ -1,26 +1,26 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { expect, it } from "@effect/vitest";
-import { AuthSessionId, EnvironmentId, RpcClientId } from "@t3tools/contracts/baseSchemas";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { AuthSessionId, EnvironmentId, RpcClientId } from "@codepit/contracts/baseSchemas";
+import { ProviderDriverKind, ProviderInstanceId } from "@codepit/contracts/providerInstance";
 import type {
   ServerProviderUsageWindow,
   UsageLimitSourceSnapshot,
-} from "@t3tools/contracts/providerUsageLimits";
-import { SecretProviderId } from "@t3tools/contracts/secretReference";
+} from "@codepit/contracts/providerUsageLimits";
+import { SecretProviderId } from "@codepit/contracts/secretReference";
 import {
   ServerConfigStreamEvent,
   applyUsageLimitSourceCheckStamps,
   usageLimitSourceCheckStamps,
   type ServerProvider,
-} from "@t3tools/contracts/server";
+} from "@codepit/contracts/server";
 import {
   DEFAULT_SERVER_SETTINGS,
   SecretProviderKind,
   type ServerSettings as ServerSettingsValue,
-} from "@t3tools/contracts/settings";
-import { UsageLimitSourceId } from "@t3tools/contracts/usageLimitSourceId";
-import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
-import { collectLimitAccounts } from "@t3tools/shared/usageLimits";
+} from "@codepit/contracts/settings";
+import { UsageLimitSourceId } from "@codepit/contracts/usageLimitSourceId";
+import * as SecretResolver from "@codepit/secret-provider-core/server/SecretResolver";
+import { collectLimitAccounts } from "@codepit/shared/usageLimits";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";

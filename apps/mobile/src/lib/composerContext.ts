@@ -1,43 +1,43 @@
 import {
   collectComposerModelMentions,
   type ComposerModelMentionOccurrence,
-} from "@t3tools/client-runtime/composer-model-mentions";
-import { isProviderSkillUserInvocable } from "@t3tools/client-runtime/providerSkills";
-import { pastedSecretReferenceFiles } from "@t3tools/client-runtime/secret-request";
-import { filePreviewKind } from "@t3tools/shared/filePreview";
-import { videoMimeType } from "@t3tools/shared/video";
+} from "@codepit/client-runtime/composer-model-mentions";
+import { isProviderSkillUserInvocable } from "@codepit/client-runtime/providerSkills";
+import { pastedSecretReferenceFiles } from "@codepit/client-runtime/secret-request";
+import { filePreviewKind } from "@codepit/shared/filePreview";
+import { videoMimeType } from "@codepit/shared/video";
 import { type M, mSource, msg } from "gt-react-native";
 import {
   assistantCitationLabel,
   collectAssistantCitations,
   expandAssistantCitationsForProvider,
-} from "@t3tools/shared/assistantCitations";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { PROVIDER_SEND_TURN_MAX_INPUT_CHARS } from "@t3tools/contracts/chatAttachment";
+} from "@codepit/shared/assistantCitations";
+import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
+import { PROVIDER_SEND_TURN_MAX_INPUT_CHARS } from "@codepit/contracts/chatAttachment";
 import {
   COMPOSER_CONTEXT_MAX_RECORDS,
   ComposerContextId,
   OrchestrationMessageContext,
   type ComposerContextRecord,
   type EnvironmentContextRecord,
-} from "@t3tools/contracts/composerContext";
-import type { ServerProviderSkill } from "@t3tools/contracts/server";
+} from "@codepit/contracts/composerContext";
+import type { ServerProviderSkill } from "@codepit/contracts/server";
 import * as Schema from "effect/Schema";
 import {
   ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
   collectComposerContextReferences,
   isImageReferencesOnly,
   sanitizeComposerContextLabel,
-} from "@t3tools/shared/composerContextReferences";
+} from "@codepit/shared/composerContextReferences";
 import {
   collectComposerInlineTokens,
   composerMathRanges,
   excludeOverlappingRanges,
   type ComposerInlineToken,
-} from "@t3tools/shared/composerInlineTokens";
-import { markdownMathRanges } from "@t3tools/shared/markdownMath";
+} from "@codepit/shared/composerInlineTokens";
+import { markdownMathRanges } from "@codepit/shared/markdownMath";
 
-export { reidentifyComposerContext } from "@t3tools/shared/composerContextReferences";
+export { reidentifyComposerContext } from "@codepit/shared/composerContextReferences";
 
 const isMessageContext = Schema.is(OrchestrationMessageContext);
 const decodeMessageContext = Schema.decodeUnknownOption(OrchestrationMessageContext);

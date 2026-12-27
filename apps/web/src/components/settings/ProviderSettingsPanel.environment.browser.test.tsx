@@ -1,9 +1,9 @@
 import { RegistryContext } from "@effect/atom-react";
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ProviderAuthState } from "@t3tools/contracts/providerSetup";
-import type { ServerProvider } from "@t3tools/contracts/server";
-import { DEFAULT_UNIFIED_SETTINGS, type UnifiedSettings } from "@t3tools/contracts/settings";
+import { EnvironmentId } from "@codepit/contracts/baseSchemas";
+import { ProviderDriverKind, ProviderInstanceId } from "@codepit/contracts/providerInstance";
+import type { ProviderAuthState } from "@codepit/contracts/providerSetup";
+import type { ServerProvider } from "@codepit/contracts/server";
+import { DEFAULT_UNIFIED_SETTINGS, type UnifiedSettings } from "@codepit/contracts/settings";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
 import type { ReactNode } from "react";

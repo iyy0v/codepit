@@ -1,6 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
-import { isSourceControlProviderOffered } from "@t3tools/client-runtime/operations/projects";
-import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
+import { isSourceControlProviderOffered } from "@codepit/client-runtime/operations/projects";
+import { squashAtomCommandFailure } from "@codepit/client-runtime/state/runtime";
 import {
   readHostCredentialSettings,
   sourceControlClients,
@@ -10,9 +10,9 @@ import {
   type SourceControlDefinition,
   type SourceControlHostCredentials,
   type SourceControlHostSettings,
-} from "@t3tools/client-runtime/source-control-clients";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { SettingsSecretValue } from "@t3tools/contracts/settingsSecretValue";
+} from "@codepit/client-runtime/source-control-clients";
+import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
+import type { SettingsSecretValue } from "@codepit/contracts/settingsSecretValue";
 import * as Option from "effect/Option";
 import { useNavigation } from "@react-navigation/native";
 import { type M, msg, useGT, useMessages } from "gt-react-native";
@@ -326,7 +326,7 @@ export function SourceControlHostFieldsForm(props: {
         <View key={field.key} className="gap-1.5">
           {field.secret ? (
             <>
-              <Text className="text-2xs font-t3-bold tracking-[0.8px] text-foreground-muted">
+              <Text className="text-2xs font-codepit-bold tracking-[0.8px] text-foreground-muted">
                 {field.label.toUpperCase()}
               </Text>
               <SecretTextInput

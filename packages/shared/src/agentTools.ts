@@ -1,6 +1,6 @@
-import type { ThreadToolOverrides } from "@t3tools/contracts/agentTools";
-import type { ProjectId } from "@t3tools/contracts/baseSchemas";
-import type { ServerSettings } from "@t3tools/contracts/settings";
+import type { ThreadToolOverrides } from "@codepit/contracts/agentTools";
+import type { ProjectId } from "@codepit/contracts/baseSchemas";
+import type { ServerSettings } from "@codepit/contracts/settings";
 
 import { mergeProjectDisabledSkills } from "./projectSettings.ts";
 
@@ -11,8 +11,8 @@ export function isSkillDisabled(disabledSkills: ReadonlyArray<string>, name: str
   return disabledSkills.some((entry) => entry.toLowerCase() === lowered);
 }
 
-/** Whether T3 itself gives agents a server named `name`, on the environment or in any project. */
-export function isT3McpServer(
+/** Whether Codepit itself gives agents a server named `name`, on the environment or in any project. */
+export function isCodepitMcpServer(
   settings: Pick<ServerSettings, "mcpServers" | "projectSettingsOverrides">,
   name: string,
 ): boolean {
@@ -25,7 +25,7 @@ export function isT3McpServer(
 }
 
 /**
- * Whether T3's agent sessions skip the agent's own server `name`. A server T3 gives agents has its
+ * Whether Codepit's agent sessions skip the agent's own server `name`. A server Codepit gives agents has its
  * own switch in `mcpServers`, so the list never reaches it.
  */
 export function isAgentMcpServerOff(
@@ -35,7 +35,7 @@ export function isAgentMcpServerOff(
   >,
   name: string,
 ): boolean {
-  return settings.disabledAgentMcpServers.includes(name) && !isT3McpServer(settings, name);
+  return settings.disabledAgentMcpServers.includes(name) && !isCodepitMcpServer(settings, name);
 }
 
 /** Whether a command server starts with every session. A project's own server has its own choice. */

@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
 import {
   USAGE_MERGE_COMPATIBLE_SINCE,
   type UsageBucket,
@@ -7,7 +7,7 @@ import {
   type UsageSourceFingerprint,
   type UsageSummary,
   type UsageTokenTotals,
-} from "@t3tools/contracts/usage";
+} from "@codepit/contracts/usage";
 
 export interface EnvironmentUsage {
   readonly environmentId: EnvironmentId;

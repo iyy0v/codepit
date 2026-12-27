@@ -1,16 +1,16 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { it } from "@effect/vitest";
-import { ProjectId } from "@t3tools/contracts/baseSchemas";
-import { DEFAULT_TEXT_GENERATION_MODEL_BY_PROVIDER } from "@t3tools/contracts/model";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ServerProvider } from "@t3tools/contracts/server";
-import type { ProviderInstance } from "@t3tools/provider-core/server/driver";
-import type { ManagedServerProvider } from "@t3tools/provider-core/server/snapshot";
-import * as TextGenerationOperations from "@t3tools/provider-core/server/textGenerationOperations";
-import * as Quiescence from "@t3tools/shared/Quiescence";
-import * as TestSourceControlHost from "@t3tools/source-control-testing/TestSourceControlHost";
+import { ProjectId } from "@codepit/contracts/baseSchemas";
+import { DEFAULT_TEXT_GENERATION_MODEL_BY_PROVIDER } from "@codepit/contracts/model";
+import type { ModelSelection } from "@codepit/contracts/modelSelection";
+import { ProviderDriverKind, ProviderInstanceId } from "@codepit/contracts/providerInstance";
+import type { ServerProvider } from "@codepit/contracts/server";
+import type { ProviderInstance } from "@codepit/provider-core/server/driver";
+import type { ManagedServerProvider } from "@codepit/provider-core/server/snapshot";
+import * as TextGenerationOperations from "@codepit/provider-core/server/textGenerationOperations";
+import * as Quiescence from "@codepit/shared/Quiescence";
+import * as TestSourceControlHost from "@codepit/source-control-testing/TestSourceControlHost";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -88,7 +88,7 @@ const layerEmptySourceControlRegistry = Layer.effect(
     Layer.mergeAll(
       VcsDriverRegistry.layer.pipe(Layer.provide(VcsProcess.layer)),
       TestSourceControlHost.layer(),
-      ServerConfig.layerTest(process.cwd(), { prefix: "t3code-text-generation-test-" }),
+      ServerConfig.layerTest(process.cwd(), { prefix: "codepit-text-generation-test-" }),
     ),
   ),
   Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),

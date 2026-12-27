@@ -1,5 +1,5 @@
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { environmentIdsKey } from "@t3tools/client-runtime/state/usage";
+import { EnvironmentId } from "@codepit/contracts/baseSchemas";
+import { environmentIdsKey } from "@codepit/client-runtime/state/usage";
 import * as Cause from "effect/Cause";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";

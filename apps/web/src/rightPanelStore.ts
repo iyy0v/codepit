@@ -2,16 +2,16 @@ import {
   parseScopedThreadKey,
   scopedThreadKey,
   scopeThreadRef,
-} from "@t3tools/client-runtime/environment";
-import { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+} from "@codepit/client-runtime/environment";
+import { EnvironmentId, RunId, ThreadId } from "@codepit/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@codepit/contracts/environment";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 import { useClosedViewStore } from "./closedViewStore";
 import { createTabMergedStorage } from "./lib/storage";
-import type { LinkedThreadTarget } from "@t3tools/client-runtime/linked-thread";
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+import type { LinkedThreadTarget } from "@codepit/client-runtime/linked-thread";
+import { sourceControlClients } from "@codepit/client-runtime/source-control-clients";
 import {
   decodeLinkedThreadSurface,
   linkedThreadSurface,
@@ -143,7 +143,7 @@ export function decodeThreadSurface(surface: object): ThreadSurface | null {
   return threadId === "" ? null : threadSurface(ThreadId.make(threadId));
 }
 
-const RIGHT_PANEL_STORAGE_KEY = "t3code:right-panel-state:v2";
+const RIGHT_PANEL_STORAGE_KEY = "codepit:right-panel-state:v2";
 const RIGHT_PANEL_STORAGE_VERSION = 17;
 
 export const PULL_REQUESTS_PANEL_REF = scopeThreadRef(
@@ -1934,7 +1934,7 @@ export function isRightPanelOpen(ref: ScopedThreadRef | null): boolean {
   return selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, ref).isOpen;
 }
 
-// Codepit fork: the cockpit's tool rail replaces the thread details card, so it never opens.
+// Codepit fork: the codepit's tool rail replaces the thread details card, so it never opens.
 export function selectThreadPanelOpen(
   _byThreadKey: Record<string, ThreadPanelVisibility>,
   _ref: ScopedThreadRef | null | undefined,

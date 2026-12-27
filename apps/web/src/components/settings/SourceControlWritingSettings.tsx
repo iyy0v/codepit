@@ -1,17 +1,17 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
-import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import { isProviderCheckoutInvestigationCapable } from "@t3tools/contracts/server";
+import type { ProviderInstanceId } from "@codepit/contracts/providerInstance";
+import { isProviderCheckoutInvestigationCapable } from "@codepit/contracts/server";
 import {
   type ServerSettings,
   type SourceControlWritingStyleMode,
   DEFAULT_UNIFIED_SETTINGS,
-} from "@t3tools/contracts/settings";
-import { createModelSelection, pickModelSelection } from "@t3tools/shared/model";
+} from "@codepit/contracts/settings";
+import { createModelSelection, pickModelSelection } from "@codepit/shared/model";
 import {
   resolveReviewGuideModelSelection,
   resolveSourceControlWriterModelSelection,
-} from "@t3tools/shared/serverSettings";
+} from "@codepit/shared/serverSettings";
 import { msg, T, useGT, useMessages } from "gt-react";
 
 import {

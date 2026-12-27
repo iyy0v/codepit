@@ -1,9 +1,9 @@
-import { formatDiffCount } from "@t3tools/client-runtime/diff-count";
+import { formatDiffCount } from "@codepit/client-runtime/diff-count";
 import { useAtomValue } from "@effect/atom-react";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
+} from "@codepit/client-runtime/state/runtime";
 import {
   addableTaskFolderRepositories,
   pinnableThreadRepositories,
@@ -15,11 +15,11 @@ import {
   type RepositorySectionSummary,
   type ThreadRepositorySection,
   type ThreadRepositorySections,
-} from "@t3tools/client-runtime/state/thread-repositories";
-import { AuthFilesystemReadScope } from "@t3tools/contracts/auth";
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import type { TaskFolder } from "@t3tools/contracts/workspaceFolders";
+} from "@codepit/client-runtime/state/thread-repositories";
+import { AuthFilesystemReadScope } from "@codepit/contracts/auth";
+import type { EnvironmentId, ProjectId } from "@codepit/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@codepit/contracts/environment";
+import type { TaskFolder } from "@codepit/contracts/workspaceFolders";
 import { msg, T, useGT, useMessages, plural, part } from "gt-react-native";
 import { memo, useState } from "react";
 

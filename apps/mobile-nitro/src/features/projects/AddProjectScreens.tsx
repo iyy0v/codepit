@@ -25,25 +25,25 @@ import {
   resolveAddProjectEnvironment,
   resolveAddProjectPath,
   sortAddProjectProviderSources,
-} from "@t3tools/client-runtime/operations/projects";
+} from "@codepit/client-runtime/operations/projects";
 import {
   filterFilesystemBrowseEntries,
   getFilesystemBrowsePath,
-} from "@t3tools/client-runtime/state/filesystem";
+} from "@codepit/client-runtime/state/filesystem";
 import {
   appendBrowsePathSegment,
   inferProjectTitleFromPath,
   isExplicitRelativeProjectPath,
   isWindowsPlatform,
-} from "@t3tools/client-runtime/state/projects";
-import { executeAtomQuery, runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+} from "@codepit/client-runtime/state/projects";
+import { executeAtomQuery, runAtomCommand } from "@codepit/client-runtime/state/runtime";
 import {
   AuthOrchestrationOperateScope,
   AuthSourceControlWriteScope,
-} from "@t3tools/contracts/auth";
-import { CommandId, ProjectId, type EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
-import { resolvePastedPath } from "@t3tools/shared/path";
+} from "@codepit/contracts/auth";
+import { CommandId, ProjectId, type EnvironmentId } from "@codepit/contracts/baseSchemas";
+import type { SourceControlProviderKind } from "@codepit/contracts/sourceControl";
+import { resolvePastedPath } from "@codepit/shared/path";
 import * as Cause from "effect/Cause";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";

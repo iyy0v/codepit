@@ -1,6 +1,6 @@
-import { resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
-import { executeAtomQuery } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { resolveAssetUrl } from "@codepit/client-runtime/state/assets";
+import { executeAtomQuery } from "@codepit/client-runtime/state/runtime";
+import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
 
 import { appAtomRegistry, subscribeAtomChanges } from "./rpc/atomRegistry";
 import { assetEnvironment } from "./state/assets";

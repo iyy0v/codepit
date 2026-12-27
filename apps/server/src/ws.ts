@@ -3,14 +3,14 @@ import {
   type AcpRegistryDisableProviderInput,
   type AcpRegistryListProvidersInput,
   type AcpRegistrySetProviderInput,
-} from "@t3tools/contracts/acpRegistry";
-import { AgentToolsListError } from "@t3tools/contracts/agentTools";
-import type { ApplicationStoredEvent } from "@t3tools/contracts/applicationEvent";
+} from "@codepit/contracts/acpRegistry";
+import { AgentToolsListError } from "@codepit/contracts/agentTools";
+import type { ApplicationStoredEvent } from "@codepit/contracts/applicationEvent";
 import {
   AssetWorkspaceContextNotFoundError,
   AssetWorkspaceContextResolutionError,
   SOURCE_CONTROL_MEDIA_ASSET,
-} from "@t3tools/contracts/assets";
+} from "@codepit/contracts/assets";
 import {
   authScopeResponse,
   AuthAccessStreamError,
@@ -21,7 +21,7 @@ import {
   EnvironmentAuthorizationError,
   type AuthAccessStreamEvent,
   type AuthEnvironmentScope,
-} from "@t3tools/contracts/auth";
+} from "@codepit/contracts/auth";
 import {
   CommandId,
   AuthSessionId,
@@ -33,17 +33,17 @@ import {
   RpcClientId,
   ThreadId,
   type MessageId,
-} from "@t3tools/contracts/baseSchemas";
+} from "@codepit/contracts/baseSchemas";
 import {
   PROVIDER_SEND_TURN_MAX_DIRECT_FILE_BYTES,
   ChatAttachmentId,
   PersistChatAttachmentsError,
-} from "@t3tools/contracts/chatAttachment";
+} from "@codepit/contracts/chatAttachment";
 import {
   OrchestrationGetFullThreadDiffError,
   OrchestrationGetTurnDiffError,
-} from "@t3tools/contracts/checkpointDiff";
-import type { EditorId, FileManagerRevealKind } from "@t3tools/contracts/editor";
+} from "@codepit/contracts/checkpointDiff";
+import type { EditorId, FileManagerRevealKind } from "@codepit/contracts/editor";
 import {
   type ExecutionEnvironmentCapabilities,
   ORCHESTRATION_PROTOCOL_QUERY_PARAM,
@@ -51,18 +51,18 @@ import {
   HTTP_USAGE_LIMIT_SOURCES_CAPABILITY,
   SETTINGS_SECRET_REFERENCES_CAPABILITY,
   ORCHESTRATION_PROTOCOL_VERSION,
-} from "@t3tools/contracts/environment";
-import { type FilesystemBrowseFailure, FilesystemBrowseError } from "@t3tools/contracts/filesystem";
+} from "@codepit/contracts/environment";
+import { type FilesystemBrowseFailure, FilesystemBrowseError } from "@codepit/contracts/filesystem";
 import {
   GitCommandError,
   type GitActionProgressEvent,
   type GitManagerServiceError,
   type GitRunStackedActionInput,
   type GitRunStackedActionResult,
-} from "@t3tools/contracts/git";
-import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
-import { OrchestrationDispatchCommandError } from "@t3tools/contracts/orchestrationDispatch";
-import type { OrchestrationProjectShell } from "@t3tools/contracts/orchestrationProject";
+} from "@codepit/contracts/git";
+import type { ResolvedKeybindingsConfig } from "@codepit/contracts/keybindings";
+import { OrchestrationDispatchCommandError } from "@codepit/contracts/orchestrationDispatch";
+import type { OrchestrationProjectShell } from "@codepit/contracts/orchestrationProject";
 import {
   type OrchestrationV2Command,
   type OrchestrationV2SearchThreadInput,
@@ -77,8 +77,8 @@ import {
   OrchestrationV2GetShellSnapshotError,
   OrchestrationV2GetThreadProjectionError,
   OrchestrationV2ThreadLaunchError,
-} from "@t3tools/contracts/orchestrationV2";
-import type { DiscoveredLocalServerList } from "@t3tools/contracts/preview";
+} from "@codepit/contracts/orchestrationV2";
+import type { DiscoveredLocalServerList } from "@codepit/contracts/preview";
 import {
   type ProjectEntriesFailure,
   type ProjectFileFailure,
@@ -90,18 +90,18 @@ import {
   ProjectSearchEntriesError,
   ProjectWriteFileError,
   ProjectMutationError,
-} from "@t3tools/contracts/project";
-import { ProviderUploadFeedbackError } from "@t3tools/contracts/provider";
-import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
-import { ProviderSetupError } from "@t3tools/contracts/providerSetup";
-import type { UsageLimitSourceSnapshot } from "@t3tools/contracts/providerUsageLimits";
-import type { PullRequestRef } from "@t3tools/contracts/pullRequest";
+} from "@codepit/contracts/project";
+import { ProviderUploadFeedbackError } from "@codepit/contracts/provider";
+import { ProviderDriverKind } from "@codepit/contracts/providerInstance";
+import { ProviderSetupError } from "@codepit/contracts/providerSetup";
+import type { UsageLimitSourceSnapshot } from "@codepit/contracts/providerUsageLimits";
+import type { PullRequestRef } from "@codepit/contracts/pullRequest";
 import {
   RelayClientInstallFailedError,
   type RelayClientInstallProgressEvent,
-} from "@t3tools/contracts/relayClient";
-import { type RpcScopeAuthorization, WS_METHODS, WsRpcGroup } from "@t3tools/contracts/rpc";
-import type { ScheduledTaskListResult } from "@t3tools/contracts/scheduledTask";
+} from "@codepit/contracts/relayClient";
+import { type RpcScopeAuthorization, WS_METHODS, WsRpcGroup } from "@codepit/contracts/rpc";
+import type { ScheduledTaskListResult } from "@codepit/contracts/scheduledTask";
 import {
   type CompactServerConfig,
   type ServerConfig as ClientServerConfig,
@@ -116,26 +116,26 @@ import {
   serverProviderCheckStamps,
   serverProviderDeltas,
   usageLimitSourceCheckStamps,
-} from "@t3tools/contracts/server";
+} from "@codepit/contracts/server";
 import {
   CLIENT_LABS_SETTING_KEYS,
   SERVER_SETTINGS_DEFAULTS_DIGEST,
   diffServerSettingsWire,
   encodeSparseServerSettings,
   type ServerSettings as ContractServerSettings,
-} from "@t3tools/contracts/settings";
-import type { TerminalMetadataStreamEvent } from "@t3tools/contracts/terminal";
-import { OrchestrationSearchThreadsError } from "@t3tools/contracts/threadSearch";
-import { WorkflowRequestError } from "@t3tools/contracts/workflow";
+} from "@codepit/contracts/settings";
+import type { TerminalMetadataStreamEvent } from "@codepit/contracts/terminal";
+import { OrchestrationSearchThreadsError } from "@codepit/contracts/threadSearch";
+import { WorkflowRequestError } from "@codepit/contracts/workflow";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- A synchronous digest inside the pure provider mapping.
 import * as NodeCrypto from "node:crypto";
-import * as FeatureFlags from "@t3tools/shared/FeatureFlags";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import * as HttpObservability from "@t3tools/shared/httpObservability";
+import * as FeatureFlags from "@codepit/shared/FeatureFlags";
+import * as HostProcess from "@codepit/shared/HostProcess";
+import * as HttpObservability from "@codepit/shared/httpObservability";
 import {
   KEYBINDINGS_DEFAULTS_DIGEST,
   extractKeybindingOverrides,
-} from "@t3tools/shared/keybindings";
+} from "@codepit/shared/keybindings";
 import * as Context from "effect/Context";
 import * as NodeHttpServerRequest from "@effect/platform-node/NodeHttpServerRequest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -249,7 +249,7 @@ import {
   projectThreadProjectionForWire,
   threadStreamEventItem,
 } from "./orchestration-v2/WireProjection.ts";
-import { dedupeSnapshotBodies } from "@t3tools/shared/orchestrationV2DedupedBodies";
+import { dedupeSnapshotBodies } from "@codepit/shared/orchestrationV2DedupedBodies";
 import * as ProjectStore from "./orchestration-v2/ProjectStore.ts";
 import * as ThreadSearch from "./orchestration-v2/ThreadSearch.ts";
 import * as OrchestrationEventStore from "./persistence/OrchestrationEventStore.ts";
@@ -262,8 +262,8 @@ import * as ProviderRegistry from "./provider/ProviderRegistry.ts";
 import * as SecretCheck from "./secrets/SecretCheck.ts";
 import * as AcpRegistrySessions from "./provider/AcpRegistrySessions.ts";
 import * as ProviderInstanceRegistry from "./provider/ProviderInstanceRegistry.ts";
-import * as AcpRegistrySupport from "@t3tools/provider-acp-registry/server/AcpRegistrySupport";
-import * as AcpRegistryRuntimeCoordinator from "@t3tools/provider-acp-registry/server/AcpRegistryRuntimeCoordinator";
+import * as AcpRegistrySupport from "@codepit/provider-acp-registry/server/AcpRegistrySupport";
+import * as AcpRegistryRuntimeCoordinator from "@codepit/provider-acp-registry/server/AcpRegistryRuntimeCoordinator";
 import * as ProviderMaintenanceRunner from "./provider/providerMaintenanceRunner.ts";
 import * as ProviderAuthService from "./provider/ProviderAuthService.ts";
 import * as ProviderInstallation from "./provider/providerInstallation.ts";
@@ -272,8 +272,8 @@ import * as NpmRelease from "./cloud/npmRelease.ts";
 import * as RelayTracing from "./cloud/relayTracing.ts";
 import * as ServerLifecycleEvents from "./serverLifecycleEvents.ts";
 import * as ServerRuntimeStartup from "./serverRuntimeStartup.ts";
-import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
+import * as McpProviderSessions from "@codepit/provider-core/server/McpProviderSessions";
+import * as SecretResolver from "@codepit/secret-provider-core/server/SecretResolver";
 import * as ManagedProviders from "./policy/managedProviders.ts";
 import * as ServerSettings from "./serverSettings.ts";
 import { invalidateSettingsSecrets } from "./sourceControl/sourceControlHostSecrets.ts";
@@ -281,10 +281,10 @@ import * as DatabaseStorage from "./persistence/DatabaseStorage.ts";
 import * as StorageCleanup from "./storageCleanup.ts";
 import * as TerminalManager from "./terminal/Manager.ts";
 import { makePrepareTerminalLaunch } from "./workspace/restoreMissingWorktree.ts";
-import { readHerdrSession } from "./cockpit/HerdrSession.ts";
-import { listDockerContainers, readDockerLogs, runDockerAction } from "./cockpit/Docker.ts";
-import { readFolderUsage } from "./cockpit/FolderUsage.ts";
-import { listListeningPorts } from "./cockpit/Ports.ts";
+import { readHerdrSession } from "./codepit/HerdrSession.ts";
+import { listDockerContainers, readDockerLogs, runDockerAction } from "./codepit/Docker.ts";
+import { readFolderUsage } from "./codepit/FolderUsage.ts";
+import { listListeningPorts } from "./codepit/Ports.ts";
 import * as ProcessRunner from "./processRunner.ts";
 import { terminalOutputStream, withOutputWindow } from "./terminal/OutputProtocol.ts";
 import { withSocketHeartbeat } from "./socketHeartbeat.ts";
@@ -368,20 +368,20 @@ import * as PairingGrantStore from "./auth/PairingGrantStore.ts";
 import * as SessionStore from "./auth/SessionStore.ts";
 import { failEnvironmentAuthInvalid, failEnvironmentInternal } from "./auth/http.ts";
 import { isDirectRouteRequest, isTailscalePeerRequest } from "./auth/utils.ts";
-import * as SourceControlRateLimit from "@t3tools/source-control-core/server/SourceControlRateLimit";
-import { isNetworkPath } from "@t3tools/shared/path";
-import * as RelayClient from "@t3tools/shared/relayClient";
+import * as SourceControlRateLimit from "@codepit/source-control-core/server/SourceControlRateLimit";
+import { isNetworkPath } from "@codepit/shared/path";
+import * as RelayClient from "@codepit/shared/relayClient";
 import {
   parseSocketAckWindow,
   SOCKET_ACK_WINDOW_QUERY_PARAM,
   SOCKET_FRAME_PARTS_QUERY_PARAM,
   splitLargeSocketFrames,
-} from "@t3tools/shared/socketFrameParts";
-import { isTelemetryIdHash } from "@t3tools/shared/telemetryId";
+} from "@codepit/shared/socketFrameParts";
+import { isTelemetryIdHash } from "@codepit/shared/telemetryId";
 import {
   sameUsageLimitCommandCoverage,
   withUsageLimitsCommands,
-} from "@t3tools/shared/usageLimits";
+} from "@codepit/shared/usageLimits";
 import * as AgentSessionScanner from "./project/AgentSessionScanner.ts";
 import * as AgentSessionImporter from "./project/AgentSessionImporter.ts";
 import * as UsageLimitSources from "./usage/UsageLimitSources.ts";
@@ -1332,16 +1332,16 @@ const TERMINAL_WS_RPC_TAGS = [
 ] as const;
 export const TerminalWsRpcGroup = pickServerWsRpcGroup(TERMINAL_WS_RPC_TAGS);
 
-// Codepit: host reads and actions behind the cockpit.
-const COCKPIT_WS_RPC_TAGS = [
-  WS_METHODS.cockpitReadHerdrSession,
-  WS_METHODS.cockpitDockerList,
-  WS_METHODS.cockpitDockerAction,
-  WS_METHODS.cockpitDockerLogs,
-  WS_METHODS.cockpitListPorts,
-  WS_METHODS.cockpitFolderUsage,
+// Codepit: host reads and actions behind the codepit.
+const CODEPIT_WS_RPC_TAGS = [
+  WS_METHODS.codepitReadHerdrSession,
+  WS_METHODS.codepitDockerList,
+  WS_METHODS.codepitDockerAction,
+  WS_METHODS.codepitDockerLogs,
+  WS_METHODS.codepitListPorts,
+  WS_METHODS.codepitFolderUsage,
 ] as const;
-export const CockpitWsRpcGroup = pickServerWsRpcGroup(COCKPIT_WS_RPC_TAGS);
+export const CodepitWsRpcGroup = pickServerWsRpcGroup(CODEPIT_WS_RPC_TAGS);
 
 const EXTRACTED_WS_RPC_TAGS = new Set<string>([
   ...SERVER_CONFIG_WS_RPC_TAGS,
@@ -1351,7 +1351,7 @@ const EXTRACTED_WS_RPC_TAGS = new Set<string>([
   ...ORCHESTRATION_DISPATCH_WS_RPC_TAGS,
   ...VCS_STATUS_AND_WORKSPACE_WS_RPC_TAGS,
   ...TERMINAL_WS_RPC_TAGS,
-  ...COCKPIT_WS_RPC_TAGS,
+  ...CODEPIT_WS_RPC_TAGS,
 ]);
 type ExtractedWsRpcTag =
   | (typeof SERVER_CONFIG_WS_RPC_TAGS)[number]
@@ -1361,7 +1361,7 @@ type ExtractedWsRpcTag =
   | (typeof ORCHESTRATION_DISPATCH_WS_RPC_TAGS)[number]
   | (typeof VCS_STATUS_AND_WORKSPACE_WS_RPC_TAGS)[number]
   | (typeof TERMINAL_WS_RPC_TAGS)[number]
-  | (typeof COCKPIT_WS_RPC_TAGS)[number];
+  | (typeof CODEPIT_WS_RPC_TAGS)[number];
 type RemainingWsRpc = Exclude<ServerWsRpc, { readonly _tag: ExtractedWsRpcTag }>;
 
 // RpcGroup.toLayer derives each handler's requirements by scanning every RPC in
@@ -1516,7 +1516,7 @@ function readClientAnalyticsProps(request: HttpServerRequest.HttpServerRequest) 
 }
 
 /**
- * Owners a connecting client reports: its hashed T3 Connect account and its
+ * Owners a connecting client reports: its hashed Codepit Connect account and its
  * hashed device id. Only hashes are accepted, so a raw id never reaches analytics.
  */
 function readClientOwners(
@@ -3367,27 +3367,27 @@ export const layerVcsStatusAndWorkspaceWsRpc = VcsStatusAndWorkspaceWsRpcGroup.t
   }),
 );
 
-export const layerCockpitWsRpc = CockpitWsRpcGroup.toLayer(
+export const layerCodepitWsRpc = CodepitWsRpcGroup.toLayer(
   Effect.gen(function* () {
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const processRunner = yield* ProcessRunner.ProcessRunner;
     const withRunner = Effect.provideService(ProcessRunner.ProcessRunner, processRunner);
-    return CockpitWsRpcGroup.of({
-      [WS_METHODS.cockpitReadHerdrSession]: () =>
+    return CodepitWsRpcGroup.of({
+      [WS_METHODS.codepitReadHerdrSession]: () =>
         readHerdrSession().pipe(
           Effect.provideService(FileSystem.FileSystem, fileSystem),
           Effect.provideService(Path.Path, path),
         ),
-      [WS_METHODS.cockpitDockerList]: () => listDockerContainers().pipe(withRunner),
-      [WS_METHODS.cockpitDockerAction]: (input) => runDockerAction(input).pipe(withRunner),
-      [WS_METHODS.cockpitDockerLogs]: (input) => readDockerLogs(input).pipe(withRunner),
-      [WS_METHODS.cockpitListPorts]: () =>
+      [WS_METHODS.codepitDockerList]: () => listDockerContainers().pipe(withRunner),
+      [WS_METHODS.codepitDockerAction]: (input) => runDockerAction(input).pipe(withRunner),
+      [WS_METHODS.codepitDockerLogs]: (input) => readDockerLogs(input).pipe(withRunner),
+      [WS_METHODS.codepitListPorts]: () =>
         listListeningPorts().pipe(
           withRunner,
           Effect.provideService(FileSystem.FileSystem, fileSystem),
         ),
-      [WS_METHODS.cockpitFolderUsage]: (input) => readFolderUsage(input),
+      [WS_METHODS.codepitFolderUsage]: (input) => readFolderUsage(input),
     });
   }),
 ).pipe(Layer.provide(ProcessRunner.layer));
@@ -3469,7 +3469,7 @@ const layerWsRpc = (
     }),
     layerVcsStatusAndWorkspaceWsRpc,
     layerTerminalWsRpc,
-    layerCockpitWsRpc,
+    layerCodepitWsRpc,
     Layer.effectContext(
       Effect.gen(function* () {
         const currentSessionId = currentSession.sessionId;

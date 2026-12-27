@@ -1,5 +1,5 @@
-import type { VcsStatusRemoteResult, VcsStatusResult } from "@t3tools/contracts/git";
-import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
+import type { VcsStatusRemoteResult, VcsStatusResult } from "@codepit/contracts/git";
+import { SourceControlProviderKind } from "@codepit/contracts/sourceControl";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -19,20 +19,20 @@ import {
 
 describe("normalizeGitRemoteUrl", () => {
   it("canonicalizes equivalent GitHub remotes across protocol variants", () => {
-    expect(normalizeGitRemoteUrl("git@github.com:T3Tools/T3Code.git")).toBe(
-      "github.com/t3tools/t3code",
+    expect(normalizeGitRemoteUrl("git@github.com:Codepit/Codepit.git")).toBe(
+      "github.com/codepit/codepit",
     );
-    expect(normalizeGitRemoteUrl("https://github.com/T3Tools/T3Code.git")).toBe(
-      "github.com/t3tools/t3code",
+    expect(normalizeGitRemoteUrl("https://github.com/Codepit/Codepit.git")).toBe(
+      "github.com/codepit/codepit",
     );
-    expect(normalizeGitRemoteUrl("ssh://git@github.com/T3Tools/T3Code")).toBe(
-      "github.com/t3tools/t3code",
+    expect(normalizeGitRemoteUrl("ssh://git@github.com/Codepit/Codepit")).toBe(
+      "github.com/codepit/codepit",
     );
-    expect(normalizeGitRemoteUrl("https://github.com/T3Tools/T3Code.git?view=compact")).toBe(
-      "github.com/t3tools/t3code",
+    expect(normalizeGitRemoteUrl("https://github.com/Codepit/Codepit.git?view=compact")).toBe(
+      "github.com/codepit/codepit",
     );
-    expect(normalizeGitRemoteUrl("https://github.com/T3Tools/T3Code.git#section")).toBe(
-      "github.com/t3tools/t3code",
+    expect(normalizeGitRemoteUrl("https://github.com/Codepit/Codepit.git#section")).toBe(
+      "github.com/codepit/codepit",
     );
     expect(normalizeGitRemoteUrl("https://code.example.test/team/%C3%84pp.git")).toBe(
       normalizeGitRemoteUrl("git@code.example.test:team/Äpp.git"),
@@ -46,11 +46,11 @@ describe("normalizeGitRemoteUrl", () => {
   });
 
   it("preserves nested group paths for providers like GitLab", () => {
-    expect(normalizeGitRemoteUrl("git@gitlab.com:T3Tools/platform/T3Code.git")).toBe(
-      "gitlab.com/t3tools/platform/t3code",
+    expect(normalizeGitRemoteUrl("git@gitlab.com:Codepit/platform/Codepit.git")).toBe(
+      "gitlab.com/codepit/platform/codepit",
     );
-    expect(normalizeGitRemoteUrl("https://gitlab.com/T3Tools/platform/T3Code.git")).toBe(
-      "gitlab.com/t3tools/platform/t3code",
+    expect(normalizeGitRemoteUrl("https://gitlab.com/Codepit/platform/Codepit.git")).toBe(
+      "gitlab.com/codepit/platform/codepit",
     );
   });
 
@@ -165,12 +165,12 @@ describe("parseOriginUrlFromGitConfig", () => {
       '[remote "upstream"]',
       "\turl = https://github.com/other/repo.git",
       '[remote "origin"]',
-      "\turl = git@github.com:pingdotgg/t3code.git",
+      "\turl = git@github.com:iyy0v/codepit.git",
       "\tfetch = +refs/heads/*:refs/remotes/origin/*",
       '[branch "main"]',
       "\tremote = origin",
     ].join("\n");
-    expect(parseOriginUrlFromGitConfig(config)).toBe("git@github.com:pingdotgg/t3code.git");
+    expect(parseOriginUrlFromGitConfig(config)).toBe("git@github.com:iyy0v/codepit.git");
   });
 
   it("forgets only the remote whose URL list Git resets", () => {
@@ -371,7 +371,7 @@ describe("formatGeneratedBranchName", () => {
     expect(
       formatGeneratedBranchName("feat/Add Search", {
         mode: "semantic",
-        prefix: "t3code",
+        prefix: "codepit",
         instructions: "",
       }),
     ).toBe("feat/add-search");

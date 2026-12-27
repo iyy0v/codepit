@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "codepitclerk"],
+  "apple": {
+    "moduleName": "CodepitClerk"
+  },
+  "android": {
+    "namespace": ["app", "codepitclerk"],
+    "cxxLibName": "CodepitClerk"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

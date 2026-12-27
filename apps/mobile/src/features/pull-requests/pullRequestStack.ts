@@ -1,9 +1,9 @@
 import {
   pullRequestStackMergeLabel as sharedPullRequestStackMergeLabel,
   pullRequestStackMergeScope,
-} from "@t3tools/client-runtime/pull-request-stack";
-import type { ChangeRequestTerminology } from "@t3tools/client-runtime/source-control-clients";
-import type { PullRequestStack } from "@t3tools/contracts/pullRequest";
+} from "@codepit/client-runtime/pull-request-stack";
+import type { ChangeRequestTerminology } from "@codepit/client-runtime/source-control-clients";
+import type { PullRequestStack } from "@codepit/contracts/pullRequest";
 import { mSource, msg, select } from "gt-react-native";
 
 import type { MessageResolver } from "../../i18n/messages";
@@ -13,7 +13,7 @@ export {
   pullRequestLayerParams,
   savedPullRequestStack,
   singlePullRequestMergeAllowed,
-} from "@t3tools/client-runtime/pull-request-stack";
+} from "@codepit/client-runtime/pull-request-stack";
 
 export function pullRequestStackMerge(
   stack: PullRequestStack,

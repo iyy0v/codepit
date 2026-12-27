@@ -1,4 +1,4 @@
-import { foldSearchText } from "@t3tools/shared/path";
+import { foldSearchText } from "@codepit/shared/path";
 import { msg, type Msg } from "gt-i18n";
 
 import type { MessageResolver } from "../../i18n/messages.ts";
@@ -98,12 +98,12 @@ export const NITRO_LICENSES: ReadonlyArray<LicenseEntry> = [
     noticeText: mitNotice("Copyright (c) Clerk, Inc."),
   },
   {
-    key: "react-native-enriched-markdown@1.2.0-t3.20",
-    name: "react-native-enriched-markdown (T3 fork, native renderer only)",
-    version: "1.2.0-t3.20",
+    key: "react-native-enriched-markdown@1.2.0-codepit.20",
+    name: "react-native-enriched-markdown (Codepit fork, native renderer only)",
+    version: "1.2.0-codepit.20",
     license: "MIT",
-    source: "https://github.com/juliusmarminge/enriched-markdown",
-    noticeText: mitNotice("Copyright (c) Software Mansion and T3 Code contributors"),
+    source: "https://github.com/iyy0v/enriched-markdown",
+    noticeText: mitNotice("Copyright (c) Software Mansion and Codepit contributors"),
   },
   {
     key: "ratex@0.1.15",
@@ -130,9 +130,9 @@ export const NITRO_LICENSES: ReadonlyArray<LicenseEntry> = [
     noticeText: mitNotice("Copyright (c) Max Brunsfeld and tree-sitter contributors"),
   },
   {
-    key: "apple-speech-t3voice",
+    key: "apple-speech-codepitvoice",
     name: "Apple Speech engine (adapted from @react-native-ai/apple)",
-    version: msg`vendored in ${{ module: "T3Voice" }}`,
+    version: msg`vendored in ${{ module: "CodepitVoice" }}`,
     license: "MIT",
     source: "https://github.com/callstackincubator/ai",
     noticeText: mitNotice("Copyright (c) Callstack"),

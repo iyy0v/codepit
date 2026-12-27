@@ -1,26 +1,26 @@
 import { useMessages, msg } from "gt-react";
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { thrownErrorMessage } from "@codepit/client-runtime/errors";
 
 import type {
   EnvironmentProject,
   EnvironmentThreadShell,
-} from "@t3tools/client-runtime/state/shell";
+} from "@codepit/client-runtime/state/shell";
 import type { Dispatch } from "react";
 import type { ComposerHandleRef } from "../../composerHandleContext";
 import type { selectThreadTerminalUiState } from "../../terminalUiStateStore";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { useThreadTerminalActions } from "../terminal/useThreadTerminalActions";
-import { getTerminalLabel } from "@t3tools/shared/terminalLabelsCopy";
-import { AuthTerminalReadScope, AuthTerminalOperateScope } from "@t3tools/contracts/auth";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import type { ProjectScript } from "@t3tools/contracts/project";
-import { projectScriptTerminalInput } from "@t3tools/shared/projectScripts";
+import { getTerminalLabel } from "@codepit/shared/terminalLabelsCopy";
+import { AuthTerminalReadScope, AuthTerminalOperateScope } from "@codepit/contracts/auth";
+import type { EnvironmentId, ThreadId } from "@codepit/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@codepit/contracts/environment";
+import type { ProjectScript } from "@codepit/contracts/project";
+import { projectScriptTerminalInput } from "@codepit/shared/projectScripts";
 import { type SetStateAction } from "react";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
+} from "@codepit/client-runtime/state/runtime";
 import { MAX_TERMINALS_PER_GROUP } from "../../types";
 import {
   selectThreadRightPanelState,

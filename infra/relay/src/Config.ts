@@ -48,9 +48,9 @@ export interface ApnsCredentials {
   readonly environment: ApnsEnvironment;
 }
 
-export interface T3ChatSettings {
+export interface CodepitChatSettings {
   readonly baseUrl: string;
-  // Shared with T3 Chat: signs link tokens and authenticates relay calls.
+  // Shared with Codepit Chat: signs link tokens and authenticates relay calls.
   readonly linkSecret: Redacted.Redacted<string>;
 }
 
@@ -75,9 +75,9 @@ export class RelayConfiguration extends Context.Service<
     readonly legacyTunnelGraceMinutes?: number;
     /** Seals cached connector tokens. */
     readonly managedEndpointConnectorTokenKey: Redacted.Redacted<string>;
-    readonly t3Chat?: T3ChatSettings;
+    readonly codepitChat?: CodepitChatSettings;
   }
->()("t3code-relay/Config/RelayConfiguration") {}
+>()("codepit-relay/Config/RelayConfiguration") {}
 
 export const layer = (configuration: RelayConfiguration["Service"]) =>
   Layer.succeed(RelayConfiguration, RelayConfiguration.of(configuration));

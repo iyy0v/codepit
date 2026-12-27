@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "codepithighlights"],
+  "apple": {
+    "moduleName": "CodepitHighlights"
+  },
+  "android": {
+    "namespace": ["app", "codepithighlights"],
+    "cxxLibName": "CodepitHighlights"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm", "**/lexer"]
+}

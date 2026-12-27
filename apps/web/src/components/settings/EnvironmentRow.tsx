@@ -3,9 +3,9 @@ import {
   connectionRouteId,
   connectionRouteLabelText,
   connectionRoutes,
-} from "@t3tools/client-runtime/connection";
-import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
-import type { DesktopSshEnvironmentTarget } from "@t3tools/contracts/ipc";
+} from "@codepit/client-runtime/connection";
+import type { EnvironmentMachineKind } from "@codepit/contracts/environment";
+import type { DesktopSshEnvironmentTarget } from "@codepit/contracts/ipc";
 import * as Option from "effect/Option";
 import { mSource, msg, useMessages } from "gt-react";
 import type { ReactNode } from "react";
@@ -18,7 +18,7 @@ import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import type { MessageResolver } from "../../i18n/messages";
 import { textDirection } from "~/textDirection";
 
-const T3_CONNECT_NAME = "T3 Connect";
+const CODEPIT_CONNECT_NAME = "Codepit Connect";
 
 export function formatDesktopSshTarget(target: DesktopSshEnvironmentTarget): string {
   const host =
@@ -46,7 +46,7 @@ export function environmentTransportLabel(
       ? connectionRouteLabelText(routes[0]!, resolve)
       : resolve(msg`via ${{ route: connectionRouteLabelText(active, resolve) }}`);
   }
-  if (environment.relayManaged) return T3_CONNECT_NAME;
+  if (environment.relayManaged) return CODEPIT_CONNECT_NAME;
   if (isDesktopLocalConnectionTarget(entry.target)) return "WSL";
   if (
     entry.target._tag === "SshConnectionTarget" &&

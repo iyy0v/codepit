@@ -44,8 +44,8 @@ import { BackgroundThreadAnnouncer } from "./BackgroundThreadAnnouncer";
 import { HistorySwipeNavigation } from "./HistorySwipeNavigation";
 import { RecentThreadSwitcher } from "./recentThreads/RecentThreadSwitcher";
 // Codepit fork: workspaces replace the thread list in the left sidebar.
-import { WorkspaceSidebar } from "../cockpit/WorkspaceSidebar";
-import { CockpitToolRail, useCockpitToolsWidth } from "../cockpit/tools/CockpitToolRail";
+import { WorkspaceSidebar } from "../codepit/WorkspaceSidebar";
+import { CodepitToolRail, useCodepitToolsWidth } from "../codepit/tools/CodepitToolRail";
 import { SidebarBrandWidthProbe } from "./sidebar/SidebarChrome";
 import { isAppModalPage } from "./sidebar/mainAppLocation";
 import { useSidebarStageBackdropVariant } from "./SidebarStageBackdrop";
@@ -337,7 +337,7 @@ function SidebarControl({ showSidebar }: { readonly showSidebar: boolean }) {
     context: { usagePageOpen },
   });
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window keydown listener that toggles the sidebar on its shortcut
+  // oxlint-disable-next-line codepit/no-unreasoned-state-sync -- window keydown listener that toggles the sidebar on its shortcut
   useEffect(() => {
     // A hidden sidebar would still save the toggle, so the shortcut does nothing without one.
     if (!showSidebar) return;
@@ -469,13 +469,13 @@ export function AppSidebarLayout({
     isMacosDesktop && !isWindowFullscreen
       ? {
           "--workspace-controls-left": MACOS_TRAFFIC_LIGHTS_LEFT_INSET,
-          "--cockpit-brand-inset": MACOS_TRAFFIC_LIGHTS_LEFT_INSET,
+          "--codepit-brand-inset": MACOS_TRAFFIC_LIGHTS_LEFT_INSET,
         }
       : {}
   ) as CSSProperties;
-  const cockpitToolsWidth = useCockpitToolsWidth();
+  const codepitToolsWidth = useCodepitToolsWidth();
   const sidebarProviderStyle = {
-    "--cockpit-tools-width": showSidebar ? `${cockpitToolsWidth}px` : "0px",
+    "--codepit-tools-width": showSidebar ? `${codepitToolsWidth}px` : "0px",
     "--sidebar-width-icon": "3.5rem",
     "--sidebar-width": `${clampThreadSidebarWidth(sidebarWidth, sidebarMinimumWidth, sidebarMaximumWidth)}px`,
     "--panel-animation-duration": `${panelAnimationDurationMs}ms`,
@@ -488,13 +488,13 @@ export function AppSidebarLayout({
         className="h-dvh! min-h-0!"
         data-panel-animations={routePanelAnimationsActive ? "true" : "false"}
         data-window-fullscreen={isWindowFullscreen ? "" : undefined}
-        data-cockpit-tools={showSidebar ? "" : undefined}
+        data-codepit-tools={showSidebar ? "" : undefined}
         storageKey="chat_thread_sidebar_open"
         style={sidebarProviderStyle}
       >
         {showSidebar ? (
           <>
-            <SidebarBrandWidthProbe isElectron={isElectron} onWidthChange={setBrandWidth} />
+            <SidebarBrandWidthProbe onWidthChange={setBrandWidth} />
             <Sidebar
               side="left"
               // Codepit: collapsing keeps a slim column of workspace avatars on screen.
@@ -521,7 +521,7 @@ export function AppSidebarLayout({
           </>
         ) : null}
         {children}
-        {showSidebar ? <CockpitToolRail /> : null}
+        {showSidebar ? <CodepitToolRail /> : null}
         <BackgroundThreadAnnouncer />
         <RecentThreadSwitcher />
         <SidebarControl showSidebar={showSidebar} />

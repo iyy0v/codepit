@@ -1,12 +1,12 @@
-import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { scopeProjectRef } from "@codepit/client-runtime/environment";
 import {
   projectHasReadyProvider,
   resolveNewThreadProject,
-} from "@t3tools/client-runtime/state/new-thread-project";
-import { selectProjectGroupingSettings } from "@t3tools/client-runtime/state/project-grouping";
-import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
-import type { ScopedProjectRef } from "@t3tools/contracts/environment";
+} from "@codepit/client-runtime/state/new-thread-project";
+import { selectProjectGroupingSettings } from "@codepit/client-runtime/state/project-grouping";
+import type { EnvironmentProject } from "@codepit/client-runtime/state/shell";
+import { AuthOrchestrationOperateScope } from "@codepit/contracts/auth";
+import type { ScopedProjectRef } from "@codepit/contracts/environment";
 
 import { getClientSettings } from "../hooks/useSettings";
 import { appAtomRegistry } from "../rpc/atomRegistry";

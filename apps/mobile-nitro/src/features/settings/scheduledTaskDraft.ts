@@ -1,16 +1,16 @@
-import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
-import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
+import type { EnvironmentId, ProjectId, ThreadId } from "@codepit/contracts/baseSchemas";
+import type { ModelSelection } from "@codepit/contracts/modelSelection";
+import type { ProviderInstanceId } from "@codepit/contracts/providerInstance";
+import type { RuntimeMode } from "@codepit/contracts/providerPolicy";
 import {
   scheduledTaskThreadMode,
   type ScheduledTask,
   type ScheduledTaskSendMode,
   type ScheduledTaskThreadMode,
-} from "@t3tools/contracts/scheduledTask";
-import type { ServerProviderModel } from "@t3tools/contracts/server";
-import { webhookFilterDraftsChanged } from "@t3tools/client-runtime/scheduled-task-webhook";
-import { withImplicitFastModeDefault } from "@t3tools/shared/model";
+} from "@codepit/contracts/scheduledTask";
+import type { ServerProviderModel } from "@codepit/contracts/server";
+import { webhookFilterDraftsChanged } from "@codepit/client-runtime/scheduled-task-webhook";
+import { withImplicitFastModeDefault } from "@codepit/shared/model";
 import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
 

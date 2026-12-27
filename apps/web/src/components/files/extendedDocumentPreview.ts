@@ -1,6 +1,6 @@
-import { scriptNumber } from "@t3tools/shared/scriptNumber";
+import { scriptNumber } from "@codepit/shared/scriptNumber";
 import * as Function from "effect/Function";
-import { IMAGE_DIMENSIONS_HEADER_BYTES } from "@t3tools/shared/imageDimensions";
+import { IMAGE_DIMENSIONS_HEADER_BYTES } from "@codepit/shared/imageDimensions";
 import {
   RTF_CHARACTERS,
   RTF_LIST_BULLETS,
@@ -16,10 +16,10 @@ import {
   type RtfCharacterStyle,
   type RtfDecoder,
   type RtfParagraph,
-} from "@t3tools/shared/rtf";
-import { rtfDropDownChoices } from "@t3tools/shared/rtfFormField";
-import { notebookOutputGroups } from "@t3tools/shared/notebookOutput";
-import { terminalOutputPlainText } from "@t3tools/shared/terminalOutput";
+} from "@codepit/shared/rtf";
+import { rtfDropDownChoices } from "@codepit/shared/rtfFormField";
+import { notebookOutputGroups } from "@codepit/shared/notebookOutput";
+import { terminalOutputPlainText } from "@codepit/shared/terminalOutput";
 import { decodeHTMLAttribute } from "entities";
 import type JSZip from "jszip";
 

@@ -1,11 +1,11 @@
-import type { OrchestrationV2AppThread } from "@t3tools/contracts/orchestrationV2";
+import type { OrchestrationV2AppThread } from "@codepit/contracts/orchestrationV2";
 import type {
   ThreadLinkedPullRequest,
   ThreadPullRequestKey,
   ThreadPullRequestLink,
-} from "@t3tools/contracts/threadPullRequest";
-import { canonicalRepositoryPath } from "@t3tools/shared/git";
-import { visibleThreadPullRequests } from "@t3tools/shared/threadPullRequests";
+} from "@codepit/contracts/threadPullRequest";
+import { canonicalRepositoryPath } from "@codepit/shared/git";
+import { visibleThreadPullRequests } from "@codepit/shared/threadPullRequests";
 
 import type { SourceControlDefinitionRegistry } from "./definition.ts";
 

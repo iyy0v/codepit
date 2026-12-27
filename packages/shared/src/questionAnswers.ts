@@ -1,5 +1,5 @@
-import type { OrchestrationV2UserInputQuestion } from "@t3tools/contracts/orchestrationV2";
-import type { UserInputAttachmentAnswerPayload } from "@t3tools/contracts/providerPolicy";
+import type { OrchestrationV2UserInputQuestion } from "@codepit/contracts/orchestrationV2";
+import type { UserInputAttachmentAnswerPayload } from "@codepit/contracts/providerPolicy";
 import { composerContextProviderTextForDisplay } from "./composerContextReferences.ts";
 
 function record(value: unknown): Record<string, unknown> | undefined {

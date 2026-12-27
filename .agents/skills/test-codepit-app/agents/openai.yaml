@@ -1,0 +1,4 @@
+interface:
+  display_name: "Codepit App Testing"
+  short_description: "Test web and desktop in Codepit's Browser panel"
+  default_prompt: "Use $test-codepit-app to verify the affected web or desktop flow through Codepit's Browser panel."

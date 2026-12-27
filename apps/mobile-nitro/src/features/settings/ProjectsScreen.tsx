@@ -1,22 +1,22 @@
 import { useAtomValue } from "@effect/atom-react";
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import { errorDisplayMessage } from "@codepit/client-runtime/errors";
 import {
   deriveProjectGroupLabel,
   pickableProjectGroups,
   type ProjectGroup,
-} from "@t3tools/client-runtime/state/project-grouping";
-import { planProjectRemoval } from "@t3tools/client-runtime/state/projects";
+} from "@codepit/client-runtime/state/project-grouping";
+import { planProjectRemoval } from "@codepit/client-runtime/state/projects";
 import {
   runAtomCommand,
   squashAtomCommandFailure,
   type AtomCommandResult,
-} from "@t3tools/client-runtime/state/runtime";
+} from "@codepit/client-runtime/state/runtime";
 import {
   type EnvironmentProject,
   type EnvironmentThreadShell,
   shellSnapshotSequence,
-} from "@t3tools/client-runtime/state/shell";
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+} from "@codepit/client-runtime/state/shell";
+import { AuthOrchestrationOperateScope } from "@codepit/contracts/auth";
 import * as Atom from "effect/reactivity/Atom";
 import { msg, plural, part } from "gt-i18n";
 import { useRef, useState } from "react";

@@ -1,14 +1,14 @@
-import { settlePromise } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { settlePromise } from "@codepit/client-runtime/state/runtime";
+import type { EnvironmentId, ThreadId } from "@codepit/contracts/baseSchemas";
 import { resolveMobileMarkdownMediaSource } from "../../lib/markdownMediaSource";
-import { getBrowseDirectoryPath } from "@t3tools/client-runtime/state/projects";
-import { maskMarkdownFrontmatter } from "@t3tools/shared/markdownFrontmatter";
+import { getBrowseDirectoryPath } from "@codepit/client-runtime/state/projects";
+import { maskMarkdownFrontmatter } from "@codepit/shared/markdownFrontmatter";
 import { useGT } from "gt-react-native";
 import { useEffect, useState } from "react";
 import { StackActions, useNavigation } from "@react-navigation/native";
 import { View } from "react-native";
 import { LegendList } from "@legendapp/list/react-native";
-import { splitMarkdown, withMarkdownDefinitions } from "@t3tools/shared/markdownChunks";
+import { splitMarkdown, withMarkdownDefinitions } from "@codepit/shared/markdownChunks";
 import { NativeScrollView } from "../../native/NativeScrollViewMarker";
 import { RefreshControl } from "../../components/ui/RefreshControl";
 
@@ -101,7 +101,7 @@ function useMarkdownSplit(markdown: string) {
     setCurrent({ markdown, split });
   }
   const pending = !split.tooLarge && split.end < markdown.length;
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- goes on splitting on a timer, so touches are handled between slices
+  // oxlint-disable-next-line codepit/no-unreasoned-state-sync -- goes on splitting on a timer, so touches are handled between slices
   useEffect(() => {
     if (!pending) return;
     const timer = setTimeout(() =>

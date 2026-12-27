@@ -11,17 +11,17 @@ import {
   isAccessSettingSaving,
   tunnelOffQuestion,
   tunnelProblems,
-} from "@t3tools/client-runtime/access-settings";
-import type { AccessEnvironment } from "@t3tools/client-runtime/access-matrix";
+} from "@codepit/client-runtime/access-settings";
+import type { AccessEnvironment } from "@codepit/client-runtime/access-matrix";
 import {
   createCloudLinkCommands,
   createCloudLinkStateAtom,
   requireRelayClient,
-} from "@t3tools/client-runtime/cloud-link";
-import { environmentWriteFailure } from "@t3tools/client-runtime/environment-matrix";
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
-import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
-import { scopedSwitch } from "@t3tools/client-runtime/scoped-switch";
+} from "@codepit/client-runtime/cloud-link";
+import { environmentWriteFailure } from "@codepit/client-runtime/environment-matrix";
+import { errorDisplayMessage } from "@codepit/client-runtime/errors";
+import { managedRelaySessionAtom } from "@codepit/client-runtime/relay";
+import { scopedSwitch } from "@codepit/client-runtime/scoped-switch";
 import * as Effect from "effect/Effect";
 import { getMessages, msg, useGT, useMessages } from "gt-react-native";
 import type { ReactNode } from "react";
@@ -148,13 +148,13 @@ export function AccessSettingsSection(props: {
           <ListRow
             key={environmentId}
             icon="exclamationmark.triangle"
-            label={gt`Couldn't check T3 Connect`}
+            label={gt`Couldn't check Codepit Connect`}
             description={linkFailure.retrying ? gt`Checking…` : label}
             oneLine
             disabled={linkFailure.retrying}
             onPress={() =>
               Dialog.alert(
-                gt`Couldn't check T3 Connect`,
+                gt`Couldn't check Codepit Connect`,
                 errorDisplayMessage(linkFailure.error, messages) ??
                   gt`The environment request failed.`,
                 [

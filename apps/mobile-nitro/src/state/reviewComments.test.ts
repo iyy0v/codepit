@@ -1,9 +1,9 @@
-import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { EnvironmentId, ThreadId } from "@codepit/contracts/baseSchemas";
 import {
   COMPOSER_CONTEXT_REVIEW_DIFF_MAX_CHARS,
   COMPOSER_CONTEXT_REVIEW_TEXT_MAX_CHARS,
-} from "@t3tools/contracts/composerContext";
-import type { ReviewCommentTarget } from "@t3tools/shared/reviewCommentFormat";
+} from "@codepit/contracts/composerContext";
+import type { ReviewCommentTarget } from "@codepit/shared/reviewCommentFormat";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { expect, it, vi } from "vite-plus/test";
 
@@ -36,7 +36,7 @@ const storage = vi.hoisted(() => {
 vi.mock("../connection/environmentOwnedData.ts", () => ({ clearWhenEnvironmentRemoved: () => {} }));
 vi.mock("../platform/native.ts", () => ({
   randomUUID: storage.nextUuid,
-  t3Platform: () => ({
+  codepitPlatform: () => ({
     readCacheFile: storage.readCacheFile,
     writeCacheFile: storage.writeCacheFile,
   }),

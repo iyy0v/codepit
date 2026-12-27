@@ -1,11 +1,11 @@
 import type { MarkedText } from "../errors/translatable.ts";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
+import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
+import type { EnvironmentMachineKind } from "@codepit/contracts/environment";
 import {
   resolveEnvironmentMachineKind,
   type ServerConfig,
   type ServerProvider,
-} from "@t3tools/contracts/server";
+} from "@codepit/contracts/server";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";

@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "codepitplatform"],
+  "apple": {
+    "moduleName": "CodepitPlatform"
+  },
+  "android": {
+    "namespace": ["app", "codepitplatform"],
+    "cxxLibName": "CodepitPlatform"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

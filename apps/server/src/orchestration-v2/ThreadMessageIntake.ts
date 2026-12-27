@@ -1,10 +1,10 @@
-import * as KeyedLock from "@t3tools/shared/KeyedLock";
-import { remapComposerContextAttachments } from "@t3tools/shared/composerContextReferences";
+import * as KeyedLock from "@codepit/shared/KeyedLock";
+import { remapComposerContextAttachments } from "@codepit/shared/composerContextReferences";
 import { appendUserInputAttachmentPaths } from "../provider/userInputAttachments.ts";
-import { AuthProvidersManageScope } from "@t3tools/contracts/auth";
-import type { CommandId } from "@t3tools/contracts/baseSchemas";
-import type { ChatAttachment } from "@t3tools/contracts/chatAttachment";
-import type { OrchestrationV2Command } from "@t3tools/contracts/orchestrationV2";
+import { AuthProvidersManageScope } from "@codepit/contracts/auth";
+import type { CommandId } from "@codepit/contracts/baseSchemas";
+import type { ChatAttachment } from "@codepit/contracts/chatAttachment";
+import type { OrchestrationV2Command } from "@codepit/contracts/orchestrationV2";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Schema from "effect/Schema";
@@ -155,7 +155,7 @@ export const dispatchCommand = Effect.fn("ThreadMessageIntake.dispatchCommand")(
     yield* AttachmentClaims.validateAttachmentLimits(Object.values(incomingByQuestionId).flat());
     const claimedPaths: string[] = [];
     const prepared = yield* Effect.gen(function* () {
-      const attachmentsByQuestionId: import("@t3tools/contracts/providerPolicy").UserInputAttachments =
+      const attachmentsByQuestionId: import("@codepit/contracts/providerPolicy").UserInputAttachments =
         {};
       for (const [questionId, attachments] of Object.entries(incomingByQuestionId)) {
         const claimed = yield* AttachmentClaims.claimPendingAttachments({

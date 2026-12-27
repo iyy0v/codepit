@@ -1,21 +1,21 @@
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import type { TimestampFormat } from "@t3tools/contracts/settings";
+import { thrownErrorMessage } from "@codepit/client-runtime/errors";
+import type { TimestampFormat } from "@codepit/contracts/settings";
 import { mSource, msg } from "gt-react";
 
-import { getPairingTokenFromUrl } from "@t3tools/shared/remote";
+import { getPairingTokenFromUrl } from "@codepit/shared/remote";
 import { readHostedPairingRequest } from "../../hostedPairing";
 import type { MessageResolver } from "../../i18n/messages";
 import { formatDateTimeTimestamp } from "../../timestampFormat";
-import type { AuthClientMetadata, ServerAuthPolicy } from "@t3tools/contracts/auth";
+import type { AuthClientMetadata, ServerAuthPolicy } from "@codepit/contracts/auth";
 import type {
   DesktopBridge,
   DesktopServerExposureState,
   DesktopSshEnvironmentTarget,
   DesktopUpdateState,
   DesktopWslState,
-} from "@t3tools/contracts/ipc";
-import type { AdvertisedEndpoint } from "@t3tools/contracts/remoteAccess";
-import type { ServerDirectEndpoint } from "@t3tools/contracts/server";
+} from "@codepit/contracts/ipc";
+import type { AdvertisedEndpoint } from "@codepit/contracts/remoteAccess";
+import type { ServerDirectEndpoint } from "@codepit/contracts/server";
 import {
   getDesktopUpdateDownloadedVersion,
   resolveDesktopUpdateButtonAction,
@@ -263,7 +263,7 @@ export function isServerNetworkAccessible(input: {
   return input.authPolicy === "loopback-browser" && (input.directEndpoints?.length ?? 0) > 0;
 }
 
-/** How a T3 Connect device describes itself. It can say anything, so the code is what to trust. */
+/** How a Codepit Connect device describes itself. It can say anything, so the code is what to trust. */
 export function describeConnectDeviceClient(
   {
     client,

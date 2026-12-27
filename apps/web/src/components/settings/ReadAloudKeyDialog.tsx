@@ -1,17 +1,17 @@
 import {
   configuredSecretSources,
   secretRequestReference,
-} from "@t3tools/client-runtime/secret-request";
-import { hasFeatureFlag } from "@t3tools/client-runtime/state/server";
-import { getCloudSpeechKeys, setCloudSpeechKey } from "@t3tools/client-runtime/voice-input";
-import { AuthOrchestrationOperateScope, AuthSettingsWriteScope } from "@t3tools/contracts/auth";
-import { READ_ALOUD_LABELS, type CloudSpeechSynthesisProvider } from "@t3tools/contracts/readAloud";
-import type { SecretProviderId } from "@t3tools/contracts/secretReference";
+} from "@codepit/client-runtime/secret-request";
+import { hasFeatureFlag } from "@codepit/client-runtime/state/server";
+import { getCloudSpeechKeys, setCloudSpeechKey } from "@codepit/client-runtime/voice-input";
+import { AuthOrchestrationOperateScope, AuthSettingsWriteScope } from "@codepit/contracts/auth";
+import { READ_ALOUD_LABELS, type CloudSpeechSynthesisProvider } from "@codepit/contracts/readAloud";
+import type { SecretProviderId } from "@codepit/contracts/secretReference";
 import {
   isSecretReference,
   type SettingsSecretValue,
-} from "@t3tools/contracts/settingsSecretValue";
-import { CloudSpeechApiKey, CLOUD_SPEECH_PROVIDER_NAMES } from "@t3tools/contracts/speech";
+} from "@codepit/contracts/settingsSecretValue";
+import { CloudSpeechApiKey, CLOUD_SPEECH_PROVIDER_NAMES } from "@codepit/contracts/speech";
 import { T, useGT, useMessages, Var } from "gt-react";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";

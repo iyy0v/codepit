@@ -55,7 +55,7 @@ import { Route as ChatSettingsAccessRouteImport } from './routes/_chat.settings.
 import { Route as ChatSettingsAboutRouteImport } from './routes/_chat.settings.about'
 import { Route as ChatDraftDraftIdRouteImport } from './routes/_chat.draft.$draftId'
 import { Route as ChatEnvironmentIdThreadIdRouteImport } from './routes/_chat.$environmentId.$threadId'
-import { Route as ChatCockpitWorkspaceIdTabIdRouteImport } from './routes/_chat.cockpit.$workspaceId.$tabId'
+import { Route as ChatCodepitWorkspaceIdTabIdRouteImport } from './routes/_chat.codepit.$workspaceId.$tabId'
 import { Route as ChatLinkedViaEnvironmentIdLinkedEnvironmentIdLinkedThreadIdRouteImport } from './routes/_chat.linked.$viaEnvironmentId.$linkedEnvironmentId.$linkedThreadId'
 
 const WelcomeRoute = WelcomeRouteImport.update({
@@ -293,10 +293,10 @@ const ChatEnvironmentIdThreadIdRoute =
     path: '/$environmentId/$threadId',
     getParentRoute: () => ChatRoute,
   } as any)
-const ChatCockpitWorkspaceIdTabIdRoute =
-  ChatCockpitWorkspaceIdTabIdRouteImport.update({
-    id: '/cockpit/$workspaceId/$tabId',
-    path: '/cockpit/$workspaceId/$tabId',
+const ChatCodepitWorkspaceIdTabIdRoute =
+  ChatCodepitWorkspaceIdTabIdRouteImport.update({
+    id: '/codepit/$workspaceId/$tabId',
+    path: '/codepit/$workspaceId/$tabId',
     getParentRoute: () => ChatRoute,
   } as any)
 const ChatLinkedViaEnvironmentIdLinkedEnvironmentIdLinkedThreadIdRoute =
@@ -354,7 +354,7 @@ export interface FileRoutesByFullPath {
   '/settings/voice': typeof ChatSettingsVoiceRoute
   '/settings/worktrees': typeof ChatSettingsWorktreesRoute
   '/threads/$environmentId/$threadId': typeof ThreadsEnvironmentIdThreadIdRoute
-  '/cockpit/$workspaceId/$tabId': typeof ChatCockpitWorkspaceIdTabIdRoute
+  '/codepit/$workspaceId/$tabId': typeof ChatCodepitWorkspaceIdTabIdRoute
   '/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId': typeof ChatLinkedViaEnvironmentIdLinkedEnvironmentIdLinkedThreadIdRoute
 }
 export interface FileRoutesByTo {
@@ -403,7 +403,7 @@ export interface FileRoutesByTo {
   '/settings/voice': typeof ChatSettingsVoiceRoute
   '/settings/worktrees': typeof ChatSettingsWorktreesRoute
   '/threads/$environmentId/$threadId': typeof ThreadsEnvironmentIdThreadIdRoute
-  '/cockpit/$workspaceId/$tabId': typeof ChatCockpitWorkspaceIdTabIdRoute
+  '/codepit/$workspaceId/$tabId': typeof ChatCodepitWorkspaceIdTabIdRoute
   '/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId': typeof ChatLinkedViaEnvironmentIdLinkedEnvironmentIdLinkedThreadIdRoute
 }
 export interface FileRoutesById {
@@ -454,7 +454,7 @@ export interface FileRoutesById {
   '/_chat/settings/voice': typeof ChatSettingsVoiceRoute
   '/_chat/settings/worktrees': typeof ChatSettingsWorktreesRoute
   '/threads/$environmentId/$threadId': typeof ThreadsEnvironmentIdThreadIdRoute
-  '/_chat/cockpit/$workspaceId/$tabId': typeof ChatCockpitWorkspaceIdTabIdRoute
+  '/_chat/codepit/$workspaceId/$tabId': typeof ChatCodepitWorkspaceIdTabIdRoute
   '/_chat/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId': typeof ChatLinkedViaEnvironmentIdLinkedEnvironmentIdLinkedThreadIdRoute
 }
 export interface FileRouteTypes {
@@ -505,7 +505,7 @@ export interface FileRouteTypes {
     | '/settings/voice'
     | '/settings/worktrees'
     | '/threads/$environmentId/$threadId'
-    | '/cockpit/$workspaceId/$tabId'
+    | '/codepit/$workspaceId/$tabId'
     | '/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -554,7 +554,7 @@ export interface FileRouteTypes {
     | '/settings/voice'
     | '/settings/worktrees'
     | '/threads/$environmentId/$threadId'
-    | '/cockpit/$workspaceId/$tabId'
+    | '/codepit/$workspaceId/$tabId'
     | '/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId'
   id:
     | '__root__'
@@ -604,7 +604,7 @@ export interface FileRouteTypes {
     | '/_chat/settings/voice'
     | '/_chat/settings/worktrees'
     | '/threads/$environmentId/$threadId'
-    | '/_chat/cockpit/$workspaceId/$tabId'
+    | '/_chat/codepit/$workspaceId/$tabId'
     | '/_chat/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId'
   fileRoutesById: FileRoutesById
 }
@@ -944,11 +944,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ChatEnvironmentIdThreadIdRouteImport
       parentRoute: typeof ChatRoute
     }
-    '/_chat/cockpit/$workspaceId/$tabId': {
-      id: '/_chat/cockpit/$workspaceId/$tabId'
-      path: '/cockpit/$workspaceId/$tabId'
-      fullPath: '/cockpit/$workspaceId/$tabId'
-      preLoaderRoute: typeof ChatCockpitWorkspaceIdTabIdRouteImport
+    '/_chat/codepit/$workspaceId/$tabId': {
+      id: '/_chat/codepit/$workspaceId/$tabId'
+      path: '/codepit/$workspaceId/$tabId'
+      fullPath: '/codepit/$workspaceId/$tabId'
+      preLoaderRoute: typeof ChatCodepitWorkspaceIdTabIdRouteImport
       parentRoute: typeof ChatRoute
     }
     '/_chat/linked/$viaEnvironmentId/$linkedEnvironmentId/$linkedThreadId': {
@@ -1037,7 +1037,7 @@ interface ChatRouteChildren {
   ChatIndexRoute: typeof ChatIndexRoute
   ChatEnvironmentIdThreadIdRoute: typeof ChatEnvironmentIdThreadIdRoute
   ChatDraftDraftIdRoute: typeof ChatDraftDraftIdRoute
-  ChatCockpitWorkspaceIdTabIdRoute: typeof ChatCockpitWorkspaceIdTabIdRoute
+  ChatCodepitWorkspaceIdTabIdRoute: typeof ChatCodepitWorkspaceIdTabIdRoute
   ChatLinkedViaEnvironmentIdLinkedEnvironmentIdLinkedThreadIdRoute: typeof ChatLinkedViaEnvironmentIdLinkedEnvironmentIdLinkedThreadIdRoute
 }
 
@@ -1051,7 +1051,7 @@ const ChatRouteChildren: ChatRouteChildren = {
   ChatIndexRoute: ChatIndexRoute,
   ChatEnvironmentIdThreadIdRoute: ChatEnvironmentIdThreadIdRoute,
   ChatDraftDraftIdRoute: ChatDraftDraftIdRoute,
-  ChatCockpitWorkspaceIdTabIdRoute: ChatCockpitWorkspaceIdTabIdRoute,
+  ChatCodepitWorkspaceIdTabIdRoute: ChatCodepitWorkspaceIdTabIdRoute,
   ChatLinkedViaEnvironmentIdLinkedEnvironmentIdLinkedThreadIdRoute:
     ChatLinkedViaEnvironmentIdLinkedEnvironmentIdLinkedThreadIdRoute,
 }

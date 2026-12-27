@@ -1,8 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
-import { ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import { OrchestrationV2ShellHttpSnapshot } from "@t3tools/contracts/orchestrationV2";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
+import { ProjectId, ThreadId } from "@codepit/contracts/baseSchemas";
+import { OrchestrationV2ShellHttpSnapshot } from "@codepit/contracts/orchestrationV2";
+import { ProviderInstanceId } from "@codepit/contracts/providerInstance";
+import type { ThreadPullRequestLink } from "@codepit/contracts/threadPullRequest";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -126,9 +126,9 @@ describe("applyShellStreamEvent", () => {
 describe("reuseUnchangedThreadShells", () => {
   const link: ThreadPullRequestLink = {
     host: "github.com",
-    repository: "pingdotgg/t3code",
+    repository: "iyy0v/codepit",
     number: 3,
-    url: "https://github.com/pingdotgg/t3code/pull/3",
+    url: "https://github.com/iyy0v/codepit/pull/3",
     source: "agent",
     linkedAt: "2026-06-20T00:00:00.000Z",
     snapshot: null,
@@ -360,9 +360,9 @@ describe("decodeShellSnapshotDeferringPullRequests with compact wire", () => {
   const decodeHttp = Schema.decodeUnknownSync(Schema.toCodecJson(OrchestrationV2ShellHttpSnapshot));
   const link: ThreadPullRequestLink = {
     host: "github.com",
-    repository: "pingdotgg/t3code",
+    repository: "iyy0v/codepit",
     number: 99,
-    url: "https://github.com/pingdotgg/t3code/pull/99",
+    url: "https://github.com/iyy0v/codepit/pull/99",
     source: "agent",
     linkedAt: "2026-06-20T00:00:00.000Z",
     snapshot: null,

@@ -2,16 +2,16 @@ import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import {
   appendTrackedFolders,
   suggestedTrackedFolders,
-} from "@t3tools/client-runtime/state/projects";
+} from "@codepit/client-runtime/state/projects";
 import {
   isAtomCommandInterrupted,
   runAtomCommand,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import { AuthFilesystemReadScope, AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
-import { PROJECT_TRACKED_FOLDERS_MAX, type ProjectTrackedFolder } from "@t3tools/contracts/project";
-import type { WorkspaceFolderState } from "@t3tools/contracts/workspaceFolders";
+} from "@codepit/client-runtime/state/runtime";
+import type { EnvironmentProject } from "@codepit/client-runtime/state/shell";
+import { AuthFilesystemReadScope, AuthOrchestrationOperateScope } from "@codepit/contracts/auth";
+import { PROJECT_TRACKED_FOLDERS_MAX, type ProjectTrackedFolder } from "@codepit/contracts/project";
+import type { WorkspaceFolderState } from "@codepit/contracts/workspaceFolders";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { msg, type Msg } from "gt-i18n";

@@ -1,5 +1,5 @@
-import { pullRequestComposerContext } from "@t3tools/client-runtime/pull-request-agent-tasks";
-import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { pullRequestComposerContext } from "@codepit/client-runtime/pull-request-agent-tasks";
+import { EnvironmentId, ProjectId, ThreadId } from "@codepit/contracts/baseSchemas";
 import * as Atom from "effect/reactivity/Atom";
 import { beforeEach, expect, it, vi } from "vite-plus/test";
 
@@ -24,7 +24,7 @@ const photo = {
 
 vi.mock("../platform/native.ts", () => ({
   randomUUID: () => "thread",
-  t3Platform: () => ({
+  codepitPlatform: () => ({
     readCacheFile: async () => {
       const draft = appAtomRegistry.get(newChatDraftAtom);
       const newChat = { ...draft, threadId: "unsent", baseBranch: "release" };

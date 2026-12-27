@@ -1,8 +1,8 @@
-import type { ThreadId } from "@t3tools/contracts/baseSchemas";
-import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import { safeDecodeURIComponent } from "@t3tools/shared/markdownLinks";
-import { isNetworkPath } from "@t3tools/shared/path";
+import type { ThreadId } from "@codepit/contracts/baseSchemas";
+import * as McpProviderSessions from "@codepit/provider-core/server/McpProviderSessions";
+import * as HostProcess from "@codepit/shared/HostProcess";
+import { safeDecodeURIComponent } from "@codepit/shared/markdownLinks";
+import { isNetworkPath } from "@codepit/shared/path";
 import {
   clampHtmlRenderHeight,
   HTML_RENDER_COLUMN_WIDTH,
@@ -13,12 +13,12 @@ import {
   htmlRenderThemeFragment,
   injectHtmlRenderBootstrap,
   type HtmlRenderReference,
-} from "@t3tools/shared/htmlRender";
+} from "@codepit/shared/htmlRender";
 import {
-  T3_CODE_DARK_THEME_COLORS,
-  T3_CODE_LIGHT_THEME_COLORS,
+  CODEPIT_DARK_THEME_COLORS,
+  CODEPIT_LIGHT_THEME_COLORS,
   type ThemeAppearance,
-} from "@t3tools/shared/themePalettes";
+} from "@codepit/shared/themePalettes";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -264,7 +264,7 @@ export class HtmlRender extends Context.Service<
       | HeadlessChrome.HtmlRenderBrowserError
     >;
   }
->()("t3/htmlRender/HtmlRender") {}
+>()("codepit/htmlRender/HtmlRender") {}
 
 const IMAGE_MIME_TYPES: Record<string, string> = {
   png: "image/png",
@@ -555,7 +555,7 @@ const MEASURE_WIDTHS = [
 ];
 
 const MEASURE_FRAGMENT = htmlRenderThemeFragment(
-  htmlRenderTheme(T3_CODE_DARK_THEME_COLORS, "dark", HTML_RENDER_MEASURE_FONTS),
+  htmlRenderTheme(CODEPIT_DARK_THEME_COLORS, "dark", HTML_RENDER_MEASURE_FONTS),
 );
 
 const make = Effect.gen(function* () {
@@ -809,7 +809,7 @@ const make = Effect.gen(function* () {
     const inlined = yield* inline(source, input.localImages);
     const executable = yield* previewBrowser.executable;
     const baseTheme = htmlRenderTheme(
-      appearance === "light" ? T3_CODE_LIGHT_THEME_COLORS : T3_CODE_DARK_THEME_COLORS,
+      appearance === "light" ? CODEPIT_LIGHT_THEME_COLORS : CODEPIT_DARK_THEME_COLORS,
       appearance,
       HTML_RENDER_MEASURE_FONTS,
     );

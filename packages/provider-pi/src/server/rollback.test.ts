@@ -5,9 +5,9 @@ import {
   ProviderSessionId,
   ProviderTurnId,
   ThreadId,
-} from "@t3tools/contracts/baseSchemas";
-import type { OrchestrationV2ProviderTurn } from "@t3tools/contracts/orchestrationV2";
-import * as AdapterHarness from "@t3tools/provider-testing/adapterHarness";
+} from "@codepit/contracts/baseSchemas";
+import type { OrchestrationV2ProviderTurn } from "@codepit/contracts/orchestrationV2";
+import * as AdapterHarness from "@codepit/provider-testing/adapterHarness";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";

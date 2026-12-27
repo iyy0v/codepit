@@ -51,13 +51,13 @@ import {
   type WorkLogToolLifecycleStatus,
   workEntryHiddenByToolCallVisibility,
 } from "./presentation.ts";
-import type { ToolCallVisibility } from "@t3tools/contracts/settings";
+import type { ToolCallVisibility } from "@codepit/contracts/settings";
 import {
-  resolveT3McpToolDefinition,
-  type T3McpToolLogo,
-  type T3McpToolPresentation,
-} from "@t3tools/shared/t3McpToolPresentation";
-import { resolveT3McpToolPresentation } from "@t3tools/shared/t3McpToolPresentationCopy";
+  resolveCodepitMcpToolDefinition,
+  type CodepitMcpToolLogo,
+  type CodepitMcpToolPresentation,
+} from "@codepit/shared/codepitMcpToolPresentation";
+import { resolveCodepitMcpToolPresentation } from "@codepit/shared/codepitMcpToolPresentationCopy";
 import {
   type EnvironmentId,
   type MessageId,
@@ -66,9 +66,9 @@ import {
   type TurnItemId,
   RunId,
   ThreadId,
-} from "@t3tools/contracts/baseSchemas";
-import type { ChatAttachment } from "@t3tools/contracts/chatAttachment";
-import type { OrchestrationMessageContext } from "@t3tools/contracts/composerContext";
+} from "@codepit/contracts/baseSchemas";
+import type { ChatAttachment } from "@codepit/contracts/chatAttachment";
+import type { OrchestrationMessageContext } from "@codepit/contracts/composerContext";
 import {
   type OrchestrationV2Actor,
   type OrchestrationV2CreationSource,
@@ -81,29 +81,29 @@ import {
   type OrchestrationV2UserMessageInputIntent,
   idleCompactionOf,
   isCompactionCommandMessage,
-} from "@t3tools/contracts/orchestrationV2";
+} from "@codepit/contracts/orchestrationV2";
 import {
   classifyToolActivity,
   collectToolFilePaths,
   isJavaScriptReplTool,
-} from "@t3tools/shared/toolActivity";
+} from "@codepit/shared/toolActivity";
 import {
   dynamicToolTitle,
   formatReadToolLabel,
   formatSearchToolLabel,
-} from "@t3tools/shared/toolActivityCopy";
-import { claudeResumeCompactionAge } from "@t3tools/shared/claudeCompaction";
-import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
-import { truncate } from "@t3tools/shared/String";
-import type { HtmlRenderReference } from "@t3tools/shared/htmlRender";
-import type { McpAppReference } from "@t3tools/shared/mcpApp";
+} from "@codepit/shared/toolActivityCopy";
+import { claudeResumeCompactionAge } from "@codepit/shared/claudeCompaction";
+import { formatDuration } from "@codepit/shared/orchestrationTimingCopy";
+import { truncate } from "@codepit/shared/String";
+import type { HtmlRenderReference } from "@codepit/shared/htmlRender";
+import type { McpAppReference } from "@codepit/shared/mcpApp";
 import {
   compactDynamicToolOutput,
   homeWidgetIdFromToolItem,
   htmlRenderFromToolItem,
   sentMessageFromToolItem,
   mcpAppFromToolItem,
-} from "@t3tools/shared/toolOutput";
+} from "@codepit/shared/toolOutput";
 import * as DateTime from "effect/DateTime";
 import { mSource, msg, plural, part, type M, type Msg } from "gt-i18n";
 import { runStopReasonLabel } from "../contractLabels.ts";
@@ -142,7 +142,7 @@ export interface ThreadFeedActivity {
     | "warning"
     | "wrench"
     | "zap";
-  readonly logo: T3McpToolLogo | null;
+  readonly logo: CodepitMcpToolLogo | null;
   readonly toolLike: boolean;
   readonly prominent: boolean;
   readonly status: "success" | "failure" | "neutral" | null;
@@ -157,14 +157,14 @@ export interface ThreadFeedActivity {
 
 export interface ThreadFeedMessage {
   readonly context?:
-    | import("@t3tools/contracts/composerContext").OrchestrationMessageContext
+    | import("@codepit/contracts/composerContext").OrchestrationMessageContext
     | undefined;
   readonly id: MessageId;
   readonly role: "user" | "assistant";
   readonly text: string;
   readonly attachments: ReadonlyArray<ChatAttachment>;
   readonly mediaSizes?:
-    | import("@t3tools/contracts/orchestrationV2").OrchestrationV2MessageMediaSizes
+    | import("@codepit/contracts/orchestrationV2").OrchestrationV2MessageMediaSizes
     | undefined;
   readonly runId: RunId | null;
   readonly streaming: boolean;
@@ -173,8 +173,8 @@ export interface ThreadFeedMessage {
   readonly creationSource?: OrchestrationV2CreationSource;
   readonly scheduledTaskId?: ScheduledTaskId;
   readonly senderThreadId?: ThreadId;
-  readonly linkedSender?: import("@t3tools/contracts/orchestrationV2").OrchestrationV2LinkedSender;
-  readonly idleCompaction?: import("@t3tools/contracts/orchestrationV2").OrchestrationV2IdleCompaction;
+  readonly linkedSender?: import("@codepit/contracts/orchestrationV2").OrchestrationV2LinkedSender;
+  readonly idleCompaction?: import("@codepit/contracts/orchestrationV2").OrchestrationV2IdleCompaction;
   readonly visibility: OrchestrationV2ProjectedTurnItem["visibility"];
   readonly sourceThreadId: ThreadId;
   readonly createdAt: string;
@@ -294,7 +294,7 @@ type ThreadFeedEntryContent =
       readonly toolIcon?: WorkLogPresentationEntry["toolIcon"];
       /** The group's tool source, so a client can show an icon the provider didn't send. */
       readonly toolSourceKey?: string;
-      readonly summaryToolIcon?: "browser" | "device" | "t3-code" | "pull-request";
+      readonly summaryToolIcon?: "browser" | "device" | "codepit" | "pull-request";
       readonly hasFailure: boolean;
       readonly live: boolean;
       readonly shimmer: boolean;
@@ -726,19 +726,19 @@ function itemIcon(item: OrchestrationV2TurnItem): ThreadFeedActivity["icon"] {
 function itemToolPresentation(
   item: OrchestrationV2TurnItem,
   resolve: M,
-): T3McpToolPresentation | null {
+): CodepitMcpToolPresentation | null {
   if (item.type !== "dynamic_tool") {
     return null;
   }
   return (
-    resolveT3McpToolPresentation(item.toolName, item.input, resolve) ??
-    resolveT3McpToolPresentation(item.title, item.input, resolve)
+    resolveCodepitMcpToolPresentation(item.toolName, item.input, resolve) ??
+    resolveCodepitMcpToolPresentation(item.title, item.input, resolve)
   );
 }
 
 function itemSummary(
   item: OrchestrationV2TurnItem,
-  toolPresentation: T3McpToolPresentation | null,
+  toolPresentation: CodepitMcpToolPresentation | null,
   resolve: M,
   locale?: string,
 ): string {
@@ -795,7 +795,7 @@ function itemSummary(
     case "secret_request":
       return item.label;
     case "feedback_request":
-      return resolve(msg("Feedback for the T3 team"));
+      return resolve(msg("Feedback for the Codepit team"));
     case "handoff_request":
       return resolve(msg("Move this thread"));
     case "link_request":
@@ -1302,7 +1302,7 @@ function groupAdjacentActivities(
         item.type === "dynamic_tool" &&
         item.runId !== null &&
         (item.status === "running" || item.status === "completed") &&
-        resolveT3McpToolDefinition(item.toolName)?.summaryAction === "delegate" &&
+        resolveCodepitMcpToolDefinition(item.toolName)?.summaryAction === "delegate" &&
         !workEntryDisplayIndicatesToolFailure(entry.activity.workEntry)
       ) {
         const output = compactDynamicToolOutput(item.output);

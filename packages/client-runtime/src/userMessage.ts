@@ -1,31 +1,31 @@
-import { ScheduledTaskId } from "@t3tools/contracts/baseSchemas";
-import type { ChatAttachment, ChatFileAttachment } from "@t3tools/contracts/chatAttachment";
+import { ScheduledTaskId } from "@codepit/contracts/baseSchemas";
+import type { ChatAttachment, ChatFileAttachment } from "@codepit/contracts/chatAttachment";
 import type {
   ComposerContextRecord,
   GuestMessageAttribution,
   OrchestrationMessageContext,
   ReviewCommentContextRecord,
-} from "@t3tools/contracts/composerContext";
+} from "@codepit/contracts/composerContext";
 import type {
   OrchestrationV2Actor,
   OrchestrationV2CreationSource,
   OrchestrationV2IdleCompaction,
   OrchestrationV2TurnItem,
   OrchestrationV2UserMessageInputIntent,
-} from "@t3tools/contracts/orchestrationV2";
+} from "@codepit/contracts/orchestrationV2";
 import {
   collectComposerContextReferences,
   isAttachmentOnlyBootstrapPrompt,
   replaceComposerContextReferences,
-} from "@t3tools/shared/composerContextReferences";
-import { filePreviewKind } from "@t3tools/shared/filePreview";
-import { imageMimeType } from "@t3tools/shared/image";
-import { isFileQuoteReviewComment } from "@t3tools/shared/reviewCommentFormat";
-import { voiceMessageDuration } from "@t3tools/shared/speech";
-import { videoMimeType } from "@t3tools/shared/video";
+} from "@codepit/shared/composerContextReferences";
+import { filePreviewKind } from "@codepit/shared/filePreview";
+import { imageMimeType } from "@codepit/shared/image";
+import { isFileQuoteReviewComment } from "@codepit/shared/reviewCommentFormat";
+import { voiceMessageDuration } from "@codepit/shared/speech";
+import { videoMimeType } from "@codepit/shared/video";
 import { msg } from "gt-i18n";
 
-/** The working row while T3 Code's own compaction runs. */
+/** The working row while Codepit's own compaction runs. */
 export const IDLE_COMPACTING_LABELS = {
   beforeCacheExpires: msg("Compacting before the cache expires…"),
   onReturn: msg("Compacting…"),
@@ -147,7 +147,7 @@ export function resolveUserMessagePresentation(message: {
   readonly context?: { readonly guest?: GuestMessageAttribution | undefined } | undefined;
 }): {
   readonly text: string;
-  readonly attribution: "automation" | "agent" | "t3code" | "guest" | null;
+  readonly attribution: "automation" | "agent" | "codepit" | "guest" | null;
   readonly scheduledTaskId: ScheduledTaskId | undefined;
   /** Set when `attribution` is "guest". */
   readonly guestName?: string;
@@ -190,7 +190,7 @@ export function resolveUserMessagePresentation(message: {
       message.createdBy !== "agent"
         ? null
         : message.creationSource === "server"
-          ? "t3code"
+          ? "codepit"
           : "agent",
     scheduledTaskId: undefined,
   };

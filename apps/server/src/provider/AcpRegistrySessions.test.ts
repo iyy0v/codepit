@@ -1,22 +1,22 @@
-import * as AcpRegistryRuntimeCoordinator from "@t3tools/provider-acp-registry/server/AcpRegistryRuntimeCoordinator";
+import * as AcpRegistryRuntimeCoordinator from "@codepit/provider-acp-registry/server/AcpRegistryRuntimeCoordinator";
 import {
   defaultProviderContinuationIdentity,
   type ProviderInstance,
-} from "@t3tools/provider-core/server/driver";
-import { makeManualOnlyProviderMaintenanceCapabilities } from "@t3tools/provider-core/server/maintenanceResolver";
-import { fromRunner } from "@t3tools/provider-core/server/textGenerationOperations";
+} from "@codepit/provider-core/server/driver";
+import { makeManualOnlyProviderMaintenanceCapabilities } from "@codepit/provider-core/server/maintenanceResolver";
+import { fromRunner } from "@codepit/provider-core/server/textGenerationOperations";
 import { assert, it } from "@effect/vitest";
-import { AcpRegistryOperationError } from "@t3tools/contracts/acpRegistry";
+import { AcpRegistryOperationError } from "@codepit/contracts/acpRegistry";
 import {
   MessageId,
   ProjectId,
   ProviderThreadId,
   RunId,
   ThreadId,
-} from "@t3tools/contracts/baseSchemas";
-import type { OrchestrationV2DomainEvent } from "@t3tools/contracts/orchestrationV2";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ServerProvider } from "@t3tools/contracts/server";
+} from "@codepit/contracts/baseSchemas";
+import type { OrchestrationV2DomainEvent } from "@codepit/contracts/orchestrationV2";
+import { ProviderDriverKind, ProviderInstanceId } from "@codepit/contracts/providerInstance";
+import type { ServerProvider } from "@codepit/contracts/server";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -217,7 +217,7 @@ it.effect(
         disableProvider: unsupported,
       });
 
-      const baseLayer = makeMcpTestBaseLayer({ prefix: "t3-acp-sessions-" });
+      const baseLayer = makeMcpTestBaseLayer({ prefix: "codepit-acp-sessions-" });
       const depsLayer = Layer.mergeAll(
         AcpRegistryRuntimeCoordinator.layer,
         Layer.succeed(
@@ -278,7 +278,7 @@ it.effect(
           ran: false,
           archived: true,
         });
-        const owned = yield* seedAcpThread("existing-t3-thread", {
+        const owned = yield* seedAcpThread("existing-codepit-thread", {
           imported: false,
           ran: true,
           nativeId: "owned-session",
@@ -340,7 +340,7 @@ it.effect(
           })
           .pipe(Effect.flip);
         assert.strictEqual(ownershipRefusal._tag, "AcpRegistryOperationError");
-        assert.include(ownershipRefusal.message, "Delete the imported T3 thread");
+        assert.include(ownershipRefusal.message, "Delete the imported Codepit thread");
         assert.deepEqual(deleted, []);
 
         const unownedDeletion = yield* acpSessions.deleteSession({

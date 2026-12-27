@@ -1,10 +1,10 @@
-import type { ProjectTrackedFolder } from "@t3tools/contracts/project";
+import type { ProjectTrackedFolder } from "@codepit/contracts/project";
 import {
   hasTrailingPathSeparator,
   resolveProjectPathForDispatch,
-} from "@t3tools/client-runtime/state/projects";
-import { splitsSurrogatePair } from "@t3tools/shared/assistantCitations";
-import { fileBasename, isAbsolutePath, workspaceRelativeFilePath } from "@t3tools/shared/path";
+} from "@codepit/client-runtime/state/projects";
+import { splitsSurrogatePair } from "@codepit/shared/assistantCitations";
+import { fileBasename, isAbsolutePath, workspaceRelativeFilePath } from "@codepit/shared/path";
 
 /** Relative to the project folder when inside it, absolute otherwise. */
 export function trackedFolderDisplayPath(path: string, workspaceRoot: string): string {

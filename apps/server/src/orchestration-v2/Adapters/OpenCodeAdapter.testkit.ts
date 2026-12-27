@@ -4,26 +4,26 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
   ProviderReplayEntry,
   type ProviderReplayTranscript,
-} from "@t3tools/contracts/orchestrationV2";
+} from "@codepit/contracts/orchestrationV2";
 import * as Effect from "effect/Effect";
 import * as Duration from "effect/Duration";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 
-import { OpenCodeAdapterDriver } from "@t3tools/provider-opencode/server";
-import { OpenCodeDriver } from "@t3tools/provider-opencode/server/driver";
-import * as OpenCodeRuntime from "@t3tools/provider-opencode/server/OpenCodeRuntime";
-import * as TestProviderHost from "@t3tools/provider-testing/TestProviderHost";
-import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-import { ProviderAdapterDriverCreateError } from "@t3tools/provider-core/server/adapterDriver";
+import { OpenCodeAdapterDriver } from "@codepit/provider-opencode/server";
+import { OpenCodeDriver } from "@codepit/provider-opencode/server/driver";
+import * as OpenCodeRuntime from "@codepit/provider-opencode/server/OpenCodeRuntime";
+import * as TestProviderHost from "@codepit/provider-testing/TestProviderHost";
+import * as ProviderEventLoggers from "@codepit/provider-core/server/ProviderEventLoggers";
+import * as IdAllocator from "@codepit/provider-core/server/IdAllocator";
+import { ProviderAdapterDriverCreateError } from "@codepit/provider-core/server/adapterDriver";
 import * as ProviderAdapterRegistry from "../ProviderAdapterRegistry.ts";
 import { type OrchestratorV2ProviderReplayHarness } from "../../../testkit/ProviderReplayHarness.ts";
 import {
   OPENCODE_DEFAULT_INSTANCE_ID,
   OPENCODE_PROVIDER,
   OPENCODE_SDK_PROTOCOL,
-} from "@t3tools/provider-opencode/testing";
+} from "@codepit/provider-opencode/testing";
 
 const OPENCODE_SDK_REPLAY_PROTOCOL = OPENCODE_SDK_PROTOCOL;
 

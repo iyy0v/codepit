@@ -1,6 +1,6 @@
-import type { ThreadFeedEntry } from "@t3tools/client-runtime/work-log/thread-feed";
-import { ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { WorktreeSetupSnapshot } from "@t3tools/contracts/worktreeSetup";
+import type { ThreadFeedEntry } from "@codepit/client-runtime/work-log/thread-feed";
+import { ThreadId } from "@codepit/contracts/baseSchemas";
+import type { WorktreeSetupSnapshot } from "@codepit/contracts/worktreeSetup";
 import { describe, expect, it } from "@effect/vitest";
 
 import {

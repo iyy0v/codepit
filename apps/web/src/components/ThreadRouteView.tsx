@@ -1,20 +1,20 @@
 import { useAtomValue } from "@effect/atom-react";
-import { parseScopedThreadKey, scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { parseThreadKey, threadKey } from "@t3tools/client-runtime/state/entities";
+import { parseScopedThreadKey, scopedThreadKey } from "@codepit/client-runtime/environment";
+import { parseThreadKey, threadKey } from "@codepit/client-runtime/state/entities";
 import {
   threadErrorText,
   type ThreadSyncError,
   visibilityParentKey,
-} from "@t3tools/client-runtime/state/threads";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+} from "@codepit/client-runtime/state/threads";
+import type { ScopedThreadRef } from "@codepit/contracts/environment";
 import * as Option from "effect/Option";
 import { Link, Navigate, useNavigate, useRouterState } from "@tanstack/react-router";
 import { T, useMessages } from "gt-react";
 import { useEffect, useState } from "react";
 
 import ChatView from "./ChatView";
-import { CockpitWorkspaceFrame } from "../cockpit/CockpitWorkspaceFrame";
-import { useRouteCockpitTab } from "../cockpit/useRouteCockpitTab";
+import { CodepitWorkspaceFrame } from "../codepit/CodepitWorkspaceFrame";
+import { useRouteCodepitTab } from "../codepit/useRouteCodepitTab";
 import { PoppedOutThreadState } from "./ThreadPopoutHost";
 import { WorkspacePageHeader } from "./WorkspacePageHeader";
 import { BackgroundThreadContext, HiddenThreadContext } from "./chat/backgroundThread";
@@ -48,7 +48,7 @@ export function useOpenThreadFamily(threadRef: ScopedThreadRef | null, missing: 
   const [mountedKey, setMountedKey] = useState<string | null>(null);
   const nextKey = missing || mountedKey === key ? key : null;
   if (nextKey !== mountedKey) setMountedKey(nextKey);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- holds the open thread's family in the thread family registry until the route leaves it
+  // oxlint-disable-next-line codepit/no-unreasoned-state-sync -- holds the open thread's family in the thread family registry until the route leaves it
   useEffect(() => {
     const ref = mountedKey === null ? null : parseScopedThreadKey(mountedKey);
     if (ref === null) return;
@@ -92,7 +92,7 @@ export function ThreadRouteView({
   target: ThreadRouteTarget;
   background?: boolean;
 }) {
-  const cockpitTab = useRouteCockpitTab();
+  const codepitTab = useRouteCodepitTab();
   const navigate = useNavigate();
   // Matches still name the thread being left while a navigation away from it loads.
   const navigating = useRouterState({ select: (state) => state.isLoading });
@@ -183,7 +183,7 @@ export function ThreadRouteView({
     unlistedThreadDetail.error,
   );
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- clears pending file drops and navigates the router home once a server thread is confirmed missing
+  // oxlint-disable-next-line codepit/no-unreasoned-state-sync -- clears pending file drops and navigates the router home once a server thread is confirmed missing
   useEffect(() => {
     if (target.kind !== "server" || !bootstrapComplete) {
       return;
@@ -286,8 +286,8 @@ export function ThreadRouteView({
     >
       <BackgroundThreadContext value={background}>
         <HiddenThreadContext value={background}>
-          {cockpitTab && view ? (
-            <CockpitWorkspaceFrame current={cockpitTab}>{view}</CockpitWorkspaceFrame>
+          {codepitTab && view ? (
+            <CodepitWorkspaceFrame current={codepitTab}>{view}</CodepitWorkspaceFrame>
           ) : (
             view
           )}

@@ -1,14 +1,14 @@
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { UsageLimitSourceSnapshot } from "@t3tools/contracts/providerUsageLimits";
+import { EnvironmentId } from "@codepit/contracts/baseSchemas";
+import { ProviderDriverKind, ProviderInstanceId } from "@codepit/contracts/providerInstance";
+import type { UsageLimitSourceSnapshot } from "@codepit/contracts/providerUsageLimits";
 import {
   applyServerProviderCheckStamps,
   applyUsageLimitSourceCheckStamps,
   serverProviderCheckStamps,
   usageLimitSourceCheckStamps,
   type ServerProvider,
-} from "@t3tools/contracts/server";
-import { UsageLimitSourceId } from "@t3tools/contracts/usageLimitSourceId";
+} from "@codepit/contracts/server";
+import { UsageLimitSourceId } from "@codepit/contracts/usageLimitSourceId";
 import { describe, expect, it } from "vite-plus/test";
 import { buildSubscriptionUsageSnapshot } from "./subscriptionUsageSnapshot";
 
@@ -22,7 +22,7 @@ const window = {
   resetsAt: "2026-09-05T12:10:00.000Z",
 } as const;
 const limits = { checkedAt, windows: [window] };
-const deepLink = "t3code-dev://settings/usage?tab=limits";
+const deepLink = "codepit-dev://settings/usage?tab=limits";
 function provider(overrides: Partial<ServerProvider> = {}): ServerProvider {
   return {
     instanceId: ProviderInstanceId.make("codex"),

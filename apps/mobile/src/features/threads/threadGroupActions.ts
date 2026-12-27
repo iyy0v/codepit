@@ -1,18 +1,18 @@
-import { groupDraft, threadGroupEdits } from "@t3tools/client-runtime/thread-group-editor";
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import { groupDraft, threadGroupEdits } from "@codepit/client-runtime/thread-group-editor";
+import { errorDisplayMessage } from "@codepit/client-runtime/errors";
+import { runAtomCommand } from "@codepit/client-runtime/state/runtime";
+import type { EnvironmentThreadShell } from "@codepit/client-runtime/state/shell";
 import {
   threadGroupEditTargets,
   threadGroupName,
-} from "@t3tools/client-runtime/state/thread-groups";
+} from "@codepit/client-runtime/state/thread-groups";
 import {
   resolveThreadGroupHeadingAction,
   type ThreadGroupHeadingAction,
   type ThreadListGroupHeading,
-} from "@t3tools/client-runtime/state/thread-list";
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
-import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
+} from "@codepit/client-runtime/state/thread-list";
+import { AuthOrchestrationOperateScope } from "@codepit/contracts/auth";
+import type { ThreadGroup } from "@codepit/contracts/orchestrationV2";
 import * as Cause from "effect/Cause";
 import { getMessages, type M, msg, part, plural } from "gt-react-native";
 

@@ -1,18 +1,18 @@
-import { AuthStandardClientScopes, type AuthEnvironmentScope } from "@t3tools/contracts/auth";
-import { ClientActivityReportInput } from "@t3tools/contracts/background";
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { AuthStandardClientScopes, type AuthEnvironmentScope } from "@codepit/contracts/auth";
+import { ClientActivityReportInput } from "@codepit/contracts/background";
+import { EnvironmentId } from "@codepit/contracts/baseSchemas";
 import {
   ORCHESTRATION_PROTOCOL_VERSION,
   type ExecutionEnvironmentDescriptor,
-} from "@t3tools/contracts/environment";
-import { WS_METHODS } from "@t3tools/contracts/rpc";
+} from "@codepit/contracts/environment";
+import { WS_METHODS } from "@codepit/contracts/rpc";
 import {
   ServerConfig,
   ServerConfigStreamEvent,
   type ServerConfig as ServerConfigType,
   type ServerConfigStreamEvent as ServerConfigStreamEventType,
-} from "@t3tools/contracts/server";
-import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
+} from "@codepit/contracts/server";
+import { DEFAULT_SERVER_SETTINGS } from "@codepit/contracts/settings";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -252,7 +252,7 @@ export interface HostEndpointBehavior {
   httpDelay: Duration.Input | null;
   /** Reject HTTP requests with a network/DNS error (`TypeError: Failed to fetch`). */
   httpNetworkError: boolean;
-  /** Artificial HTTP error status (e.g. 503) for `/.well-known/t3/environment`. */
+  /** Artificial HTTP error status (e.g. 503) for `/.well-known/codepit/environment`. */
   descriptorStatus: number | null;
   /** Override descriptor returned by this origin (e.g. wrong machine on a LAN IP). */
   descriptorOverride: ExecutionEnvironmentDescriptor | null;
@@ -420,7 +420,7 @@ export const makeDefaultServerConfig = (
     policy: "loopback-browser",
     bootstrapMethods: ["one-time-token"],
     sessionMethods: ["browser-session-cookie", "bearer-access-token"],
-    sessionCookieName: "t3_session",
+    sessionCookieName: "codepit_session",
   },
   cwd: "/tmp/workspace",
   keybindingsConfigPath: "/tmp/workspace/keybindings.json",
@@ -635,7 +635,7 @@ export const makeFakeHost = Effect.fn("ClientTestkit.makeFakeHost")(function* (
         }
       }
 
-      if (url.pathname === "/.well-known/t3/environment") {
+      if (url.pathname === "/.well-known/codepit/environment") {
         if (behavior.descriptorStatus !== null) {
           return new Response("service unavailable", { status: behavior.descriptorStatus });
         }

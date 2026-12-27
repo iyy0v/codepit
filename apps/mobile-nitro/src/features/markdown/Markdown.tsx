@@ -1,5 +1,5 @@
 import { msg } from "gt-i18n";
-import { T3MarkdownView } from "app-t3markdown";
+import { CodepitMarkdownView } from "app-codepitmarkdown";
 import { memo, type ReactNode, useCallback, useLayoutEffect, useState } from "react";
 import { Platform } from "nitro-ui-core";
 import { registerView, type SharedViewProps, View, viewPropsSetters } from "nitro-ui-renderer";
@@ -36,11 +36,11 @@ interface NativeMarkdownProps extends SharedViewProps {
 
 declare module "nitro-ui-renderer" {
   interface ViewDefinitionMap {
-    T3MarkdownView: { view: T3MarkdownView; props: NativeMarkdownProps };
+    CodepitMarkdownView: { view: CodepitMarkdownView; props: NativeMarkdownProps };
   }
 }
 
-const NativeMarkdown = registerView("T3MarkdownView", () => new T3MarkdownView(), {
+const NativeMarkdown = registerView("CodepitMarkdownView", () => new CodepitMarkdownView(), {
   ...viewPropsSetters,
   styleJson: (view, styleJson) => {
     view.styleJson = styleJson ?? "";
@@ -96,7 +96,7 @@ function preparedForRenderer(
   };
 }
 
-let prewarmHost: T3MarkdownView | null = null;
+let prewarmHost: CodepitMarkdownView | null = null;
 
 /** Pre-parses and pre-lays out non-streaming markdown off the scroll critical path. */
 export function prewarmMarkdown(
@@ -111,7 +111,7 @@ export function prewarmMarkdown(
   },
 ): void {
   if (text.trim().length === 0) return;
-  const host = (prewarmHost ??= new T3MarkdownView());
+  const host = (prewarmHost ??= new CodepitMarkdownView());
   const typography = appAtomRegistry.get(appearanceTypographyAtom);
   const { variant, windowsDrivePaths, width = 0, splitImages } = options ?? {};
   const styleJson = markdownStyleJson(theme, m, typography, variant, windowsDrivePaths);
@@ -177,7 +177,7 @@ const IMAGE_PART_LAYOUT = { alignItems: "flex-start" } as const;
  * rebinds no native listener.
  */
 interface CitationGroup {
-  readonly views: Map<number, T3MarkdownView>;
+  readonly views: Map<number, CodepitMarkdownView>;
   parts: ReturnType<typeof markdownParts>;
   cite: MarkdownProps["onCite"];
 }
@@ -292,7 +292,7 @@ const MarkdownText = memo(function MarkdownText(props: {
   } = props;
   const imagePress = onImagePress ?? onLinkPress;
   const bind = useCallback(
-    (view: T3MarkdownView | null) => {
+    (view: CodepitMarkdownView | null) => {
       if (view === null) return;
       citationGroup?.views.set(partIndex, view);
       const cite = citationGroup

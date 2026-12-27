@@ -1,9 +1,9 @@
-import type { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
+import type { SourceControlProviderKind } from "@codepit/contracts/sourceControl";
 import type {
   SourceControlDriver,
   SourceControlDriverInstance,
-} from "@t3tools/source-control-core/server/driver";
-import * as SourceControlRateLimit from "@t3tools/source-control-core/server/SourceControlRateLimit";
+} from "@codepit/source-control-core/server/driver";
+import * as SourceControlRateLimit from "@codepit/source-control-core/server/SourceControlRateLimit";
 import * as Cache from "effect/Cache";
 import * as Context from "effect/Context";
 import * as Duration from "effect/Duration";
@@ -28,7 +28,7 @@ export class SourceControlDrivers extends Context.Service<
     /** The instances built so far, in `kinds` order. */
     readonly loaded: () => ReadonlyArray<SourceControlDriverInstance>;
   }
->()("t3/sourceControl/builtInDrivers/SourceControlDrivers") {}
+>()("codepit/sourceControl/builtInDrivers/SourceControlDrivers") {}
 
 /** @public */
 export function fromInstances(
@@ -46,21 +46,21 @@ type DriverImport = () => Promise<{ readonly driver: Pick<SourceControlDriver, "
 
 // Each driver is a large module graph, and most servers only ever talk to one host.
 const DRIVERS: Readonly<Record<string, DriverImport>> = {
-  github: () => import("@t3tools/source-control-github/server/driver"),
-  "cursor-origin": () => import("@t3tools/source-control-cursor-origin/server/driver"),
-  gitlab: () => import("@t3tools/source-control-gitlab/server/driver"),
-  gitcafe: () => import("@t3tools/source-control-gitcafe/server/driver"),
-  "tanstack-source": () => import("@t3tools/source-control-tanstack-source/server/driver"),
-  forgejo: () => import("@t3tools/source-control-forgejo/server/driver"),
-  bitbucket: () => import("@t3tools/source-control-bitbucket/server/driver"),
+  github: () => import("@codepit/source-control-github/server/driver"),
+  "cursor-origin": () => import("@codepit/source-control-cursor-origin/server/driver"),
+  gitlab: () => import("@codepit/source-control-gitlab/server/driver"),
+  gitcafe: () => import("@codepit/source-control-gitcafe/server/driver"),
+  "tanstack-source": () => import("@codepit/source-control-tanstack-source/server/driver"),
+  forgejo: () => import("@codepit/source-control-forgejo/server/driver"),
+  bitbucket: () => import("@codepit/source-control-bitbucket/server/driver"),
   "bitbucket-data-center": () =>
-    import("@t3tools/source-control-bitbucket-data-center/server/driver"),
-  "azure-devops": () => import("@t3tools/source-control-azure-devops/server/driver"),
+    import("@codepit/source-control-bitbucket-data-center/server/driver"),
+  "azure-devops": () => import("@codepit/source-control-azure-devops/server/driver"),
 };
 
 /** @public */
 export const DriverLoaders = Context.Reference<Readonly<Record<string, DriverImport>>>(
-  "t3/sourceControl/builtInDrivers/DriverLoaders",
+  "codepit/sourceControl/builtInDrivers/DriverLoaders",
   { defaultValue: () => DRIVERS },
 );
 

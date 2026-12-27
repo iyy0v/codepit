@@ -1,5 +1,5 @@
-import * as Bitbucket from "@t3tools/source-control-bitbucket/shared/definition";
-import { makeSourceControlDefinitionRegistry } from "@t3tools/source-control-core/shared/definition";
+import * as Bitbucket from "@codepit/source-control-bitbucket/shared/definition";
+import { makeSourceControlDefinitionRegistry } from "@codepit/source-control-core/shared/definition";
 import { describe, expect, it } from "vite-plus/test";
 
 import { definition } from "./definition.ts";

@@ -1,13 +1,13 @@
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
-import { AuthOrchestrationOperateScope, AuthSettingsWriteScope } from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
-import type { ProjectScript, ProjectScriptIcon } from "@t3tools/contracts/project";
+import { thrownErrorMessage } from "@codepit/client-runtime/errors";
+import { AuthOrchestrationOperateScope, AuthSettingsWriteScope } from "@codepit/contracts/auth";
+import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
+import type { ResolvedKeybindingsConfig } from "@codepit/contracts/keybindings";
+import type { ProjectScript, ProjectScriptIcon } from "@codepit/contracts/project";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
   type AtomCommandResult,
-} from "@t3tools/client-runtime/state/runtime";
+} from "@codepit/client-runtime/state/runtime";
 import {
   BugIcon,
   FlaskConicalIcon,
@@ -310,7 +310,7 @@ function ProjectScriptEditorForm({
   const pendingSubmissionRef = useRef<object | null>(null);
   // A save that settles after this form is replaced must not close or error
   // the request that replaced it.
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- drops the pending save on unmount so a late result cannot close or fail the next request
+  // oxlint-disable-next-line codepit/no-unreasoned-state-sync -- drops the pending save on unmount so a late result cannot close or fail the next request
   useEffect(
     () => () => {
       pendingSubmissionRef.current = null;
@@ -545,7 +545,7 @@ function ProjectScriptEditorForm({
                 dir="ltr"
                 id="script-command"
                 data-script-command-input
-                // oxlint-disable-next-line t3code/no-untranslated-copy -- example shell command
+                // oxlint-disable-next-line codepit/no-untranslated-copy -- example shell command
                 placeholder="bun test"
                 value={command}
                 onChange={(event) => setCommand(event.target.value)}

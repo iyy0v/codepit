@@ -5,11 +5,11 @@ import {
   AuthProvidersManageScope,
   AuthTerminalOperateScope,
   type AuthSessionState,
-} from "@t3tools/contracts/auth";
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ProviderAuthState, ProviderInstallState } from "@t3tools/contracts/providerSetup";
-import type { ServerProvider } from "@t3tools/contracts/server";
+} from "@codepit/contracts/auth";
+import { EnvironmentId } from "@codepit/contracts/baseSchemas";
+import { ProviderDriverKind, ProviderInstanceId } from "@codepit/contracts/providerInstance";
+import type { ProviderAuthState, ProviderInstallState } from "@codepit/contracts/providerSetup";
+import type { ServerProvider } from "@codepit/contracts/server";
 import * as Cause from "effect/Cause";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
@@ -41,7 +41,7 @@ const state = vi.hoisted(() => ({
   openExternal: vi.fn(),
 }));
 
-vi.mock(import("@t3tools/client-runtime/state/session"), async (original) => {
+vi.mock(import("@codepit/client-runtime/state/session"), async (original) => {
   const actual = await original();
   return {
     ...actual,
@@ -246,7 +246,7 @@ function setup(
       policy: "remote-reachable",
       bootstrapMethods: ["one-time-token"],
       sessionMethods: ["bearer-access-token"],
-      sessionCookieName: "t3_session",
+      sessionCookieName: "codepit_session",
     },
   };
   state.session = Atom.make<SessionResult>(AsyncResult.success(session)).pipe(Atom.keepAlive);

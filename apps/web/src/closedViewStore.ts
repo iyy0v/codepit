@@ -1,8 +1,8 @@
-import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { INCOGNITO_BROWSER_PROFILE_ID } from "@t3tools/contracts/browserProfile";
-import { ChatFileAttachment } from "@t3tools/contracts/chatAttachment";
-import { ScopedThreadRef } from "@t3tools/contracts/environment";
-import { PreviewSessionSnapshot } from "@t3tools/contracts/preview";
+import { scopedThreadKey } from "@codepit/client-runtime/environment";
+import { INCOGNITO_BROWSER_PROFILE_ID } from "@codepit/contracts/browserProfile";
+import { ChatFileAttachment } from "@codepit/contracts/chatAttachment";
+import { ScopedThreadRef } from "@codepit/contracts/environment";
+import { PreviewSessionSnapshot } from "@codepit/contracts/preview";
 import * as Schema from "effect/Schema";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
@@ -159,7 +159,7 @@ export const useClosedViewStore = create<ClosedViewStoreState>()(
         }),
     }),
     {
-      name: "t3code:closed-views:v2",
+      name: "codepit:closed-views:v2",
       storage: createJSONStorage(() => {
         try {
           return resolveStorage(typeof window !== "undefined" ? window.localStorage : undefined);

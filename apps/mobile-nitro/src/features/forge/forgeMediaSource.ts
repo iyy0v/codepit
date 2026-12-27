@@ -1,7 +1,7 @@
-import { withHttpsScheme } from "@t3tools/client-runtime/pull-request-references";
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
-import { SOURCE_CONTROL_MEDIA_ASSET, type AssetResource } from "@t3tools/contracts/assets";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { withHttpsScheme } from "@codepit/client-runtime/pull-request-references";
+import { sourceControlClients } from "@codepit/client-runtime/source-control-clients";
+import { SOURCE_CONTROL_MEDIA_ASSET, type AssetResource } from "@codepit/contracts/assets";
+import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
 
 import type { AssetUrlState } from "../../state/assets.ts";
 

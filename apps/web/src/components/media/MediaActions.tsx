@@ -1,24 +1,24 @@
-import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import { thrownErrorMessage } from "@codepit/client-runtime/errors";
 import { contextMenuSourceOf } from "../../contextMenuSource";
 import {
   formatFilePathForClipboard,
   type MediaActionId,
-} from "@t3tools/client-runtime/media-actions";
+} from "@codepit/client-runtime/media-actions";
 import {
   mediaReferenceFileName,
   type MediaReference,
-} from "@t3tools/client-runtime/media-reference";
-import { resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
-import { previewFileMimeType } from "@t3tools/client-runtime/state/attachments";
-import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import type { AssetResource } from "@t3tools/contracts/assets";
+} from "@codepit/client-runtime/media-reference";
+import { resolveAssetUrl } from "@codepit/client-runtime/state/assets";
+import { previewFileMimeType } from "@codepit/client-runtime/state/attachments";
+import { settlePromise, squashAtomCommandFailure } from "@codepit/client-runtime/state/runtime";
+import type { AssetResource } from "@codepit/contracts/assets";
 import {
   AuthFilesystemReadScope,
   sessionGrantsScope,
   type SessionGrantInput,
-} from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { ContextMenuItem, ContextMenuSource } from "@t3tools/contracts/ipc";
+} from "@codepit/contracts/auth";
+import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
+import type { ContextMenuItem, ContextMenuSource } from "@codepit/contracts/ipc";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useMessages, msg } from "gt-react";
 import { useRef, useState, type ReactElement } from "react";

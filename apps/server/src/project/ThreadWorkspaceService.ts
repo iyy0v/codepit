@@ -1,9 +1,9 @@
-import { CommandId, ProjectId, type ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
-import type { ThreadWorkspaceDestination } from "@t3tools/contracts/rpc";
-import { expandHomePath } from "@t3tools/provider-core/server/pathExpansion";
-import * as HostProcess from "@t3tools/shared/HostProcess";
-import * as KeyedLock from "@t3tools/shared/KeyedLock";
+import { CommandId, ProjectId, type ThreadId } from "@codepit/contracts/baseSchemas";
+import type { OrchestrationV2ThreadShell } from "@codepit/contracts/orchestrationV2";
+import type { ThreadWorkspaceDestination } from "@codepit/contracts/rpc";
+import { expandHomePath } from "@codepit/provider-core/server/pathExpansion";
+import * as HostProcess from "@codepit/shared/HostProcess";
+import * as KeyedLock from "@codepit/shared/KeyedLock";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
 import * as Effect from "effect/Effect";
@@ -68,7 +68,7 @@ export class ThreadWorkspaceService extends Context.Service<
       readonly threadId: ThreadId;
     }) => Effect.Effect<{ readonly projectId: ProjectId }, ThreadWorkspaceError>;
   }
->()("t3/project/ThreadWorkspaceService") {}
+>()("codepit/project/ThreadWorkspaceService") {}
 
 const make = Effect.gen(function* () {
   const managedFolders = yield* ManagedProjectFolders.ManagedProjectFolders;

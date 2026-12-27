@@ -1,13 +1,13 @@
-import { canUpdateProvider } from "@t3tools/client-runtime/provider-update";
+import { canUpdateProvider } from "@codepit/client-runtime/provider-update";
 import { describe, expect, it } from "vite-plus/test";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ServerProvider } from "@t3tools/contracts/server";
+import { ProviderDriverKind, ProviderInstanceId } from "@codepit/contracts/providerInstance";
+import type { ServerProvider } from "@codepit/contracts/server";
 
 import {
   canOneClickUpdateProviderCandidate,
   isProviderUpdateCandidate,
   type ProviderUpdateCandidate,
-} from "@t3tools/client-runtime/provider-update-all";
+} from "@codepit/client-runtime/provider-update-all";
 import {
   getProviderUpdateSidebarPillView,
   reuseProviderUpdateCandidates,

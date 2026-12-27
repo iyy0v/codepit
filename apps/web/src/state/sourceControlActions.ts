@@ -4,24 +4,24 @@ import type {
   AtomCommandFailure,
   AtomCommandResult,
   AtomCommandSuccess,
-} from "@t3tools/client-runtime/state/runtime";
+} from "@codepit/client-runtime/state/runtime";
 import {
   VcsActionUnavailableError,
   type VcsActionOperation,
   type RunVcsStackedActionInput,
-} from "@t3tools/client-runtime/state/vcs";
+} from "@codepit/client-runtime/state/vcs";
 import {
   AuthOrchestrationOperateScope,
   AuthSourceControlWriteScope,
   EnvironmentAuthorizationError,
-} from "@t3tools/contracts/auth";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { GitResolvePullRequestResult } from "@t3tools/contracts/git";
+} from "@codepit/contracts/auth";
+import type { EnvironmentId, ThreadId } from "@codepit/contracts/baseSchemas";
+import type { GitResolvePullRequestResult } from "@codepit/contracts/git";
 import type {
   SourceControlCloneProtocol,
   SourceControlProviderKind,
   SourceControlRepositoryVisibility,
-} from "@t3tools/contracts/sourceControl";
+} from "@codepit/contracts/sourceControl";
 import * as Cause from "effect/Cause";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 

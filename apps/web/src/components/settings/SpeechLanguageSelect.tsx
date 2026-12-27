@@ -1,6 +1,6 @@
-import type { EnvironmentSpeechStatus } from "@t3tools/contracts/speech";
-import { speechLanguageLabel } from "@t3tools/client-runtime/speech-model-search";
-import { effectiveSpeechLanguage } from "@t3tools/shared/speech";
+import type { EnvironmentSpeechStatus } from "@codepit/contracts/speech";
+import { speechLanguageLabel } from "@codepit/client-runtime/speech-model-search";
+import { effectiveSpeechLanguage } from "@codepit/shared/speech";
 import { useGT, useLocale } from "gt-react";
 import { updateClientSettings, useClientSettings } from "../../hooks/useSettings";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";

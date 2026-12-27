@@ -1,0 +1,12 @@
+{
+  "environment": "bare",
+  "cxxNamespace": ["app", "codepituikit"],
+  "apple": {
+    "moduleName": "CodepitUIKit"
+  },
+  "android": {
+    "namespace": ["app", "codepituikit"],
+    "cxxLibName": "CodepitUIKit"
+  },
+  "ignorePaths": ["**/node_modules", "**/.build", "**/.swiftpm"]
+}

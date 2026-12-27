@@ -1,7 +1,7 @@
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { DesktopCopyFileInput } from "@t3tools/contracts/ipc";
-import { fileBasename, resolveWorkspaceFilePath } from "@t3tools/shared/path";
+import { errorDisplayMessage } from "@codepit/client-runtime/errors";
+import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
+import type { DesktopCopyFileInput } from "@codepit/contracts/ipc";
+import { fileBasename, resolveWorkspaceFilePath } from "@codepit/shared/path";
 import { type M, msg, useMessages } from "gt-react";
 
 import { readHostEnvironmentId } from "~/state/primaryEnvironment";

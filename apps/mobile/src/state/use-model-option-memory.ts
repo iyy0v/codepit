@@ -1,4 +1,4 @@
-import type { ProviderOptionSelection } from "@t3tools/contracts/model";
+import type { ProviderOptionSelection } from "@codepit/contracts/model";
 import { appAtomRegistry } from "./atom-registry";
 import {
   modelOptionMemoryAtom,

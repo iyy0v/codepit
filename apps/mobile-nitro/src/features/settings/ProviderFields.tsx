@@ -1,27 +1,27 @@
-import type { ArgumentRow } from "@t3tools/client-runtime/argument-rows";
+import type { ArgumentRow } from "@codepit/client-runtime/argument-rows";
 import {
   type ProviderInstanceDraft,
   providerArgumentRows,
   type ProviderTextId,
   savedProviderText,
-} from "@t3tools/client-runtime/provider-instance-draft";
+} from "@codepit/client-runtime/provider-instance-draft";
 import {
   type ProviderInstanceDescription,
   withProviderConfig,
-} from "@t3tools/client-runtime/provider-instance-settings";
+} from "@codepit/client-runtime/provider-instance-settings";
 import {
   providerConfigSecret,
   type ProviderSecretSetting,
   providerSignInSecret,
-} from "@t3tools/client-runtime/provider-secret-forms";
+} from "@codepit/client-runtime/provider-secret-forms";
 import {
   nextProviderConfigWithFieldValue,
   type ProviderSettingsFieldModel,
   readProviderConfigBoolean,
   readSelectValue,
-} from "@t3tools/client-runtime/provider-settings-form";
-import type { ProviderInstanceConfig } from "@t3tools/contracts/providerInstance";
-import { isSecretReference } from "@t3tools/contracts/settingsSecretValue";
+} from "@codepit/client-runtime/provider-settings-form";
+import type { ProviderInstanceConfig } from "@codepit/contracts/providerInstance";
+import { isSecretReference } from "@codepit/contracts/settingsSecretValue";
 import { msg } from "gt-i18n";
 import type { ReactNode } from "react";
 

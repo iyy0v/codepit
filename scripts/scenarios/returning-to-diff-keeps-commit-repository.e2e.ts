@@ -1,20 +1,20 @@
-import { CommandId } from "@t3tools/contracts/baseSchemas";
-import { EnvironmentHttpApi } from "@t3tools/contracts/environmentHttp";
+import { CommandId } from "@codepit/contracts/baseSchemas";
+import { EnvironmentHttpApi } from "@codepit/contracts/environmentHttp";
 import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpApiClient from "effect/http-api/HttpApiClient";
 
-import { T3_HOME } from "../e2e.config.ts";
+import { CODEPIT_HOME } from "../e2e.config.ts";
 import { run } from "./shell.ts";
-import { makeState, runPromise, test, WEB } from "./t3.ts";
+import { makeState, runPromise, test, WEB } from "./codepit.ts";
 
 test(
   "Returning to Diff keeps the selected commit in its repository",
   WEB,
-  async ({ t3, app, screen }) => {
-    const project = await t3.project("demo");
+  async ({ codepit, app, screen }) => {
+    const project = await codepit.project("demo");
     const repository = `${project}/../api`;
     const git = (...args: string[]) => run("git", args, { cwd: repository });
     await runPromise(
@@ -44,11 +44,11 @@ test(
         yield* commit("Add API notes");
       }),
     );
-    await t3.open("/");
+    await codepit.open("/");
     await screen.getByRole("textbox").waitFor();
     await runPromise(
       Effect.gen(function* () {
-        const { stdout } = yield* makeState(T3_HOME).cli([
+        const { stdout } = yield* makeState(CODEPIT_HOME).cli([
           "auth",
           "session",
           "issue",
@@ -70,9 +70,13 @@ test(
         });
       }).pipe(Effect.provide(FetchHttpClient.layer)),
     );
-    const thread = await t3.thread({ project, title: "Inspect API history", messages: ["first"] });
+    const thread = await codepit.thread({
+      project,
+      title: "Inspect API history",
+      messages: ["first"],
+    });
 
-    await t3.open(thread);
+    await codepit.open(thread);
 
     await screen.getByRole("button", "Toggle right panel", { exact: true }).tap();
     await screen.getByRole("button", "Files F", { exact: true }).tap();

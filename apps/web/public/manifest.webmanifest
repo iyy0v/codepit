@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Cockpit",
-  "short_name": "Cockpit",
+  "name": "Codepit",
+  "short_name": "Codepit",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -9,7 +9,7 @@
   "theme_color": "#161616",
   "icons": [
     {
-      "src": "/cockpit-logo.svg",
+      "src": "/codepit-logo.svg",
       "sizes": "any",
       "type": "image/svg+xml"
     },

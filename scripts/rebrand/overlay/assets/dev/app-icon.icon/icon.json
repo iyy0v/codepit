@@ -1,0 +1,15 @@
+{
+  "fill": { "solid": "display-p3:0.48000,0.30000,0.90000,1.00000" },
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "text.svg",
+          "name": "Logo",
+          "position": { "scale": 16, "translation-in-points": [0, 0] }
+        }
+      ]
+    }
+  ],
+  "supported-platforms": { "circles": ["watchOS"], "squares": "shared" }
+}

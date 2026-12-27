@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 import * as Atom from "effect/reactivity/Atom";
-import { MessageId, RunId } from "@t3tools/contracts/baseSchemas";
-import { ChatAttachmentId, type ChatAttachment } from "@t3tools/contracts/chatAttachment";
+import { MessageId, RunId } from "@codepit/contracts/baseSchemas";
+import { ChatAttachmentId, type ChatAttachment } from "@codepit/contracts/chatAttachment";
 import {
   ComposerContextId,
   type ComposerContextRecord,
   type OrchestrationMessageContext,
-} from "@t3tools/contracts/composerContext";
-import { formatComposerContextReference } from "@t3tools/shared/composerContextReferences";
+} from "@codepit/contracts/composerContext";
+import { formatComposerContextReference } from "@codepit/shared/composerContextReferences";
 import { appAtomRegistry } from "./atom-registry";
 import { startComposerDraftOperation } from "./composerDraftOperations";
 import {

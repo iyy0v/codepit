@@ -3,9 +3,9 @@ import {
   providerUpdateMachines,
   providerUpdateSummary,
   updateProvidersOn,
-} from "@t3tools/client-runtime/provider-update-all";
-import type { ProvidersEnvironment } from "@t3tools/client-runtime/providers-matrix";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+} from "@codepit/client-runtime/provider-update-all";
+import type { ProvidersEnvironment } from "@codepit/client-runtime/providers-matrix";
+import { runAtomCommand } from "@codepit/client-runtime/state/runtime";
 import { msg } from "gt-i18n";
 import { useRef, useState } from "react";
 

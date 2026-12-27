@@ -1,4 +1,4 @@
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { EnvironmentId } from "@codepit/contracts/baseSchemas";
 import {
   RelayAccessTokenType,
   type RelayAgentActivityState,
@@ -10,9 +10,9 @@ import {
   RelayMobileClientId,
   RelayMobileRegistrationScope,
   type RelayPublicClientId,
-  type RelayT3ChatLink,
-} from "@t3tools/contracts/relay";
-import { hostKeyThumbprint } from "@t3tools/shared/hostRequest";
+  type RelayCodepitChatLink,
+} from "@codepit/contracts/relay";
+import { hostKeyThumbprint } from "@codepit/shared/hostRequest";
 import * as Clock from "effect/Clock";
 import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
@@ -365,7 +365,7 @@ export const User = {
       readonly endpoint?: {
         readonly httpBaseUrl: string;
         readonly wsBaseUrl: string;
-        readonly providerKind: "manual" | "cloudflare_tunnel" | "t3_relay";
+        readonly providerKind: "manual" | "cloudflare_tunnel" | "codepit_relay";
       };
       readonly registerResponder?: boolean;
     },
@@ -433,7 +433,7 @@ export const User = {
       readonly endpoint?: {
         readonly httpBaseUrl: string;
         readonly wsBaseUrl: string;
-        readonly providerKind: "manual" | "cloudflare_tunnel" | "t3_relay";
+        readonly providerKind: "manual" | "cloudflare_tunnel" | "codepit_relay";
       };
       readonly registerResponder?: boolean;
     },
@@ -690,31 +690,31 @@ export const User = {
       }),
     ),
 
-  createT3ChatLinkUrl: (user: Runner.UserRef): Runner.StoryStep =>
-    step("user", `${user.userId} creates T3 Chat link URL`, (state) =>
+  createCodepitChatLinkUrl: (user: Runner.UserRef): Runner.StoryStep =>
+    step("user", `${user.userId} creates Codepit Chat link URL`, (state) =>
       Effect.gen(function* () {
         const identity = state.ensureUser(user);
-        yield* state.http("POST", "/v1/client/t3chat-link-requests", {
+        yield* state.http("POST", "/v1/client/codepitchat-link-requests", {
           headers: { authorization: `Bearer ${identity.sessionToken}` },
         });
       }),
     ),
 
-  getT3ChatLink: (user: Runner.UserRef): Runner.StoryStep =>
-    step("user", `${user.userId} reads T3 Chat link`, (state) =>
+  getCodepitChatLink: (user: Runner.UserRef): Runner.StoryStep =>
+    step("user", `${user.userId} reads Codepit Chat link`, (state) =>
       Effect.gen(function* () {
         const identity = state.ensureUser(user);
-        yield* state.http("GET", "/v1/client/t3chat-link", {
+        yield* state.http("GET", "/v1/client/codepitchat-link", {
           headers: { authorization: `Bearer ${identity.sessionToken}` },
         });
       }),
     ),
 
-  unlinkT3Chat: (user: Runner.UserRef): Runner.StoryStep =>
-    step("user", `${user.userId} unlinks T3 Chat`, (state) =>
+  unlinkCodepitChat: (user: Runner.UserRef): Runner.StoryStep =>
+    step("user", `${user.userId} unlinks Codepit Chat`, (state) =>
       Effect.gen(function* () {
         const identity = state.ensureUser(user);
-        yield* state.http("DELETE", "/v1/client/t3chat-link", {
+        yield* state.http("DELETE", "/v1/client/codepitchat-link", {
           headers: { authorization: `Bearer ${identity.sessionToken}` },
         });
       }),
@@ -1304,7 +1304,7 @@ export const Cloudflare = {
   ): Runner.StoryStep =>
     step("cloudflare", label ?? `seed ${specs.length} managed tunnels`, (state) =>
       Effect.gen(function* () {
-        const prefix = `t3coderelay-managedendpoint-${Crypto.TEST_NAMESPACE}-`;
+        const prefix = `codepitcoderelay-managedendpoint-${Crypto.TEST_NAMESPACE}-`;
         const nowIso = DateTime.formatIso(yield* DateTime.now);
         const linkRows: Array<typeof RelaySchema.relayEnvironmentLinks.$inferInsert> = [];
         const allocationRows: Array<
@@ -1372,10 +1372,10 @@ export const Cloudflare = {
 };
 
 export const External = {
-  setT3ChatLink: (user: Runner.UserRef, link: RelayT3ChatLink | null): Runner.StoryStep =>
-    step("external", `set T3 Chat link for ${user.userId}`, (state) =>
+  setCodepitChatLink: (user: Runner.UserRef, link: RelayCodepitChatLink | null): Runner.StoryStep =>
+    step("external", `set Codepit Chat link for ${user.userId}`, (state) =>
       Effect.sync(() => {
-        state.ctx.http.t3ChatLinks.set(user.userId, link);
+        state.ctx.http.codepitChatLinks.set(user.userId, link);
       }),
     ),
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
-import { TrimmedString } from "@t3tools/contracts/baseSchemas";
-import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
-import { makeProviderSettingsSchema } from "@t3tools/contracts/settings";
-import { SettingsSecretValue } from "@t3tools/contracts/settingsSecretValue";
+import { TrimmedString } from "@codepit/contracts/baseSchemas";
+import { ProviderDriverKind } from "@codepit/contracts/providerInstance";
+import { makeProviderSettingsSchema } from "@codepit/contracts/settings";
+import { SettingsSecretValue } from "@codepit/contracts/settingsSecretValue";
 import * as Schema from "effect/Schema";
 import { sourceControlClients } from "./sourceControlClients.ts";
 

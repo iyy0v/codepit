@@ -17,13 +17,13 @@ import {
   isRelayLearnedRoute,
   pendingRouteOrder,
   signsInThroughConnect,
-} from "@t3tools/client-runtime/connection";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+} from "@codepit/client-runtime/connection";
+import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
+import { errorDisplayMessage } from "@codepit/client-runtime/errors";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
+} from "@codepit/client-runtime/state/runtime";
 import * as Option from "effect/Option";
 import { useState } from "react";
 import { Platform, Pressable, View } from "react-native";
@@ -295,7 +295,7 @@ function RouteRow(props: {
           isLearned(route) ? gt`Found automatically` : null,
           isPairedOverConnect(route) ? gt`Paired directly` : null,
           isPairedOverConnect(route)
-            ? gt`Removed when you sign out of T3 Connect or switch accounts.`
+            ? gt`Removed when you sign out of Codepit Connect or switch accounts.`
             : null,
           props.inUse ? gt`In use` : null,
           props.refused ? gt`Sign-in refused` : null,

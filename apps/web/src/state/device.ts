@@ -1,13 +1,13 @@
 import { useAtomValue } from "@effect/atom-react";
-import { createDeviceEnvironmentAtoms } from "@t3tools/client-runtime/state/device";
+import { createDeviceEnvironmentAtoms } from "@codepit/client-runtime/state/device";
 import {
   type DeviceHubAccess,
   resolveDeviceHubAccess,
-} from "@t3tools/client-runtime/state/deviceHubAccess";
-import { createEnvironmentRpcQueryAtomFamily } from "@t3tools/client-runtime/state/runtime";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { DeviceDetail, DeviceServiceState } from "@t3tools/contracts/device";
-import { WS_METHODS } from "@t3tools/contracts/rpc";
+} from "@codepit/client-runtime/state/deviceHubAccess";
+import { createEnvironmentRpcQueryAtomFamily } from "@codepit/client-runtime/state/runtime";
+import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
+import type { DeviceDetail, DeviceServiceState } from "@codepit/contracts/device";
+import { WS_METHODS } from "@codepit/contracts/rpc";
 import * as Effect from "effect/Effect";
 import { useMessages } from "gt-react";
 import * as Option from "effect/Option";

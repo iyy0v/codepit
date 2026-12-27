@@ -6,26 +6,26 @@ import {
   AuthSettingsWriteScope,
   sessionGrantsScope,
   type AuthSessionState,
-} from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+} from "@codepit/contracts/auth";
+import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
 import type {
   ServerConfig,
   ServerSetTelemetryTierInput,
   ServerTelemetryStatus,
-} from "@t3tools/contracts/server";
+} from "@codepit/contracts/server";
 import {
   isTelemetryTierBelow,
   lowerTelemetryTier,
   type TelemetryTier,
-} from "@t3tools/contracts/settings";
+} from "@codepit/contracts/settings";
 import { msg } from "gt-react";
 import * as DateTime from "effect/DateTime";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 
-import type { EnvironmentPresentation } from "@t3tools/client-runtime/connection";
-import { type AtomCommand, runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+import type { EnvironmentPresentation } from "@codepit/client-runtime/connection";
+import { type AtomCommand, runAtomCommand } from "@codepit/client-runtime/state/runtime";
 
 export const TIERS = ["off", "minimal", "full"] as const satisfies ReadonlyArray<TelemetryTier>;
 
@@ -43,7 +43,7 @@ export const TIER_DESCRIPTIONS = {
 
 /** Shown before telemetry is turned off. */
 export const OFF_CONFIRMATION = msg(
-  "T3 Code is open source. Telemetry tells us how many people use it and which providers and models they use.",
+  "Codepit is open source. Telemetry tells us how many people use it and which providers and models they use.",
 );
 
 /** A telemetry choice and when the user made it. A default nobody chose has no time. */

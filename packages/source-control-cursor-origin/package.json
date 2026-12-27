@@ -1,5 +1,5 @@
 {
-  "name": "@t3tools/source-control-cursor-origin",
+  "name": "@codepit/source-control-cursor-origin",
   "private": true,
   "type": "module",
   "exports": {
@@ -10,11 +10,11 @@
     "test": "vp test run --config ../../vite.config.ts --dir ."
   },
   "dependencies": {
+    "@codepit/contracts": "workspace:*",
+    "@codepit/provider-core": "workspace:*",
+    "@codepit/shared": "workspace:*",
+    "@codepit/source-control-core": "workspace:*",
     "@effect/platform-node": "catalog:",
-    "@t3tools/contracts": "workspace:*",
-    "@t3tools/provider-core": "workspace:*",
-    "@t3tools/shared": "workspace:*",
-    "@t3tools/source-control-core": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

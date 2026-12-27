@@ -1,13 +1,13 @@
-import type { EnvironmentSpeechModel, EnvironmentSpeechStatus } from "@t3tools/contracts/speech";
+import type { EnvironmentSpeechModel, EnvironmentSpeechStatus } from "@codepit/contracts/speech";
 import { expect } from "e2e";
 
-import { test, WEB } from "./t3.ts";
+import { test, WEB } from "./codepit.ts";
 
 test(
   "Voice language filter search takes typing after a keyboard open",
   WEB,
-  async ({ t3, app, browser, screen }) => {
-    await t3.project("demo");
+  async ({ codepit, app, browser, screen }) => {
+    await codepit.project("demo");
     const model = {
       id: "scenario-speech",
       name: "Scenario speech model",
@@ -41,7 +41,7 @@ test(
       route.fulfill({ json: { models: [model] } }),
     );
 
-    await t3.open("/settings/voice");
+    await codepit.open("/settings/voice");
     await screen.getByRole("combobox", "Transcribe with").tap();
     await screen.getByRole("option").nth(1).tap();
     await screen.getByRole("button", "Advanced", { exact: true }).tap();

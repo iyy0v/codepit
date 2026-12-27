@@ -1,14 +1,14 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentThreadStructure } from "@t3tools/client-runtime/state/shell";
+import type { EnvironmentThreadStructure } from "@codepit/client-runtime/state/shell";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
-} from "@t3tools/client-runtime/state/runtime";
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
-import type { GuestMessageId } from "@t3tools/contracts/baseSchemas";
-import type { ChatAttachment } from "@t3tools/contracts/chatAttachment";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import type { ThreadGuestShare } from "@t3tools/contracts/guestShare";
+} from "@codepit/client-runtime/state/runtime";
+import { AuthOrchestrationOperateScope } from "@codepit/contracts/auth";
+import type { GuestMessageId } from "@codepit/contracts/baseSchemas";
+import type { ChatAttachment } from "@codepit/contracts/chatAttachment";
+import type { ScopedThreadRef } from "@codepit/contracts/environment";
+import type { ThreadGuestShare } from "@codepit/contracts/guestShare";
 import { msg, T, useGT, plural, part } from "gt-react";
 import { CheckIcon, CopyIcon, UserIcon } from "lucide-react";
 import { useState } from "react";

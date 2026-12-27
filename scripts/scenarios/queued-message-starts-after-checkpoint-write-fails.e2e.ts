@@ -3,38 +3,38 @@ import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 import * as Path from "effect/Path";
 
-import { T3_HOME } from "../e2e.config.ts";
-import { makeState, rpcClient, runPromise, test, WEB } from "./t3.ts";
+import { CODEPIT_HOME } from "../e2e.config.ts";
+import { makeState, rpcClient, runPromise, test, WEB } from "./codepit.ts";
 
 test(
   "A queued message starts after checkpoint storage gives up",
   WEB,
-  async ({ t3, app, screen }) => {
+  async ({ codepit, app, screen }) => {
     const updateRuntimeMode = (mode: "approval-required" | "full-access") =>
       runPromise(
         Effect.gen(function* () {
-          const client = yield* rpcClient(T3_HOME, app.baseUrl);
+          const client = yield* rpcClient(CODEPIT_HOME, app.baseUrl);
           yield* client["server.updateSettings"]({ patch: { defaultRuntimeMode: mode } });
         }).pipe(Effect.scoped),
       );
     await updateRuntimeMode("approval-required");
     try {
-      const project = await t3.project("checkpoint-storage-failure");
-      const thread = await t3.thread({
+      const project = await codepit.project("checkpoint-storage-failure");
+      const thread = await codepit.thread({
         project,
         title: "Follow-up after a checkpoint failure",
         messages: ["Change the file"],
         model: "approval",
       });
       await runPromise(
-        makeState(T3_HOME).cli(["thread", "send", thread.threadId, "Review the change"]),
+        makeState(CODEPIT_HOME).cli(["thread", "send", thread.threadId, "Review the change"]),
       );
-      await t3.open(thread);
+      await codepit.open(thread);
       const queued = screen.getByRole("button", "Edit queued message");
       await queued.waitFor();
 
       const databasePath = await runPromise(
-        Effect.map(Path.Path, (path) => path.join(T3_HOME, "userdata", "statev2.sqlite")),
+        Effect.map(Path.Path, (path) => path.join(CODEPIT_HOME, "userdata", "statev2.sqlite")),
       );
       using db = new NodeSqlite.DatabaseSync(databasePath);
       db.exec(`

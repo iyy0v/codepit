@@ -1,0 +1,17 @@
+{
+  "name": "@codepit/mobile-terminal-native",
+  "version": "0.0.0",
+  "private": true,
+  "expo-module": {
+    "ios": {
+      "modules": [
+        "CodepitTerminalModule"
+      ]
+    },
+    "android": {
+      "modules": [
+        "expo.modules.codepitterminal.CodepitTerminalModule"
+      ]
+    }
+  }
+}

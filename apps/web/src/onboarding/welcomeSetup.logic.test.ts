@@ -1,7 +1,7 @@
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ProviderAuthState, ProviderInstallState } from "@t3tools/contracts/providerSetup";
-import type { ServerProvider } from "@t3tools/contracts/server";
-import type { ServerSettings } from "@t3tools/contracts/settings";
+import { ProviderDriverKind, ProviderInstanceId } from "@codepit/contracts/providerInstance";
+import type { ProviderAuthState, ProviderInstallState } from "@codepit/contracts/providerSetup";
+import type { ServerProvider } from "@codepit/contracts/server";
+import type { ServerSettings } from "@codepit/contracts/settings";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

@@ -1,12 +1,12 @@
-import { findProjectOnChangeRequestHost } from "@t3tools/client-runtime/change-request-links";
+import { findProjectOnChangeRequestHost } from "@codepit/client-runtime/change-request-links";
 import {
   mergePullRequestLists,
   type MergedPullRequestList,
-} from "@t3tools/client-runtime/pull-request-list-merge";
-import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+} from "@codepit/client-runtime/pull-request-list-merge";
+import type { EnvironmentProject } from "@codepit/client-runtime/state/shell";
+import { scopeProjectRef } from "@codepit/client-runtime/environment";
 import { useAtomValue } from "@effect/atom-react";
-import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
+import { sourceControlClients } from "@codepit/client-runtime/source-control-clients";
 import {
   applyPullRequestSummaryEdits,
   acceptsObservedMergeability,
@@ -18,12 +18,12 @@ import {
   pullRequestPendingEditsFor,
   pullRequestHostAnswer,
   type PullRequestPendingEdit,
-} from "@t3tools/client-runtime/state/pull-requests";
-import { isAwaitingAnswer } from "@t3tools/client-runtime/state/runtime";
+} from "@codepit/client-runtime/state/pull-requests";
+import { isAwaitingAnswer } from "@codepit/client-runtime/state/runtime";
 
 export { newestPullRequestSummary };
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import type { RepositoryIdentity } from "@t3tools/contracts/environment";
+import type { EnvironmentId, ProjectId } from "@codepit/contracts/baseSchemas";
+import type { RepositoryIdentity } from "@codepit/contracts/environment";
 import {
   PullRequestListResult,
   PullRequestOperationError,
@@ -37,13 +37,13 @@ import {
   type PullRequestListEntry,
   type PullRequestRef,
   type PullRequestSummary,
-} from "@t3tools/contracts/pullRequest";
-import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
+} from "@codepit/contracts/pullRequest";
+import type { ThreadPullRequestLink } from "@codepit/contracts/threadPullRequest";
 import {
   resolveThreadPullRequestBadge,
   threadPullRequestKeyOf,
   visibleThreadPullRequests,
-} from "@t3tools/client-runtime/thread-pull-requests";
+} from "@codepit/client-runtime/thread-pull-requests";
 import { useMessages } from "gt-react";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
@@ -353,9 +353,9 @@ function snapshotStorage(): Storage | undefined {
 
 type ListAnswerStorage = Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">;
 
-const LIST_SCOPE_INDEX_KEY = "t3.pullRequests.listScopes";
-const LIST_SCOPE_KEY_PREFIX = "t3.pullRequests.listScope:";
-const LEGACY_SNAPSHOT_KEY_PREFIX = "t3.pullRequests.list:";
+const LIST_SCOPE_INDEX_KEY = "codepit.pullRequests.listScopes";
+const LIST_SCOPE_KEY_PREFIX = "codepit.pullRequests.listScope:";
+const LEGACY_SNAPSHOT_KEY_PREFIX = "codepit.pullRequests.list:";
 const LIST_ANSWER_MAX_ENTRIES = 99;
 /**
  * A scope holds a page of rows per environment, so only the scopes visited most recently are

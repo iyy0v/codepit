@@ -4,7 +4,7 @@ import type { CSSProperties } from "react";
 import {
   STANDARD_THEME_PREVIEW_COLORS as SHARED_STANDARD_THEME_PREVIEW_COLORS,
   THEME_PREVIEW_RENDER_SPECS,
-} from "@t3tools/shared/themePreview";
+} from "@codepit/shared/themePreview";
 import { cn } from "../../lib/utils";
 import {
   getThemeColorsForMode,
@@ -60,7 +60,7 @@ export const STANDARD_THEME_CARDS: ReadonlyArray<ThemeCardDefinition> = [
   {
     id: "default",
     // Codepit fork: the standard look, renamed with the app.
-    // oxlint-disable-next-line t3code/no-untranslated-copy -- a theme's proper name, like the built-in themes'
+    // oxlint-disable-next-line codepit/no-untranslated-copy -- a theme's proper name, like the built-in themes'
     label: "Classic",
     previews: (["light", "dark"] as const).map((mode) => ({
       mode,

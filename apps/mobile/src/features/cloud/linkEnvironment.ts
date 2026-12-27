@@ -9,18 +9,18 @@ import {
   EnvironmentHttpForbiddenError,
   EnvironmentHttpInternalServerError,
   EnvironmentHttpUnauthorizedError,
-} from "@t3tools/contracts/environmentConnectHttp";
-import { EnvironmentCloudEndpointUnavailableError } from "@t3tools/contracts/environmentHttp";
+} from "@codepit/contracts/environmentConnectHttp";
+import { EnvironmentCloudEndpointUnavailableError } from "@codepit/contracts/environmentHttp";
 import {
   RelayOkResponse,
   type RelayEnvironmentLinkResponse as RelayEnvironmentLinkResponseType,
   type RelayManagedEndpointProviderKind,
-} from "@t3tools/contracts/relay";
-import { EnvironmentSupervisor } from "@t3tools/client-runtime/connection";
-import { findErrorTraceId } from "@t3tools/client-runtime/errors";
-import { ManagedRelay, relayRequestFailureDetail } from "@t3tools/client-runtime/relay";
+} from "@codepit/contracts/relay";
+import { EnvironmentSupervisor } from "@codepit/client-runtime/connection";
+import { findErrorTraceId } from "@codepit/client-runtime/errors";
+import { ManagedRelay, relayRequestFailureDetail } from "@codepit/client-runtime/relay";
 
-import { executeConnectedEnvironmentHttpRequest } from "@t3tools/client-runtime/state/environmentHttpAuth";
+import { executeConnectedEnvironmentHttpRequest } from "@codepit/client-runtime/state/environmentHttpAuth";
 import { type M, getMessages, msg } from "gt-react-native";
 
 import * as MobileStorage from "../../persistence/mobile-storage";

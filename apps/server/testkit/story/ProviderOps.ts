@@ -6,15 +6,15 @@ import type {
   RunId,
   RuntimeRequestId,
   ThreadId,
-} from "@t3tools/contracts/baseSchemas";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
-import type { OrchestrationV2ProviderThread } from "@t3tools/contracts/orchestrationV2";
-import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+} from "@codepit/contracts/baseSchemas";
+import type { ModelSelection } from "@codepit/contracts/modelSelection";
+import type { OrchestrationV2ProviderThread } from "@codepit/contracts/orchestrationV2";
+import type { ProviderDriverKind, ProviderInstanceId } from "@codepit/contracts/providerInstance";
 import type {
   ProviderApprovalDecision,
   ProviderUserInputAnswers,
-} from "@t3tools/contracts/providerPolicy";
-import * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+} from "@codepit/contracts/providerPolicy";
+import * as ProviderAdapter from "@codepit/provider-core/server/ProviderAdapter";
 
 interface CallViewBase {
   readonly instanceId: ProviderInstanceId;

@@ -5,16 +5,16 @@ import {
   RunAttemptId,
   RunId,
   type ThreadId,
-} from "@t3tools/contracts/baseSchemas";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+} from "@codepit/contracts/baseSchemas";
+import type { ModelSelection } from "@codepit/contracts/modelSelection";
 import {
   type OrchestrationV2ProviderThread,
   type ProviderReplayTranscript,
   ProviderReplayEntry,
-} from "@t3tools/contracts/orchestrationV2";
-import { type ProviderInstanceId, ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+} from "@codepit/contracts/orchestrationV2";
+import { type ProviderInstanceId, ProviderDriverKind } from "@codepit/contracts/providerInstance";
 import type * as DateTime from "effect/DateTime";
-import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+import type * as ProviderAdapter from "@codepit/provider-core/server/ProviderAdapter";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -24,9 +24,9 @@ import * as Stream from "effect/Stream";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as EffectAcpErrors from "effect-acp/errors";
 
-import * as AcpSessionRuntime from "@t3tools/provider-acp/server/AcpSessionRuntime";
-import type { ProviderReplayGate } from "@t3tools/provider-testing/replayGate";
-import { ACP_PROTOCOL, type AcpAdapterRuntimeInput } from "@t3tools/provider-acp/server/adapter";
+import * as AcpSessionRuntime from "@codepit/provider-acp/server/AcpSessionRuntime";
+import type { ProviderReplayGate } from "@codepit/provider-testing/replayGate";
+import { ACP_PROTOCOL, type AcpAdapterRuntimeInput } from "@codepit/provider-acp/server/adapter";
 
 export const AcpReplayTranscript = Schema.Struct({
   provider: ProviderDriverKind,
@@ -226,9 +226,9 @@ export function makeAcpReplayRuntime(input: {
             cwd: runtimeInput.cwd,
             env: {
               ...process.env,
-              T3_ACP_REPLAY_TRANSCRIPT_PATH: transcriptPath,
-              T3_ACP_REPLAY_STATUS_PATH: input.statusPath,
-              T3_ACP_REPLAY_WORKSPACE: runtimeInput.cwd,
+              CODEPIT_ACP_REPLAY_TRANSCRIPT_PATH: transcriptPath,
+              CODEPIT_ACP_REPLAY_STATUS_PATH: input.statusPath,
+              CODEPIT_ACP_REPLAY_WORKSPACE: runtimeInput.cwd,
             },
           },
           authMethodId: "replay",

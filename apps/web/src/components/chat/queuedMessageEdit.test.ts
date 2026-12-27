@@ -1,10 +1,10 @@
-import { EnvironmentId, MessageId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { EnvironmentId, MessageId, ThreadId, TurnItemId } from "@codepit/contracts/baseSchemas";
+import { ProviderInstanceId } from "@codepit/contracts/providerInstance";
+import { scopeThreadRef } from "@codepit/client-runtime/environment";
 import {
   environmentContextRecord,
   threadContextRecord,
-} from "@t3tools/shared/composerContextReferences";
+} from "@codepit/shared/composerContextReferences";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 import {
   composerTargetKey,

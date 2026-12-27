@@ -1,20 +1,20 @@
-import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
-import { splitsSurrogatePair } from "@t3tools/shared/assistantCitations";
-import { parseGrepOutput } from "@t3tools/shared/grepOutput";
-import { HTML_RENDER_TOOL_NAME } from "@t3tools/shared/htmlRender";
-import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
+import type { OrchestrationV2TurnItem } from "@codepit/contracts/orchestrationV2";
+import { splitsSurrogatePair } from "@codepit/shared/assistantCitations";
+import { parseGrepOutput } from "@codepit/shared/grepOutput";
+import { HTML_RENDER_TOOL_NAME } from "@codepit/shared/htmlRender";
+import { resolveCodepitMcpToolId } from "@codepit/shared/codepitMcpToolPresentation";
 import {
   commandDescription,
   formatReadToolLabel,
   formatSearchToolLabel,
-} from "@t3tools/shared/toolActivity";
+} from "@codepit/shared/toolActivity";
 import {
   MAX_TOOL_OUTPUT_IMAGES,
   readToolOutputImage,
   SEND_TO_USER_TOOL_NAME,
   sentMessageFromToolItem,
   type ToolOutputImage,
-} from "@t3tools/shared/toolOutput";
+} from "@codepit/shared/toolOutput";
 
 export function openCodeToolOutput(
   output: string | undefined,
@@ -53,10 +53,11 @@ type ToolItemBase = Omit<
 function openCodeToolProjectionKind(
   toolName: string,
 ): "command_execution" | "file_change" | "file_search" | "web_search" | "dynamic_tool" {
-  if (toolName.startsWith("mcp__") || resolveT3McpToolId(toolName) !== null) return "dynamic_tool";
-  // OpenCode 2 registers the user's MCP servers as `t3u-<digest>-<server>`, so their tool names
+  if (toolName.startsWith("mcp__") || resolveCodepitMcpToolId(toolName) !== null)
+    return "dynamic_tool";
+  // OpenCode 2 registers the user's MCP servers as `codepitu-<digest>-<server>`, so their tool names
   // say nothing about what the tool does.
-  if (toolName.startsWith("t3u-")) return "dynamic_tool";
+  if (toolName.startsWith("codepitu-")) return "dynamic_tool";
   const normalized = toolName.toLowerCase();
   if (normalized === "todowrite") {
     return "dynamic_tool";

@@ -1,6 +1,6 @@
-import { parseScopedProjectKey, scopedProjectKey } from "@t3tools/client-runtime/environment";
-import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import type { ProjectCloneSnapshot } from "@t3tools/contracts/projectClone";
+import { parseScopedProjectKey, scopedProjectKey } from "@codepit/client-runtime/environment";
+import type { EnvironmentId, ProjectId } from "@codepit/contracts/baseSchemas";
+import type { ProjectCloneSnapshot } from "@codepit/contracts/projectClone";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 

@@ -1,17 +1,17 @@
 import { useEnvironmentSymbol } from "../../state/environmentSymbol.ts";
 import {
-  T3_TOOLS_TITLE,
+  CODEPIT_TOOLS_TITLE,
   alwaysAllowedCount,
   projectToolApprovals,
   revokeToolApprovalWrites,
   supportsSharedSettingsSync,
-} from "@t3tools/client-runtime/state/shared-settings";
-import { runAtomCommand, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { ThreadEnvMode, WorktreeSubmodules } from "@t3tools/contracts/environment";
-import { isManagedSettingPath } from "@t3tools/contracts/managedPolicy";
-import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
+} from "@codepit/client-runtime/state/shared-settings";
+import { runAtomCommand, squashAtomCommandFailure } from "@codepit/client-runtime/state/runtime";
+import { AuthSettingsWriteScope } from "@codepit/contracts/auth";
+import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
+import type { ThreadEnvMode, WorktreeSubmodules } from "@codepit/contracts/environment";
+import { isManagedSettingPath } from "@codepit/contracts/managedPolicy";
+import type { RuntimeMode } from "@codepit/contracts/providerPolicy";
 import {
   type AgentFeedbackMode,
   type ProjectScopedServerSettingKey,
@@ -24,7 +24,7 @@ import {
   MAX_SIDEBAR_AUTO_SETTLE_AFTER_DAYS,
   MIN_SIDEBAR_AUTO_SETTLE_AFTER_DAYS,
   PROJECT_SCOPED_SERVER_SETTING_KEYS,
-} from "@t3tools/contracts/settings";
+} from "@codepit/contracts/settings";
 import { msg, part, plural, type Msg } from "gt-i18n";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useNavigation, useRoute } from "nitro-ui-navigation";
@@ -101,7 +101,7 @@ const WORKSPACE_CHOICES: ReadonlyArray<Choice<ThreadEnvMode | null>> = [
   {
     value: null,
     title: msg({ context: "use the inherited value" })`Inherit`,
-    description: msg("Use the repository's t3.json, or the current checkout."),
+    description: msg("Use the repository's codepit.json, or the current checkout."),
   },
   {
     value: "local",
@@ -155,7 +155,7 @@ const SUBMODULE_CHOICES: ReadonlyArray<Choice<WorktreeSubmodules | null>> = [
   {
     value: null,
     title: msg({ context: "use the inherited value" })`Inherit`,
-    description: msg("Use the repository's t3.json, or initialize recursively."),
+    description: msg("Use the repository's codepit.json, or initialize recursively."),
   },
   {
     value: "recursive",
@@ -369,7 +369,7 @@ function BranchNamingSettings(props: {
         >
           <Text fontSize={14} color={theme.secondary} numberOfLines={0}>
             {m(
-              msg`Use ${{ short: "t3" }} or ${{ slash: "t3/" }} for ${{ example: "t3/add-search" }}. Leave empty for no prefix.`,
+              msg`Use ${{ short: "codepit" }} or ${{ slash: "codepit/" }} for ${{ example: "codepit/add-search" }}. Leave empty for no prefix.`,
             )}
           </Text>
           <View
@@ -414,7 +414,7 @@ function BranchNamingSettings(props: {
                 props.instructions === null
                   ? m(msg("Mixed. Enter instructions for all selected targets."))
                   : m(
-                      msg`Use ${{ prefix: "julius/" }} followed by the issue ID and a short description.`,
+                      msg`Use ${{ prefix: "yourname/" }} followed by the issue ID and a short description.`,
                     )
               }
               multiline
@@ -830,7 +830,7 @@ export function ServerSettingsScreen() {
           <GroupedSection>
             <GroupedRow
               icon="wrench.and.screwdriver"
-              title={m(T3_TOOLS_TITLE)}
+              title={m(CODEPIT_TOOLS_TITLE)}
               detail={m(alwaysAllowedCount(rememberedApprovals.length))}
               accessory={
                 <Icon
@@ -1042,7 +1042,7 @@ function MaintenanceSections(props: {
         <Note key="feedback-note">
           {m(
             msg(
-              "Reports go to the T3 team. A report you ask for is shown to you first in a card, with an outline of recent turns. Turn on Include the conversation there to add the messages of the turns the report is about.",
+              "Reports go to the Codepit team. A report you ask for is shown to you first in a card, with an outline of recent turns. Turn on Include the conversation there to add the messages of the turns the report is about.",
             ),
           )}
         </Note>
@@ -1056,7 +1056,11 @@ const AGENT_FEEDBACK_CHOICES: ReadonlyArray<{
   readonly title: string;
   readonly description: string;
 }> = [
-  { mode: "off", title: msg("Off"), description: msg("Agents send no feedback to the T3 team.") },
+  {
+    mode: "off",
+    title: msg("Off"),
+    description: msg("Agents send no feedback to the Codepit team."),
+  },
   {
     mode: "on-request",
     title: msg("When I ask"),
@@ -1065,7 +1069,7 @@ const AGENT_FEEDBACK_CHOICES: ReadonlyArray<{
   {
     mode: "auto",
     title: msg("Automatic"),
-    description: msg("Agents also report T3 Code problems they hit on their own."),
+    description: msg("Agents also report Codepit problems they hit on their own."),
   },
 ];
 

@@ -7,18 +7,18 @@
       content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
     />
     <meta name="theme-color" content="#000000" />
-    <link rel="icon" href="/cockpit-logo.svg" type="image/svg+xml" />
+    <link rel="icon" href="/codepit-logo.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <script>
       (() => {
         const LIGHT_BACKGROUND = "#ffffff";
         const DARK_BACKGROUND = "#000000";
-        const CUSTOM_THEMES_STORAGE_KEY = "t3code:themes:v1";
-        const ENVIRONMENT_THEMES_STORAGE_KEY = "t3code:environment-themes:v1";
-        const THEME_FOLLOW_SYSTEM_STORAGE_KEY = "t3code:theme-follow-system";
-        const THEME_APPEARANCE_MODE_STORAGE_KEY = "t3code:theme-appearance-mode";
-        const THEME_HALVES_STORAGE_KEY = "t3code:theme-halves:v1";
+        const CUSTOM_THEMES_STORAGE_KEY = "codepit:themes:v1";
+        const ENVIRONMENT_THEMES_STORAGE_KEY = "codepit:environment-themes:v1";
+        const THEME_FOLLOW_SYSTEM_STORAGE_KEY = "codepit:theme-follow-system";
+        const THEME_APPEARANCE_MODE_STORAGE_KEY = "codepit:theme-appearance-mode";
+        const THEME_HALVES_STORAGE_KEY = "codepit:theme-halves:v1";
         const SPLASH_COLORS = {
           light: {
             background: "#ffffff",
@@ -52,7 +52,7 @@
         // Keep this small boot-time copy in sync with the built-in palettes so
         // the selected theme is visible before the app has mounted.
         const BUILT_IN_THEME_PALETTES = {
-          "t3-chat": {
+          "codepit-chat": {
             light: {
               background: "oklch(0.982446 0.010114 325.653)",
               foreground: "oklch(0.325698 0.116116 325.037)",
@@ -122,8 +122,8 @@
               chrome: "oklch(0.225975 0.031062 293.741)",
             },
           },
-          // Codepit fork: Cockpit's themes (apps/web/src/cockpit/cockpitThemes.ts).
-          "cockpit-nebula": {
+          // Codepit fork: Codepit's themes (apps/web/src/codepit/codepitThemes.ts).
+          "codepit-nebula": {
             dark: {
               background: "#100c1b",
               foreground: "#ece8f7",
@@ -131,7 +131,7 @@
               chrome: "#100c1b",
             },
           },
-          "cockpit-synthwave": {
+          "codepit-synthwave": {
             dark: {
               background: "#130b25",
               foreground: "#f5ecff",
@@ -139,7 +139,7 @@
               chrome: "#130b25",
             },
           },
-          "cockpit-aurora": {
+          "codepit-aurora": {
             dark: {
               background: "#0a1519",
               foreground: "#e3f3f1",
@@ -147,7 +147,7 @@
               chrome: "#0a1519",
             },
           },
-          "cockpit-sunset": {
+          "codepit-sunset": {
             dark: {
               background: "#1b1013",
               foreground: "#f9eae5",
@@ -155,7 +155,7 @@
               chrome: "#1b1013",
             },
           },
-          "cockpit-glacier": {
+          "codepit-glacier": {
             dark: {
               background: "#0c131d",
               foreground: "#e6eef9",
@@ -163,7 +163,7 @@
               chrome: "#0c131d",
             },
           },
-          "cockpit-citrus": {
+          "codepit-citrus": {
             dark: {
               background: "#11140c",
               foreground: "#f1f5e6",
@@ -171,7 +171,7 @@
               chrome: "#11140c",
             },
           },
-          "cockpit-sakura": {
+          "codepit-sakura": {
             dark: {
               background: "#1a1016",
               foreground: "#fbeaf2",
@@ -179,7 +179,7 @@
               chrome: "#1a1016",
             },
           },
-          "cockpit-matcha": {
+          "codepit-matcha": {
             dark: {
               background: "#0e1410",
               foreground: "#e8f3ea",
@@ -187,7 +187,7 @@
               chrome: "#0e1410",
             },
           },
-          "cockpit-cosmos": {
+          "codepit-cosmos": {
             dark: {
               background: "#0d0e1f",
               foreground: "#e9eafc",
@@ -195,7 +195,7 @@
               chrome: "#0d0e1f",
             },
           },
-          "cockpit-cyberpunk": {
+          "codepit-cyberpunk": {
             dark: {
               background: "#0b0b0f",
               foreground: "#f3f3f7",
@@ -203,7 +203,7 @@
               chrome: "#0b0b0f",
             },
           },
-          "cockpit-volcano": {
+          "codepit-volcano": {
             dark: {
               background: "#160c0a",
               foreground: "#fbe9e4",
@@ -211,7 +211,7 @@
               chrome: "#160c0a",
             },
           },
-          "cockpit-lagoon": {
+          "codepit-lagoon": {
             dark: {
               background: "#08151a",
               foreground: "#e2f4f6",
@@ -219,7 +219,7 @@
               chrome: "#08151a",
             },
           },
-          "cockpit-orchid": {
+          "codepit-orchid": {
             dark: {
               background: "#170b1a",
               foreground: "#f8e9fb",
@@ -227,7 +227,7 @@
               chrome: "#170b1a",
             },
           },
-          "cockpit-copper": {
+          "codepit-copper": {
             dark: {
               background: "#15110d",
               foreground: "#f5ece2",
@@ -235,7 +235,7 @@
               chrome: "#15110d",
             },
           },
-          "cockpit-spearmint": {
+          "codepit-spearmint": {
             dark: {
               background: "#0b1514",
               foreground: "#e4f5f2",
@@ -243,7 +243,7 @@
               chrome: "#0b1514",
             },
           },
-          "cockpit-graphite": {
+          "codepit-graphite": {
             dark: {
               background: "#111214",
               foreground: "#ececef",
@@ -251,7 +251,7 @@
               chrome: "#111214",
             },
           },
-          "cockpit-obsidian": {
+          "codepit-obsidian": {
             dark: {
               background: "#050505",
               foreground: "#f5f5f5",
@@ -259,7 +259,7 @@
               chrome: "#050505",
             },
           },
-          "cockpit-rosewood": {
+          "codepit-rosewood": {
             dark: {
               background: "#180d10",
               foreground: "#f9e8ec",
@@ -267,7 +267,7 @@
               chrome: "#180d10",
             },
           },
-          "cockpit-forest": {
+          "codepit-forest": {
             dark: {
               background: "#0a120c",
               foreground: "#e5f1e7",
@@ -275,7 +275,7 @@
               chrome: "#0a120c",
             },
           },
-          "cockpit-lavender": {
+          "codepit-lavender": {
             dark: {
               background: "#13111c",
               foreground: "#eeebf8",
@@ -283,7 +283,7 @@
               chrome: "#13111c",
             },
           },
-          "cockpit-mocha": {
+          "codepit-mocha": {
             dark: {
               background: "#16110e",
               foreground: "#f3e9e1",
@@ -291,7 +291,7 @@
               chrome: "#16110e",
             },
           },
-          "cockpit-neon": {
+          "codepit-neon": {
             dark: {
               background: "#0a0718",
               foreground: "#f2eeff",
@@ -299,7 +299,7 @@
               chrome: "#0a0718",
             },
           },
-          "cockpit-tide": {
+          "codepit-tide": {
             dark: {
               background: "#061018",
               foreground: "#e0eefa",
@@ -307,7 +307,7 @@
               chrome: "#061018",
             },
           },
-          "cockpit-crimson": {
+          "codepit-crimson": {
             dark: {
               background: "#140809",
               foreground: "#fbe7e8",
@@ -315,7 +315,7 @@
               chrome: "#140809",
             },
           },
-          "cockpit-dune": {
+          "codepit-dune": {
             dark: {
               background: "#17140e",
               foreground: "#f6efe0",
@@ -323,7 +323,7 @@
               chrome: "#17140e",
             },
           },
-          "cockpit-arcade": {
+          "codepit-arcade": {
             dark: {
               background: "#0b0d1c",
               foreground: "#edf0ff",
@@ -331,7 +331,7 @@
               chrome: "#0b0d1c",
             },
           },
-          "cockpit-daylight": {
+          "codepit-daylight": {
             light: {
               background: "#fbfaff",
               foreground: "#1d1832",
@@ -339,7 +339,7 @@
               chrome: "#fbfaff",
             },
           },
-          "cockpit-paper": {
+          "codepit-paper": {
             light: {
               background: "#faf7f0",
               foreground: "#2b261d",
@@ -347,7 +347,7 @@
               chrome: "#faf7f0",
             },
           },
-          "cockpit-blossom": {
+          "codepit-blossom": {
             light: {
               background: "#fff7fa",
               foreground: "#33182a",
@@ -355,7 +355,7 @@
               chrome: "#fff7fa",
             },
           },
-          "cockpit-seafoam": {
+          "codepit-seafoam": {
             light: {
               background: "#f4fbfa",
               foreground: "#10302c",
@@ -363,7 +363,7 @@
               chrome: "#f4fbfa",
             },
           },
-          "cockpit-lemonade": {
+          "codepit-lemonade": {
             light: {
               background: "#fdfcf3",
               foreground: "#2a2810",
@@ -371,7 +371,7 @@
               chrome: "#fdfcf3",
             },
           },
-          "cockpit-cloud": {
+          "codepit-cloud": {
             light: {
               background: "#f6f8fc",
               foreground: "#142033",
@@ -379,7 +379,7 @@
               chrome: "#f6f8fc",
             },
           },
-          "cockpit-sandstone": {
+          "codepit-sandstone": {
             light: {
               background: "#fbf6f1",
               foreground: "#33241a",
@@ -387,7 +387,7 @@
               chrome: "#fbf6f1",
             },
           },
-          "cockpit-lilac": {
+          "codepit-lilac": {
             light: {
               background: "#faf8fd",
               foreground: "#251c35",
@@ -395,7 +395,7 @@
               chrome: "#faf8fd",
             },
           },
-          "cockpit-spring": {
+          "codepit-spring": {
             light: {
               background: "#f5fbf6",
               foreground: "#12301b",
@@ -403,7 +403,7 @@
               chrome: "#f5fbf6",
             },
           },
-          "cockpit-sunrise": {
+          "codepit-sunrise": {
             light: {
               background: "#fff9f4",
               foreground: "#3a1f12",
@@ -422,52 +422,52 @@
           "system",
           "light",
           "dark",
-          "t3-chat",
+          "codepit-chat",
           "grove",
           "ocean",
           "ember",
           "iris",
-          "t3-chat-dark",
-          "t3-grove",
-          "t3-ocean",
-          "t3-ember",
-          "t3-iris",
-          "cockpit-nebula",
-          "cockpit-synthwave",
-          "cockpit-aurora",
-          "cockpit-sunset",
-          "cockpit-glacier",
-          "cockpit-citrus",
-          "cockpit-sakura",
-          "cockpit-matcha",
-          "cockpit-cosmos",
-          "cockpit-cyberpunk",
-          "cockpit-volcano",
-          "cockpit-lagoon",
-          "cockpit-orchid",
-          "cockpit-copper",
-          "cockpit-spearmint",
-          "cockpit-graphite",
-          "cockpit-obsidian",
-          "cockpit-rosewood",
-          "cockpit-forest",
-          "cockpit-lavender",
-          "cockpit-mocha",
-          "cockpit-neon",
-          "cockpit-tide",
-          "cockpit-crimson",
-          "cockpit-dune",
-          "cockpit-arcade",
-          "cockpit-daylight",
-          "cockpit-paper",
-          "cockpit-blossom",
-          "cockpit-seafoam",
-          "cockpit-lemonade",
-          "cockpit-cloud",
-          "cockpit-sandstone",
-          "cockpit-lilac",
-          "cockpit-spring",
-          "cockpit-sunrise",
+          "codepit-chat-dark",
+          "codepit-grove",
+          "codepit-ocean",
+          "codepit-ember",
+          "codepit-iris",
+          "codepit-nebula",
+          "codepit-synthwave",
+          "codepit-aurora",
+          "codepit-sunset",
+          "codepit-glacier",
+          "codepit-citrus",
+          "codepit-sakura",
+          "codepit-matcha",
+          "codepit-cosmos",
+          "codepit-cyberpunk",
+          "codepit-volcano",
+          "codepit-lagoon",
+          "codepit-orchid",
+          "codepit-copper",
+          "codepit-spearmint",
+          "codepit-graphite",
+          "codepit-obsidian",
+          "codepit-rosewood",
+          "codepit-forest",
+          "codepit-lavender",
+          "codepit-mocha",
+          "codepit-neon",
+          "codepit-tide",
+          "codepit-crimson",
+          "codepit-dune",
+          "codepit-arcade",
+          "codepit-daylight",
+          "codepit-paper",
+          "codepit-blossom",
+          "codepit-seafoam",
+          "codepit-lemonade",
+          "codepit-cloud",
+          "codepit-sandstone",
+          "codepit-lilac",
+          "codepit-spring",
+          "codepit-sunrise",
         ];
         const setThemeColor = (color) => {
           for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
@@ -544,29 +544,29 @@
         };
 
         try {
-          // Codepit: Cockpit's layout style (cockpitStore.ts), before the first paint.
-          const cockpitState = JSON.parse(
-            window.localStorage.getItem("codepit:cockpit:v1") ?? "null",
+          // Codepit: Codepit's layout style (codepitStore.ts), before the first paint.
+          const codepitState = JSON.parse(
+            window.localStorage.getItem("codepit:codepit:v1") ?? "null",
           )?.state;
-          if (cockpitState?.layoutStyle === "cards") {
-            document.documentElement.dataset.cockpitLayout = "cards";
+          if (codepitState?.layoutStyle === "cards") {
+            document.documentElement.dataset.codepitLayout = "cards";
           }
         } catch {}
 
         try {
-          const storedTheme = window.localStorage.getItem("t3code:theme");
+          const storedTheme = window.localStorage.getItem("codepit:theme");
           const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
           const LEGACY_THEME_IDS = {
-            "t3-chat-dark": "t3-chat",
-            "t3-grove": "grove",
-            "t3-ocean": "ocean",
-            "t3-ember": "ember",
-            "t3-iris": "iris",
+            "codepit-chat-dark": "codepit-chat",
+            "codepit-grove": "grove",
+            "codepit-ocean": "ocean",
+            "codepit-ember": "ember",
+            "codepit-iris": "iris",
           };
-          const isLegacyT3ChatDark = storedTheme === "t3-chat-dark";
+          const isLegacyCodepitChatDark = storedTheme === "codepit-chat-dark";
           const themeId =
             storedTheme === null ? "" : (LEGACY_THEME_IDS[storedTheme] ?? storedTheme);
-          const legacyMode = isLegacyT3ChatDark ? "dark" : null;
+          const legacyMode = isLegacyCodepitChatDark ? "dark" : null;
           const builtInModes = BUILT_IN_THEME_MODES[themeId] ?? null;
           const customTheme = builtInModes ? null : findCustomTheme(themeId);
           const themeModes =
@@ -1083,14 +1083,14 @@
       if (desktopDisplayName) document.title = desktopDisplayName;
     </script>
     <!-- vite.config.ts stamps the web build's channel into this title. -->
-    <title>Cockpit</title>
+    <title>Codepit</title>
   </head>
   <body>
     <div id="root">
       <div id="boot-shell">
-        <div id="boot-shell-card" aria-label="Cockpit splash screen">
-          <img id="boot-shell-logo" src="/cockpit-logo.svg" alt="" />
-          <span id="boot-shell-name">Cockpit</span>
+        <div id="boot-shell-card" aria-label="Codepit splash screen">
+          <img id="boot-shell-logo" src="/codepit-logo.svg" alt="" />
+          <span id="boot-shell-name">Codepit</span>
           <div id="boot-shell-progress" hidden>
             <p id="boot-shell-progress-title">Finishing update</p>
             <div id="boot-shell-progress-track" aria-hidden="true">
@@ -1102,7 +1102,7 @@
               ><span id="boot-shell-progress-elapsed" aria-hidden="true"></span>
             </p>
             <p id="boot-shell-progress-hint" hidden>
-              This step can take a while with a lot of chat history. T3 Code opens when it's done.
+              This step can take a while with a lot of chat history. Codepit opens when it's done.
             </p>
           </div>
         </div>

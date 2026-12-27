@@ -1,14 +1,14 @@
-import { translatableMessage } from "@t3tools/client-runtime/errors";
+import { translatableMessage } from "@codepit/client-runtime/errors";
 import { msg } from "gt-react-native";
 
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { VoiceTranscriptionDestination } from "@t3tools/contracts/settings";
+import { AuthOrchestrationOperateScope } from "@codepit/contracts/auth";
+import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
+import type { VoiceTranscriptionDestination } from "@codepit/contracts/settings";
 import {
   type CloudSpeechModelId,
   type CloudSpeechProvider,
   DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
-} from "@t3tools/contracts/speech";
+} from "@codepit/contracts/speech";
 import {
   getEnvironmentSpeechModels,
   getCloudSpeechKeys,
@@ -19,11 +19,11 @@ import {
   prewarmEnvironmentSpeech,
   transcribeEnvironmentPcm,
   VoiceTranscriptionError,
-} from "@t3tools/client-runtime/voice-input";
+} from "@codepit/client-runtime/voice-input";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import type * as HttpClient from "effect/http/HttpClient";
-import type { PreparedConnection } from "@t3tools/client-runtime/connection";
-import { voiceM4aMode, effectiveSpeechLanguage } from "@t3tools/shared/speech";
+import type { PreparedConnection } from "@codepit/client-runtime/connection";
+import { voiceM4aMode, effectiveSpeechLanguage } from "@codepit/shared/speech";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Atom from "effect/reactivity/Atom";
@@ -95,14 +95,14 @@ export function pendingCloudVoiceChoice(
 
 const native = requireOptionalNativeModule<{
   decodeRecording?: (uri: string) => Promise<Uint8Array>;
-}>("T3VoiceTranscription");
+}>("CodepitVoiceTranscription");
 export const hasEnvironmentVoiceCapture = typeof native?.decodeRecording === "function";
 
 export function decodeRecording(uri: string) {
   if (!native?.decodeRecording)
     throw new VoiceTranscriptionError({
       code: "unavailable",
-      ...translatableMessage(msg("Update T3 Code to transcribe on an environment.")),
+      ...translatableMessage(msg("Update Codepit to transcribe on an environment.")),
     });
   return native.decodeRecording(uri);
 }

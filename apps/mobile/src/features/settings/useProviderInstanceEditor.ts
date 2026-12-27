@@ -5,7 +5,7 @@ import {
   savedProviderInstanceRow,
   startProviderInstanceSave,
   trackProviderInstance,
-} from "@t3tools/client-runtime/provider-instance-saves";
+} from "@codepit/client-runtime/provider-instance-saves";
 import {
   buildProviderInstanceOverridePatch,
   canWriteProviderOverride,
@@ -14,14 +14,14 @@ import {
   providerInstanceFailureText,
   removedInstanceManagedAgent,
   settleProviderInstanceSave,
-} from "@t3tools/client-runtime/provider-instance-settings";
-import { AuthProvidersManageScope, AuthSettingsWriteScope } from "@t3tools/contracts/auth";
-import type { ProjectId } from "@t3tools/contracts/baseSchemas";
+} from "@codepit/client-runtime/provider-instance-settings";
+import { AuthProvidersManageScope, AuthSettingsWriteScope } from "@codepit/contracts/auth";
+import type { ProjectId } from "@codepit/contracts/baseSchemas";
 import type {
   ProviderInstanceConfig,
   ProviderInstanceId,
-} from "@t3tools/contracts/providerInstance";
-import type { ServerProvider } from "@t3tools/contracts/server";
+} from "@codepit/contracts/providerInstance";
+import type { ServerProvider } from "@codepit/contracts/server";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useGT, useMessages } from "gt-react-native";
 import { useRef, useState } from "react";

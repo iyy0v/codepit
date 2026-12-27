@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["CodepitPreviewTunnelModule"] },
+  "android": { "modules": ["expo.modules.codepitpreviewtunnel.CodepitPreviewTunnelModule"] }
+}

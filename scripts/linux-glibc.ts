@@ -6,7 +6,7 @@ import * as NodeUtil from "node:util";
 
 // Both Linux release jobs build on Ubuntu 24.04; this is a build ceiling, not a distro support promise.
 // Codepit: a build for this machine only may raise it to the host's glibc.
-const GLIBC_BUILD_CEILING = process.env.T3CODE_GLIBC_BUILD_CEILING?.trim() || "2.39";
+const GLIBC_BUILD_CEILING = process.env.CODEPIT_GLIBC_BUILD_CEILING?.trim() || "2.39";
 const readelf = NodeUtil.promisify(NodeChildProcess.execFile);
 
 function compareVersions(left: string, right: string): number {

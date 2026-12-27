@@ -3,17 +3,17 @@ import {
   describeProviderInstance,
   providerInstanceFailureText,
   selectedProjectIds,
-} from "@t3tools/client-runtime/provider-instance-settings";
+} from "@codepit/client-runtime/provider-instance-settings";
 import {
   type ModelPreferenceWrite,
   outstandingModelWrites,
   providerModelLists,
   providerModelLocks,
   settleModelWrite,
-} from "@t3tools/client-runtime/provider-models";
-import { AuthSettingsWriteScope } from "@t3tools/contracts/auth";
-import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ServerSettingsPatch } from "@t3tools/contracts/settings";
+} from "@codepit/client-runtime/provider-models";
+import { AuthSettingsWriteScope } from "@codepit/contracts/auth";
+import type { ProviderInstanceId } from "@codepit/contracts/providerInstance";
+import type { ServerSettingsPatch } from "@codepit/contracts/settings";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";

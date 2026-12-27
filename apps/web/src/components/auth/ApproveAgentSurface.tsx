@@ -1,14 +1,14 @@
 import { useAuth, useClerk } from "@clerk/react";
 import { useAtomValue } from "@effect/atom-react";
-import { ConnectionTransientError } from "@t3tools/client-runtime/connection";
-import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
-import { managedRelaySessionAtom } from "@t3tools/client-runtime/relay";
+import { ConnectionTransientError } from "@codepit/client-runtime/connection";
+import { errorDisplayMessage } from "@codepit/client-runtime/errors";
+import { managedRelaySessionAtom } from "@codepit/client-runtime/relay";
 import {
   type ConnectMcpApprovalCall,
   ConnectMcpApprovalUnavailableError,
-} from "@t3tools/client-runtime/state/connectMcpApproval";
-import type { AuthMcpApprovalDetails } from "@t3tools/contracts/auth";
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+} from "@codepit/client-runtime/state/connectMcpApproval";
+import type { AuthMcpApprovalDetails } from "@codepit/contracts/auth";
+import { EnvironmentId } from "@codepit/contracts/baseSchemas";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { getMessages, msg, T, useGT } from "gt-react";
@@ -36,7 +36,7 @@ function readEnvironmentId(): EnvironmentId | null {
   return value ? EnvironmentId.make(value) : null;
 }
 
-/** Sends each call with the owner's T3 Connect session and remembers where the environment is. */
+/** Sends each call with the owner's Codepit Connect session and remembers where the environment is. */
 function connectTransport(
   environmentId: EnvironmentId,
   onEnvironment: (environment: { readonly url: string; readonly label: string }) => void,
@@ -84,8 +84,8 @@ function connectTransport(
 }
 
 /**
- * The consent screen for an agent sign-in on a T3 Connect environment: the owner signs in to
- * T3 Connect here and approves with that session, so no sign-in code is needed.
+ * The consent screen for an agent sign-in on a Codepit Connect environment: the owner signs in to
+ * Codepit Connect here and approves with that session, so no sign-in code is needed.
  */
 export function ApproveAgentSurface() {
   const gt = useGT();
@@ -110,7 +110,7 @@ export function ApproveAgentSurface() {
     clerk.openSignIn(resolveClerkSignInProps(window.location.href, isElectron));
   const openSignInOnLoad = useEffectEvent(openSignIn);
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- opens Clerk sign-in once Clerk has loaded and nobody is signed in
+  // oxlint-disable-next-line codepit/no-unreasoned-state-sync -- opens Clerk sign-in once Clerk has loaded and nobody is signed in
   useEffect(() => {
     if (!isLoaded || isSignedIn || signInOpened.current || framed) return;
     signInOpened.current = true;
@@ -139,7 +139,7 @@ export function ApproveAgentSurface() {
     return (
       <Message
         title={gt`Could not load sign-in`}
-        description={gt`T3 Connect sign-in did not load. Check your connection, then try again.`}
+        description={gt`Codepit Connect sign-in did not load. Check your connection, then try again.`}
       >
         <div className="mt-6">
           <Button type="button" onClick={retryClerkLoad}>
@@ -155,7 +155,7 @@ export function ApproveAgentSurface() {
       <StandalonePage>
         <StandalonePageHeader
           context={gt`Agent sign-in`}
-          title={gt`Connecting to T3 Connect`}
+          title={gt`Connecting to Codepit Connect`}
           description={gt`One moment while your account loads.`}
         />
         <Spinner className="mt-6" size="lg" tone="muted" />
@@ -167,7 +167,7 @@ export function ApproveAgentSurface() {
     return (
       <Message
         title={gt`Sign in to approve`}
-        description={gt`Sign in to T3 Connect with the account this environment is linked to.`}
+        description={gt`Sign in to Codepit Connect with the account this environment is linked to.`}
       >
         <div className="mt-6">
           <Button type="button" onClick={openSignIn}>

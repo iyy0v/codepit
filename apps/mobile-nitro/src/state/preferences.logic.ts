@@ -1,22 +1,22 @@
 import {
   DEFAULT_THREAD_SWIPES,
   ThreadSwipePreferences,
-} from "@t3tools/client-runtime/state/thread-list";
-import { ReviewPromptHistory } from "@t3tools/client-runtime/app-store";
-import { HostPressureDismissal } from "@t3tools/client-runtime/host-pressure-dismissals";
+} from "@codepit/client-runtime/state/thread-list";
+import { ReviewPromptHistory } from "@codepit/client-runtime/app-store";
+import { HostPressureDismissal } from "@codepit/client-runtime/host-pressure-dismissals";
 import {
   PullRequestListControls,
   PullRequestSavedView,
-} from "@t3tools/client-runtime/pull-request-list";
-import { SavedViewIdentity } from "@t3tools/client-runtime/saved-views";
-import { readSearchQueryHistory } from "@t3tools/client-runtime/search-query-history";
-import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import { IssueInvolvement, IssueListSort, IssueListState } from "@t3tools/contracts/issue";
-import { PullRequestMergeMethod } from "@t3tools/contracts/pullRequest";
-import { SidebarProjectGroupingMode, ToolCallVisibility } from "@t3tools/contracts/settings";
+} from "@codepit/client-runtime/pull-request-list";
+import { SavedViewIdentity } from "@codepit/client-runtime/saved-views";
+import { readSearchQueryHistory } from "@codepit/client-runtime/search-query-history";
+import { EnvironmentId, ProjectId } from "@codepit/contracts/baseSchemas";
+import { IssueInvolvement, IssueListSort, IssueListState } from "@codepit/contracts/issue";
+import { PullRequestMergeMethod } from "@codepit/contracts/pullRequest";
+import { SidebarProjectGroupingMode, ToolCallVisibility } from "@codepit/contracts/settings";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { MOBILE_THEME_IDS, type MobileThemeId } from "@t3tools/shared/mobileTheme";
+import { MOBILE_THEME_IDS, type MobileThemeId } from "@codepit/shared/mobileTheme";
 
 import { NAVIGATION_TAB_ORDER, type NavigationTab } from "../navigation/navigationTabs.ts";
 
@@ -283,7 +283,7 @@ const Preferences = Schema.Struct({
   threadListToggledGroups: Schema.Array(Schema.String),
   threadListSnoozedShelfExpanded: Schema.Boolean,
   threadListSettledShelfExpanded: Schema.Boolean,
-  /** Accounts that chose "Don't show this again" on the post-sign-in T3 Connect sheet. */
+  /** Accounts that chose "Don't show this again" on the post-sign-in Codepit Connect sheet. */
   connectOnboardingOptOutAccounts: Schema.Array(Schema.String),
   /** The chosen question kind filter on the Workflows Needs-you tab. */
   workflowQuestionKind: Schema.NullOr(Schema.String),
@@ -292,7 +292,7 @@ const Preferences = Schema.Struct({
   /** The store release whose update notice was closed. */
   dismissedStoreUpdate: Schema.NullOr(Schema.String),
   reviewPrompt: Schema.NullOr(ReviewPromptHistory),
-  /** Per-environment watermark of T3 Connect devices already noticed on this phone. */
+  /** Per-environment watermark of Codepit Connect devices already noticed on this phone. */
   connectDevicesSeenThrough: Schema.Record(Schema.String, Schema.Number),
   /** apps/mobile's preferred microphone priority list. */
   microphones: Schema.Array(MicrophoneEntrySchema),
@@ -317,8 +317,8 @@ export type Preferences = typeof Preferences.Type;
 export const DEFAULT_PREFERENCES: Preferences = {
   language: "en",
   theme: "auto",
-  lightThemeId: "t3-code",
-  darkThemeId: "t3-code",
+  lightThemeId: "codepit",
+  darkThemeId: "codepit",
   toolCallVisibility: "showAll",
   fontId: null,
   monoFontId: "system",

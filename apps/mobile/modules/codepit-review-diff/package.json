@@ -1,0 +1,17 @@
+{
+  "name": "@codepit/mobile-review-diff-native",
+  "version": "0.0.0",
+  "private": true,
+  "expo-module": {
+    "ios": {
+      "modules": [
+        "CodepitReviewDiffModule"
+      ]
+    },
+    "android": {
+      "modules": [
+        "expo.modules.codepitreviewdiff.CodepitReviewDiffModule"
+      ]
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import type { EnvironmentTheme } from "@t3tools/contracts/server";
+import type { EnvironmentTheme } from "@codepit/contracts/server";
 import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -24,7 +24,7 @@ import {
   THEME_BLACK_FOREGROUND,
   THEME_WHITE_FOREGROUND,
   type ThemeRgbColor,
-} from "@t3tools/shared/themeColors";
+} from "@codepit/shared/themeColors";
 import {
   getThemeColorsForMode,
   getThemeModes,
@@ -40,14 +40,14 @@ import {
   renameTheme as renameSharedTheme,
   THEME_FILE_VERSION,
   type ThemeFile,
-} from "@t3tools/shared/themeFile";
+} from "@codepit/shared/themeFile";
 import {
   BUILT_IN_THEMES,
   EMBER_THEME,
   GROVE_THEME,
   IRIS_THEME,
   OCEAN_THEME,
-  T3_CHAT_THEME,
+  CODEPIT_CHAT_THEME,
   RESERVED_THEME_IDS,
   APP_THEME_VARIABLES,
   THEME_COLOR_ROLES,
@@ -57,7 +57,7 @@ import {
   type ThemeDefinition,
   type ThemeSyntax,
   type ThemeVariants,
-} from "@t3tools/shared/themePalettes";
+} from "@codepit/shared/themePalettes";
 import {
   CONTEXT_CHIP_ACCENTS,
   contextChipColorVariable,
@@ -68,14 +68,14 @@ import {
   markedTextEnglish,
   translatableError,
   type MarkedText,
-} from "@t3tools/client-runtime/errors";
+} from "@codepit/client-runtime/errors";
 import { appAtomRegistry, subscribeAtomChanges } from "./rpc/atomRegistry";
-import { COCKPIT_THEMES } from "./cockpit/cockpitThemes";
+import { CODEPIT_THEMES } from "./codepit/codepitThemes";
 import { applyThemeBackground } from "./themeBackground";
 import { applyThemeCss } from "./themeCss";
 import { themeServerEnvironmentThemesAtom } from "./state/server";
 
-export { EMBER_THEME, GROVE_THEME, IRIS_THEME, OCEAN_THEME, T3_CHAT_THEME, THEME_COLOR_ROLES };
+export { EMBER_THEME, GROVE_THEME, IRIS_THEME, OCEAN_THEME, CODEPIT_CHAT_THEME, THEME_COLOR_ROLES };
 export type { ThemeAppearance, ThemeColorRole, ThemeColors, ThemeDefinition, ThemeVariants };
 export {
   createVividThemeColors,
@@ -84,33 +84,33 @@ export {
   themeColorToHex,
   toCanonicalThemeColor,
   updateThemeColorFamily,
-} from "@t3tools/shared/themeColors";
+} from "@codepit/shared/themeColors";
 export {
   getThemeColorsForMode,
   getThemeModes,
   themeIdFromName,
   THEME_FILE_VERSION,
   withInstalledThemeId,
-} from "@t3tools/shared/themeFile";
+} from "@codepit/shared/themeFile";
 export type {
   ThemeCollection,
   ThemeColorOverrides,
   ThemeFile,
   ThemeVariantOverrides,
-} from "@t3tools/shared/themeFile";
+} from "@codepit/shared/themeFile";
 
-const T3_CHAT_THEME_ID = "t3-chat" as const;
+const CODEPIT_CHAT_THEME_ID = "codepit-chat" as const;
 const GROVE_THEME_ID = "grove" as const;
 const OCEAN_THEME_ID = "ocean" as const;
 const EMBER_THEME_ID = "ember" as const;
 const IRIS_THEME_ID = "iris" as const;
-export const CUSTOM_THEMES_STORAGE_KEY = "t3code:themes:v1";
-export const THEME_FOLLOW_SYSTEM_STORAGE_KEY = "t3code:theme-follow-system";
-export const THEME_APPEARANCE_MODE_STORAGE_KEY = "t3code:theme-appearance-mode";
-export const THEME_HALVES_STORAGE_KEY = "t3code:theme-halves:v1";
-const ENVIRONMENT_THEMES_STORAGE_KEY = "t3code:environment-themes:v1";
+export const CUSTOM_THEMES_STORAGE_KEY = "codepit:themes:v1";
+export const THEME_FOLLOW_SYSTEM_STORAGE_KEY = "codepit:theme-follow-system";
+export const THEME_APPEARANCE_MODE_STORAGE_KEY = "codepit:theme-appearance-mode";
+export const THEME_HALVES_STORAGE_KEY = "codepit:theme-halves:v1";
+const ENVIRONMENT_THEMES_STORAGE_KEY = "codepit:environment-themes:v1";
 
-const LEGACY_T3_CHAT_DARK_THEME_ID = "t3-chat-dark";
+const LEGACY_CODEPIT_CHAT_DARK_THEME_ID = "codepit-chat-dark";
 
 export const ThemePreference = Schema.String;
 export type ThemePreference = typeof ThemePreference.Type;
@@ -340,7 +340,7 @@ function environmentThemeDefinition(theme: EnvironmentTheme): ThemeDefinition {
 
 /**
  * Published palettes this client can render. Reserved ids are dropped here rather
- * than rendered: a published `t3-iris.json` would show this palette on its
+ * than rendered: a published `codepit-iris.json` would show this palette on its
  * card while "Use" resolved the built-in, and a published `dark.json` would
  * capture everyone whose stored preference is the stock `"dark"`.
  */
@@ -439,11 +439,11 @@ export function subscribeToCustomThemes(listener: () => void): () => void {
 }
 
 const LEGACY_THEME_ID_ALIASES: Readonly<Record<string, string>> = {
-  [LEGACY_T3_CHAT_DARK_THEME_ID]: T3_CHAT_THEME_ID,
-  "t3-grove": GROVE_THEME_ID,
-  "t3-ocean": OCEAN_THEME_ID,
-  "t3-ember": EMBER_THEME_ID,
-  "t3-iris": IRIS_THEME_ID,
+  [LEGACY_CODEPIT_CHAT_DARK_THEME_ID]: CODEPIT_CHAT_THEME_ID,
+  "codepit-grove": GROVE_THEME_ID,
+  "codepit-ocean": OCEAN_THEME_ID,
+  "codepit-ember": EMBER_THEME_ID,
+  "codepit-iris": IRIS_THEME_ID,
 };
 
 function normalizeThemeId(themeId: string): string {
@@ -453,7 +453,7 @@ function normalizeThemeId(themeId: string): string {
 }
 
 export function canonicalThemePreference(theme: string): string {
-  return theme === LEGACY_T3_CHAT_DARK_THEME_ID ? theme : normalizeThemeId(theme);
+  return theme === LEGACY_CODEPIT_CHAT_DARK_THEME_ID ? theme : normalizeThemeId(theme);
 }
 
 function themeIdFromPreference(theme: ThemePreference): string {
@@ -461,7 +461,7 @@ function themeIdFromPreference(theme: ThemePreference): string {
 }
 
 function legacyThemeMode(theme: ThemePreference): ThemeAppearance | null {
-  return theme === LEGACY_T3_CHAT_DARK_THEME_ID ? "dark" : null;
+  return theme === LEGACY_CODEPIT_CHAT_DARK_THEME_ID ? "dark" : null;
 }
 
 // Roles where index.css visibly differs from the shared palette mobile uses: the message
@@ -544,10 +544,10 @@ function applyContextChipVariables(root: HTMLElement, colors: ThemeColors): void
   }
 }
 
-// Codepit fork: Cockpit's themes resolve like built-in ones.
+// Codepit fork: Codepit's themes resolve like built-in ones.
 const BUILT_IN_THEME_DEFINITIONS: ReadonlyArray<ThemeDefinition> = [
   ...BUILT_IN_THEMES,
-  ...COCKPIT_THEMES,
+  ...CODEPIT_THEMES,
 ];
 
 export function getThemeDefinition(theme: ThemePreference): ThemeDefinition | null {

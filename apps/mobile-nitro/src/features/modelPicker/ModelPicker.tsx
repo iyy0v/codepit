@@ -1,28 +1,28 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import { rankModelPickerSearch } from "@t3tools/client-runtime/model-search";
+import { rankModelPickerSearch } from "@codepit/client-runtime/model-search";
 import {
   isReasoningSelect,
   selectableProviderOptionChoices,
-} from "@t3tools/client-runtime/model-traits";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import { resolveUnstartedThreadModelSelection } from "@t3tools/client-runtime/state/unstarted-thread-model";
-import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import { managedRuntimeModeDenial } from "@t3tools/contracts/managedPolicy";
-import type { ProviderOptionDescriptor } from "@t3tools/contracts/model";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
-import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
-import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
+} from "@codepit/client-runtime/model-traits";
+import { runAtomCommand } from "@codepit/client-runtime/state/runtime";
+import { resolveUnstartedThreadModelSelection } from "@codepit/client-runtime/state/unstarted-thread-model";
+import type { EnvironmentId, ProjectId, ThreadId } from "@codepit/contracts/baseSchemas";
+import { managedRuntimeModeDenial } from "@codepit/contracts/managedPolicy";
+import type { ProviderOptionDescriptor } from "@codepit/contracts/model";
+import type { ModelSelection } from "@codepit/contracts/modelSelection";
+import type { RuntimeMode } from "@codepit/contracts/providerPolicy";
+import { DEFAULT_SERVER_SETTINGS } from "@codepit/contracts/settings";
 import {
   getProviderOptionCurrentLabel,
   getProviderOptionCurrentValue,
-} from "@t3tools/shared/model";
-import { themeColorWithAlpha } from "@t3tools/shared/mobileTheme";
+} from "@codepit/shared/model";
+import { themeColorWithAlpha } from "@codepit/shared/mobileTheme";
 import {
   modelFavoriteChanges,
   resolveModelFavoriteSlug,
   resolveModelPreferences,
-} from "@t3tools/shared/serverSettings";
-import { T3UIKit } from "app-t3uikit";
+} from "@codepit/shared/serverSettings";
+import { CodepitUIKit } from "app-codepituikit";
 import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
 import {
@@ -1096,8 +1096,8 @@ function ModelPickerContent() {
   );
 }
 
-let native: T3UIKit | undefined;
-const uikit = () => (native ??= new T3UIKit());
+let native: CodepitUIKit | undefined;
+const uikit = () => (native ??= new CodepitUIKit());
 let sheet: ViewController | undefined;
 
 function presentModelSheet(target: PickerTarget): void {

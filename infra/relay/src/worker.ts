@@ -123,14 +123,14 @@ export const layer = Api.make(
         (value) => Redacted.value(value).trim().length > 0,
       ),
     );
-    const t3ChatLinkSecret = Option.getOrUndefined(
+    const codepitChatLinkSecret = Option.getOrUndefined(
       Option.filter(
-        yield* Config.option(Config.Redacted("T3CHAT_LINK_SECRET")),
+        yield* Config.option(Config.Redacted("CodepitCHAT_LINK_SECRET")),
         (value) => Redacted.value(value).trim().length > 0,
       ),
     );
-    const t3ChatBaseUrl = yield* Config.String("T3CHAT_URL").pipe(
-      Config.withDefault("https://t3.chat"),
+    const codepitChatBaseUrl = yield* Config.String("CodepitCHAT_URL").pipe(
+      Config.withDefault("https://codepit.invalid"),
     );
 
     const cloudMintPrivateKey = yield* cloudMintKeyPair.privateKey;
@@ -257,8 +257,8 @@ export const layer = Api.make(
         legacyManagedEndpointCleanupMode,
         ...(legacyTunnelGraceMinutes === undefined ? {} : { legacyTunnelGraceMinutes }),
         managedEndpointConnectorTokenKey: yield* connectorTokenKey,
-        ...(t3ChatLinkSecret
-          ? { t3Chat: { baseUrl: t3ChatBaseUrl, linkSecret: t3ChatLinkSecret } }
+        ...(codepitChatLinkSecret
+          ? { codepitChat: { baseUrl: codepitChatBaseUrl, linkSecret: codepitChatLinkSecret } }
           : {}),
       });
     });
@@ -601,7 +601,7 @@ export const layer = Api.make(
           Layer.unwrap(
             Effect.map(RelayObservability, (observability) =>
               Axiom.Telemetry({
-                serviceName: "t3code-relay",
+                serviceName: "codepit-relay",
                 token: observability.workerIngestToken,
                 traces: observability.traces,
               }),

@@ -1,24 +1,24 @@
 import * as Dialog from "../../components/ui/Dialog";
 import { useAtomValue } from "@effect/atom-react";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopeThreadRef } from "@codepit/client-runtime/environment";
 import {
   resolveHandoffEndpoints,
   resolveModelSwitchLabel,
   type HandoffEndpoints,
-} from "@t3tools/client-runtime/handoff";
-import { resolveModelShortName } from "@t3tools/client-runtime/provider-clients";
+} from "@codepit/client-runtime/handoff";
+import { resolveModelShortName } from "@codepit/client-runtime/provider-clients";
 import {
   normalizeProviderAccentColor,
   resolveProviderInstanceDisplayName,
   shouldShowInstanceBadge,
-} from "@t3tools/client-runtime/state/provider-instance-display";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+} from "@codepit/client-runtime/state/provider-instance-display";
+import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
 import type {
   OrchestrationV2ModelSwitch,
   OrchestrationV2ProjectedTurnItem,
-} from "@t3tools/contracts/orchestrationV2";
-import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import { resolveEnvironmentMachineKind, type ServerProvider } from "@t3tools/contracts/server";
+} from "@codepit/contracts/orchestrationV2";
+import type { ProviderInstanceId } from "@codepit/contracts/providerInstance";
+import { resolveEnvironmentMachineKind, type ServerProvider } from "@codepit/contracts/server";
 import * as Atom from "effect/reactivity/Atom";
 import { useGT } from "gt-react-native";
 import { useMemo } from "react";
@@ -75,7 +75,7 @@ export function ThreadMovedDivider(props: {
         size={12}
         tintColorClassName="accent-foreground-muted"
       />
-      <Text numberOfLines={1} className="shrink font-t3-medium text-xs text-foreground-muted">
+      <Text numberOfLines={1} className="shrink font-codepit-medium text-xs text-foreground-muted">
         {environment.label}
       </Text>
     </View>

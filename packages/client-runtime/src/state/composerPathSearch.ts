@@ -1,4 +1,4 @@
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
 
 export interface ComposerPathSearchEntry {
   readonly path: string;

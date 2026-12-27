@@ -1,12 +1,12 @@
-import type { ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ProjectId } from "@codepit/contracts/baseSchemas";
 import {
   MAX_SCRIPT_ID_LENGTH,
   SCRIPT_RUN_COMMAND_PATTERN,
   type KeybindingCommand,
-} from "@t3tools/contracts/keybindings";
-import type { ProjectScript } from "@t3tools/contracts/project";
-import type { ServerSettings } from "@t3tools/contracts/settings";
-import { resolveProjectScripts } from "@t3tools/shared/projectScripts";
+} from "@codepit/contracts/keybindings";
+import type { ProjectScript } from "@codepit/contracts/project";
+import type { ServerSettings } from "@codepit/contracts/settings";
+import { resolveProjectScripts } from "@codepit/shared/projectScripts";
 import * as Schema from "effect/Schema";
 const isScriptRunCommand = Schema.is(SCRIPT_RUN_COMMAND_PATTERN);
 

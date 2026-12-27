@@ -1,64 +1,64 @@
-import { leadingBoundary } from "@t3tools/client-runtime/composer-editor/inline-context-references";
+import { leadingBoundary } from "@codepit/client-runtime/composer-editor/inline-context-references";
 import { useAtomValue } from "@effect/atom-react";
 import {
   formatComposerModelMention,
   type ComposerModelMentionOccurrence,
-} from "@t3tools/client-runtime/composer-model-mentions";
+} from "@codepit/client-runtime/composer-model-mentions";
 import {
   type ComposerTriggerSnapshot,
   continueComposerTrigger,
   sameComposerTrigger,
-} from "@t3tools/client-runtime/composer-editor/trigger-continuation";
+} from "@codepit/client-runtime/composer-editor/trigger-continuation";
 import {
   isProviderSkillUserInvocable,
   providerSkillInstructions,
   resolveProviderSkillsForCwd,
-} from "@t3tools/client-runtime/providerSkills";
-import { executeAtomQuery } from "@t3tools/client-runtime/state/runtime";
+} from "@codepit/client-runtime/providerSkills";
+import { executeAtomQuery } from "@codepit/client-runtime/state/runtime";
 import {
   type ActiveTurnComposerAction,
   composerRunsDraftLocally,
   FORK_UNAVAILABLE,
-} from "@t3tools/client-runtime/state/composer-dispatch";
+} from "@codepit/client-runtime/state/composer-dispatch";
 import type {
   ThreadPendingApproval,
   ThreadPendingUserInput,
-} from "@t3tools/client-runtime/state/thread-requests";
-import { isBackgroundWorkRefusal } from "@t3tools/client-runtime/state/thread-execution";
-import { parseCodexFeedbackCommand } from "@t3tools/client-runtime/state/threads";
+} from "@codepit/client-runtime/state/thread-requests";
+import { isBackgroundWorkRefusal } from "@codepit/client-runtime/state/thread-execution";
+import { parseCodexFeedbackCommand } from "@codepit/client-runtime/state/threads";
 import {
   pastedTextDisposition,
   replaceTextSelection,
   wouldTextPasteExceedLimit,
   PASTED_TEXT_ATTACHMENT_THRESHOLD_BYTES,
-} from "@t3tools/client-runtime/text-paste";
-import type { AssistantCitation } from "@t3tools/contracts/assistantCitations";
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+} from "@codepit/client-runtime/text-paste";
+import type { AssistantCitation } from "@codepit/contracts/assistantCitations";
+import { AuthOrchestrationOperateScope } from "@codepit/contracts/auth";
 import {
   type ChatAttachment,
   PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
-} from "@t3tools/contracts/chatAttachment";
+} from "@codepit/contracts/chatAttachment";
 import type {
   ComposerContextRecord,
   OrchestrationMessageContext,
-} from "@t3tools/contracts/composerContext";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import type { OrchestrationV2PromptSuggestion } from "@t3tools/contracts/orchestrationV2";
+} from "@codepit/contracts/composerContext";
+import type { ScopedThreadRef } from "@codepit/contracts/environment";
+import type { OrchestrationV2PromptSuggestion } from "@codepit/contracts/orchestrationV2";
 import {
   collectAssistantCitations,
   serializeAssistantCitation,
   withAssistantCitationComment,
-} from "@t3tools/shared/assistantCitations";
+} from "@codepit/shared/assistantCitations";
 import {
   collectComposerContextReferences,
   isInsideMarkdownCode,
   restoreAttachmentOnlyBootstrapPrompt,
-} from "@t3tools/shared/composerContextReferences";
+} from "@codepit/shared/composerContextReferences";
 import {
   collectComposerInlineTokens,
   resolveComposerChipRange,
   type ComposerInlineToken,
-} from "@t3tools/shared/composerInlineTokens";
+} from "@codepit/shared/composerInlineTokens";
 import {
   type ComposerTrigger,
   isClearComposerCommand,
@@ -66,10 +66,10 @@ import {
   isTriggerAtPromptStart,
   parseSideChatCommand,
   replaceTextRange,
-} from "@t3tools/shared/composerTrigger";
-import { voiceMessageDuration } from "@t3tools/shared/speech";
-import { isUsageLimitsCommand } from "@t3tools/shared/usageLimits";
-import { trimMessageText } from "@t3tools/shared/model";
+} from "@codepit/shared/composerTrigger";
+import { voiceMessageDuration } from "@codepit/shared/speech";
+import { isUsageLimitsCommand } from "@codepit/shared/usageLimits";
+import { trimMessageText } from "@codepit/shared/model";
 import { msg } from "gt-i18n";
 import * as Cause from "effect/Cause";
 import * as Atom from "effect/reactivity/Atom";
@@ -180,7 +180,7 @@ import {
   pastedSecretReferenceFiles,
   pastedSecretsInEdit,
   secretRequestPrivacyNote,
-} from "@t3tools/client-runtime/secret-request";
+} from "@codepit/client-runtime/secret-request";
 import {
   assistantCitationDraftWithinLimit,
   goToCitedMessage,

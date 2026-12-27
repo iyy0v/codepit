@@ -3,12 +3,12 @@ import {
   canEditPullRequestChangeRequest,
   canEditPullRequestComment,
   canEditPullRequestMaintainerEdits,
-} from "@t3tools/client-runtime/pull-request-editing";
+} from "@codepit/client-runtime/pull-request-editing";
 import {
   canReactPullRequestComment,
   canReactPullRequestDescription,
-} from "@t3tools/client-runtime/pull-request-reactions";
-import type { PullRequestComment, PullRequestDetail } from "@t3tools/contracts/pullRequest";
+} from "@codepit/client-runtime/pull-request-reactions";
+import type { PullRequestComment, PullRequestDetail } from "@codepit/contracts/pullRequest";
 import { usePullRequestConnected } from "./usePullRequestConnected";
 import { composerPullRequests } from "../../state/pull-requests";
 import { pullRequestTarget, type PullRequestParams } from "./usePullRequestDiff";

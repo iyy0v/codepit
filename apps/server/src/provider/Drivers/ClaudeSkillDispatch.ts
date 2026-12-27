@@ -1,5 +1,5 @@
-import type { ServerProviderSkill } from "@t3tools/contracts/server";
-import { SKILL_MENTION_PATTERN } from "@t3tools/shared/composerInlineTokens";
+import type { ServerProviderSkill } from "@codepit/contracts/server";
+import { SKILL_MENTION_PATTERN } from "@codepit/shared/composerInlineTokens";
 
 /**
  * Claude expands one skill per message only when `/name` starts the text block.

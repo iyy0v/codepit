@@ -1,20 +1,20 @@
-import { EnvironmentSupervisor } from "@t3tools/client-runtime/connection";
-import { managedCapabilityDenial } from "@t3tools/client-runtime/contract-labels";
-import { findErrorTraceId } from "@t3tools/client-runtime/errors";
-import { ManagedRelay, relayRequestFailureDetail } from "@t3tools/client-runtime/relay";
-import { executeConnectedEnvironmentHttpRequest } from "@t3tools/client-runtime/state/environmentHttpAuth";
-import { createEnvironmentCommand } from "@t3tools/client-runtime/state/runtime";
-import { AuthRelayConfigureScope, AuthRelayWriteScope } from "@t3tools/contracts/auth";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { EnvironmentSupervisor } from "@codepit/client-runtime/connection";
+import { managedCapabilityDenial } from "@codepit/client-runtime/contract-labels";
+import { findErrorTraceId } from "@codepit/client-runtime/errors";
+import { ManagedRelay, relayRequestFailureDetail } from "@codepit/client-runtime/relay";
+import { executeConnectedEnvironmentHttpRequest } from "@codepit/client-runtime/state/environmentHttpAuth";
+import { createEnvironmentCommand } from "@codepit/client-runtime/state/runtime";
+import { AuthRelayConfigureScope, AuthRelayWriteScope } from "@codepit/contracts/auth";
+import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
 import {
   EnvironmentHttpBadRequestError,
   EnvironmentHttpConflictError,
   EnvironmentHttpForbiddenError,
   EnvironmentHttpInternalServerError,
   EnvironmentHttpUnauthorizedError,
-} from "@t3tools/contracts/environmentConnectHttp";
-import { EnvironmentCloudEndpointUnavailableError } from "@t3tools/contracts/environmentHttp";
-import { RelayOkResponse, type RelayManagedEndpointProviderKind } from "@t3tools/contracts/relay";
+} from "@codepit/contracts/environmentConnectHttp";
+import { EnvironmentCloudEndpointUnavailableError } from "@codepit/contracts/environmentHttp";
+import { RelayOkResponse, type RelayManagedEndpointProviderKind } from "@codepit/contracts/relay";
 import type * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";

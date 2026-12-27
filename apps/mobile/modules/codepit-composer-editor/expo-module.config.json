@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["CodepitComposerEditorModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.codepitcomposereditor.CodepitComposerEditorModule"]
+  }
+}

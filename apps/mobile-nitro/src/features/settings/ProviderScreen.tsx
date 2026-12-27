@@ -12,7 +12,7 @@ import {
   withCodexSetupMode,
   withProviderAccentColor,
   withProviderEnabled,
-} from "@t3tools/client-runtime/provider-instance-settings";
+} from "@codepit/client-runtime/provider-instance-settings";
 import {
   applyProviderDraft,
   clearedProviderDraft,
@@ -25,18 +25,18 @@ import {
   withoutProviderDraftText,
   withProviderDraftArguments,
   withProviderDraftText,
-} from "@t3tools/client-runtime/provider-instance-draft";
+} from "@codepit/client-runtime/provider-instance-draft";
 import {
   getProviderRestartNotice,
   isProviderUpdateActive,
-} from "@t3tools/client-runtime/provider-update";
-import { providerPageStatus } from "@t3tools/client-runtime/provider-page-text";
-import { normalizeProviderAccentColor } from "@t3tools/client-runtime/state/provider-instance-display";
-import type { ProviderSecretSetting } from "@t3tools/client-runtime/provider-secret-forms";
-import { groupIconColorLabels } from "@t3tools/client-runtime/thread-group-editor";
-import { ProjectIconColor } from "@t3tools/contracts/project";
-import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import { PROJECT_ICON_COLORS } from "@t3tools/shared/mobileTheme";
+} from "@codepit/client-runtime/provider-update";
+import { providerPageStatus } from "@codepit/client-runtime/provider-page-text";
+import { normalizeProviderAccentColor } from "@codepit/client-runtime/state/provider-instance-display";
+import type { ProviderSecretSetting } from "@codepit/client-runtime/provider-secret-forms";
+import { groupIconColorLabels } from "@codepit/client-runtime/thread-group-editor";
+import { ProjectIconColor } from "@codepit/contracts/project";
+import type { ProviderInstanceId } from "@codepit/contracts/providerInstance";
+import { PROJECT_ICON_COLORS } from "@codepit/shared/mobileTheme";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { msg } from "gt-i18n";
 import { type StackNavigationProp, useNavigation, useRoute } from "nitro-ui-navigation";
@@ -451,7 +451,7 @@ function ProviderDetail(props: {
               footer={
                 (row.driver === "grok" ? provider?.unavailableReason : undefined) ??
                 m(
-                  msg`This provider uses ${{ driver: String(row.driver) }}, which this version of T3 Code doesn't include. Its settings are kept.`,
+                  msg`This provider uses ${{ driver: String(row.driver) }}, which this version of Codepit doesn't include. Its settings are kept.`,
                 )
               }
             >

@@ -1,23 +1,23 @@
 import { errorDisplayMessage } from "./errors/translatable.ts";
-import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
-import { SecretReference, type SecretProviderId } from "@t3tools/contracts/secretReference";
+import type { OrchestrationV2TurnItem } from "@codepit/contracts/orchestrationV2";
+import { SecretReference, type SecretProviderId } from "@codepit/contracts/secretReference";
 import {
   secretRequestPageUrl,
   type SecretRequestAnswerInput,
-} from "@t3tools/contracts/secretRequest";
-import type { ServerConfig } from "@t3tools/contracts/server";
-import type { ServerSettings } from "@t3tools/contracts/settings";
+} from "@codepit/contracts/secretRequest";
+import type { ServerConfig } from "@codepit/contracts/server";
+import type { ServerSettings } from "@codepit/contracts/settings";
 import {
   isSecretReference,
   type SettingsSecretValue,
-} from "@t3tools/contracts/settingsSecretValue";
-import { builtInSecretProviderDefinitions } from "@t3tools/secret-provider-definitions/registry";
+} from "@codepit/contracts/settingsSecretValue";
+import { builtInSecretProviderDefinitions } from "@codepit/secret-provider-definitions/registry";
 import {
   formatComposerContextHref,
   markdownLinkExclusionRanges,
   toComposerContextId,
-} from "@t3tools/shared/composerContextReferences";
-import { textDirection, type TextDirection } from "@t3tools/shared/textDirection";
+} from "@codepit/shared/composerContextReferences";
+import { textDirection, type TextDirection } from "@codepit/shared/textDirection";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { mSource, msg, type Msg } from "gt-i18n";
@@ -498,12 +498,12 @@ const PASTED_KEY_SHAPES: ReadonlyArray<PastedKeyShape> = [
   {
     name: "OPENAI_API_KEY",
     pattern:
-      /^(sk-(?:proj|svcacct|admin)-)(?:[A-Za-z0-9_-]{74}|[A-Za-z0-9_-]{58})T3BlbkFJ(?:[A-Za-z0-9_-]{74}|[A-Za-z0-9_-]{58})$/,
+      /^(sk-(?:proj|svcacct|admin)-)(?:[A-Za-z0-9_-]{74}|[A-Za-z0-9_-]{58})CodepitBlbkFJ(?:[A-Za-z0-9_-]{74}|[A-Za-z0-9_-]{58})$/,
     body: "alnum",
   },
   {
     name: "OPENAI_API_KEY",
-    pattern: /^(sk-)[A-Za-z0-9]{20}T3BlbkFJ[A-Za-z0-9]{20}$/,
+    pattern: /^(sk-)[A-Za-z0-9]{20}CodepitBlbkFJ[A-Za-z0-9]{20}$/,
     body: "alnum",
   },
   { name: "GITHUB_TOKEN", pattern: /^(gh[pousr]_)[A-Za-z0-9]{36}$/, body: "alnum" },

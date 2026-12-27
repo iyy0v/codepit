@@ -7,14 +7,14 @@ import {
   SecretRef,
   type ProjectId,
   type ThreadId,
-} from "@t3tools/contracts/baseSchemas";
-import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
-import type { SecretReference } from "@t3tools/contracts/secretReference";
+} from "@codepit/contracts/baseSchemas";
+import type { OrchestrationV2TurnItem } from "@codepit/contracts/orchestrationV2";
+import type { SecretReference } from "@codepit/contracts/secretReference";
 import {
   SecretRequestError,
   type SecretRequestAnswerInput,
-} from "@t3tools/contracts/secretRequest";
-import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
+} from "@codepit/contracts/secretRequest";
+import * as SecretResolver from "@codepit/secret-provider-core/server/SecretResolver";
 
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -103,7 +103,7 @@ export class SecretRequests extends Context.Service<
       } & ({ readonly value: string } | { readonly reference: SecretReference }),
     ) => Effect.Effect<string, SecretRequestError>;
   }
->()("t3/secrets/SecretRequests") {}
+>()("codepit/secrets/SecretRequests") {}
 
 const make = Effect.gen(function* () {
   const store = yield* ServerSecretStore.ServerSecretStore;

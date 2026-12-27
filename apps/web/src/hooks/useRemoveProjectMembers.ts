@@ -1,7 +1,7 @@
-import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { planProjectRemoval } from "@t3tools/client-runtime/state/projects";
-import { mapAtomCommandResult, settlePromise } from "@t3tools/client-runtime/state/runtime";
-import { shellSnapshotSequence } from "@t3tools/client-runtime/state/shell";
+import { scopeProjectRef, scopeThreadRef } from "@codepit/client-runtime/environment";
+import { planProjectRemoval } from "@codepit/client-runtime/state/projects";
+import { mapAtomCommandResult, settlePromise } from "@codepit/client-runtime/state/runtime";
+import { shellSnapshotSequence } from "@codepit/client-runtime/state/shell";
 import { useGT, useMessages } from "gt-react";
 
 import { DraftId, useComposerDraftStore } from "../composerDraftStore";

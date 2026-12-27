@@ -9,11 +9,11 @@ import {
   retainLoadedAssetUrl,
   retainShownAssetUrl,
   type ShownAssetUrl,
-} from "@t3tools/client-runtime/state/assets";
-import type { EnvironmentConnectionPhase } from "@t3tools/client-runtime/connection";
-import { executeAtomQuery } from "@t3tools/client-runtime/state/runtime";
-import type { AssetResource } from "@t3tools/contracts/assets";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+} from "@codepit/client-runtime/state/assets";
+import type { EnvironmentConnectionPhase } from "@codepit/client-runtime/connection";
+import { executeAtomQuery } from "@codepit/client-runtime/state/runtime";
+import type { AssetResource } from "@codepit/contracts/assets";
+import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";

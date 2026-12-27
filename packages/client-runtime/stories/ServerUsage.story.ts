@@ -1,5 +1,5 @@
-import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
-import { UsageDay, type UsagePricing, type UsageSummaryInput } from "@t3tools/contracts/usage";
+import { DEFAULT_SERVER_SETTINGS } from "@codepit/contracts/settings";
+import { UsageDay, type UsagePricing, type UsageSummaryInput } from "@codepit/contracts/usage";
 import { describe, expect, it } from "@effect/vitest";
 
 import * as Story from "../testkit/story/Story.ts";

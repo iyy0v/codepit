@@ -1,8 +1,8 @@
-import { BUILT_IN_THEMES } from "@t3tools/shared/themePalettes";
+import { BUILT_IN_THEMES } from "@codepit/shared/themePalettes";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { MonitorIcon, MoonIcon, PaletteIcon, SunIcon } from "lucide-react";
 
-import { COCKPIT_THEMES } from "../cockpit/cockpitThemes";
+import { CODEPIT_THEMES } from "../codepit/codepitThemes";
 import type { MessageResolver } from "../i18n/messages";
 import { useCustomThemes } from "../hooks/useCustomThemes";
 import { useEnvironmentThemeDefinitions } from "../hooks/useEnvironmentTheme";
@@ -38,7 +38,7 @@ export function notifyThemeSaveFailure(m: MessageResolver): void {
   );
 }
 
-/** Every theme card: the standard look, Cockpit and built-in themes, then saved and published ones. */
+/** Every theme card: the standard look, Codepit and built-in themes, then saved and published ones. */
 // Reads its own source hooks so the compiler caches the cards on them. Taking the
 // sources as arguments would leave it hook-free, and the compiler would cache nothing.
 export function useThemeCards() {
@@ -47,7 +47,7 @@ export function useThemeCards() {
   const seen = new Set<string>();
   return [
     ...STANDARD_THEME_CARDS.map((card) => ({ ...card, id: null })),
-    ...[...COCKPIT_THEMES, ...BUILT_IN_THEMES, ...customThemes, ...environmentThemes]
+    ...[...CODEPIT_THEMES, ...BUILT_IN_THEMES, ...customThemes, ...environmentThemes]
       .filter((definition) => {
         if (seen.has(definition.id)) return false;
         seen.add(definition.id);

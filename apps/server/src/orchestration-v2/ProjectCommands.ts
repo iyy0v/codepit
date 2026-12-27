@@ -1,15 +1,15 @@
-import { graphemeSegmenter } from "@t3tools/shared/graphemes";
+import { graphemeSegmenter } from "@codepit/shared/graphemes";
 
-import { type CommandId, type EventId, ProjectId } from "@t3tools/contracts/baseSchemas";
-import type { ThreadEnvMode } from "@t3tools/contracts/environment";
-import { MAX_SCRIPT_ID_LENGTH, SCRIPT_RUN_COMMAND_PATTERN } from "@t3tools/contracts/keybindings";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import { type CommandId, type EventId, ProjectId } from "@codepit/contracts/baseSchemas";
+import type { ThreadEnvMode } from "@codepit/contracts/environment";
+import { MAX_SCRIPT_ID_LENGTH, SCRIPT_RUN_COMMAND_PATTERN } from "@codepit/contracts/keybindings";
+import type { ModelSelection } from "@codepit/contracts/modelSelection";
 import type {
   ProjectIconOverride,
   ProjectScript,
   ProjectTrackedFolder,
-} from "@t3tools/contracts/project";
-import { countProjectMonogramGraphemes } from "@t3tools/shared/projectMonogram";
+} from "@codepit/contracts/project";
+import { countProjectMonogramGraphemes } from "@codepit/shared/projectMonogram";
 import * as DateTime from "effect/DateTime";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";

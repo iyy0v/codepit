@@ -1,16 +1,16 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
-import { CommandId, MessageId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import { CommandId, MessageId, ProjectId, ThreadId } from "@codepit/contracts/baseSchemas";
+import type { ModelSelection } from "@codepit/contracts/modelSelection";
 import type {
   OrchestrationV2Command,
   ProviderReplayEntry,
-} from "@t3tools/contracts/orchestrationV2";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import * as IdAllocator from "@t3tools/provider-core/server/IdAllocator";
-import { readProviderReplayTranscript } from "@t3tools/provider-testing/replayTranscript";
-import { checkpointWorkspace } from "@t3tools/provider-testing/replayWorkspace";
+} from "@codepit/contracts/orchestrationV2";
+import { ProviderInstanceId } from "@codepit/contracts/providerInstance";
+import * as IdAllocator from "@codepit/provider-core/server/IdAllocator";
+import { readProviderReplayTranscript } from "@codepit/provider-testing/replayTranscript";
+import { checkpointWorkspace } from "@codepit/provider-testing/replayWorkspace";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 

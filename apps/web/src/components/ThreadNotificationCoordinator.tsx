@@ -4,15 +4,15 @@ import {
   type EnvironmentThreadShell,
   type PendingSubagentRequest,
   presentThreadShell,
-} from "@t3tools/client-runtime/state/models";
-import { resolveThreadAlertKinds } from "@t3tools/client-runtime/state/thread-alert-kinds";
-import { isShownUnderParent } from "@t3tools/client-runtime/state/threads";
+} from "@codepit/client-runtime/state/models";
+import { resolveThreadAlertKinds } from "@codepit/client-runtime/state/thread-alert-kinds";
+import { isShownUnderParent } from "@codepit/client-runtime/state/threads";
 import type { AnyRouter } from "@tanstack/react-router";
-import { parseThreadKey, threadKey } from "@t3tools/client-runtime/state/entities";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
-import { monitorHoldsWakeCompletion } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
-import type { ClientSettings } from "@t3tools/contracts/settings";
+import { parseThreadKey, threadKey } from "@codepit/client-runtime/state/entities";
+import type { EnvironmentId, ThreadId } from "@codepit/contracts/baseSchemas";
+import type { OrchestrationV2ThreadShell } from "@codepit/contracts/orchestrationV2";
+import { monitorHoldsWakeCompletion } from "@codepit/shared/orchestrationV2PendingBackgroundWork";
+import type { ClientSettings } from "@codepit/contracts/settings";
 import * as Option from "effect/Option";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import {
@@ -41,7 +41,7 @@ import { resolveBackgroundThreadRequest } from "./backgroundThreadAnnouncement";
 import {
   resolveThreadListStatus,
   type ThreadListStatus,
-} from "@t3tools/client-runtime/state/thread-status";
+} from "@codepit/client-runtime/state/thread-status";
 import {
   createThreadNotificationGate,
   isSnoozedForNotification,
@@ -50,7 +50,7 @@ import {
 } from "./ThreadNotificationCoordinator.logic";
 import { isThreadPoppedOut, isThreadPopoutFocused, revealThreadPopout } from "../threadPopoutStore";
 import { toastManager } from "./ui/toast";
-import { selectProjectGroupingSettings } from "@t3tools/client-runtime/state/project-grouping";
+import { selectProjectGroupingSettings } from "@codepit/client-runtime/state/project-grouping";
 import {
   buildSidebarProjectSnapshots,
   resolveSidebarProjectScope,
@@ -58,10 +58,10 @@ import {
 import { useUiStateStore } from "../uiStateStore";
 import { environmentProjects } from "../state/projects";
 import { primaryEnvironmentIdAtom } from "../state/primaryEnvironment";
-import { findAgentTab, readCockpitState } from "../cockpit/cockpitStore";
+import { findAgentTab, readCodepitState } from "../codepit/codepitStore";
 
-function cockpitNotificationBody(threadId: string, title: string): string {
-  const owner = findAgentTab(readCockpitState().workspaces, { threadId });
+function codepitNotificationBody(threadId: string, title: string): string {
+  const owner = findAgentTab(readCodepitState().workspaces, { threadId });
   return owner ? `${owner.workspace.name} · ${title}` : title;
 }
 
@@ -245,7 +245,7 @@ export function startThreadNotifications(
     pending.clear();
     clearBadge();
   };
-  // macOS can focus T3 before Notification Center finishes delivery. Withdrawing then
+  // macOS can focus Codepit before Notification Center finishes delivery. Withdrawing then
   // leaves an empty banner with no click target. Let the user open or dismiss it.
   const clearOnFocus = macDesktop ? clearBadge : clearPending;
 
@@ -347,8 +347,8 @@ export function startThreadNotifications(
     const tag = threadNotificationTag(environmentId, thread.id);
     try {
       const notification = new Notification(title, {
-        // Codepit: name the cockpit workspace, since several agents often share a title.
-        body: cockpitNotificationBody(thread.id, thread.title),
+        // Codepit: name the codepit workspace, since several agents often share a title.
+        body: codepitNotificationBody(thread.id, thread.title),
         // Closing the previous banner must not withdraw its replacement with the same native ID.
         tag: windows || macDesktop ? `${tag}-${(notificationSequence += 1)}` : tag,
         silent: true,

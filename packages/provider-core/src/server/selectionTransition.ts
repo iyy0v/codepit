@@ -1,5 +1,5 @@
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
-import type { OrchestrationV2ProviderCapabilities } from "@t3tools/contracts/orchestrationV2";
+import type { ModelSelection } from "@codepit/contracts/modelSelection";
+import type { OrchestrationV2ProviderCapabilities } from "@codepit/contracts/orchestrationV2";
 
 export interface ProviderSelectionTransitionInput {
   readonly current: ModelSelection;

@@ -1,5 +1,5 @@
-import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
-import { defineProviderClient } from "@t3tools/provider-core/client";
+import { ProviderDriverKind } from "@codepit/contracts/providerInstance";
+import { defineProviderClient } from "@codepit/provider-core/client";
 
 import { CursorSettings } from "./settings.ts";
 

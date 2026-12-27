@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { PastedTextAttachmentSource } from "@t3tools/contracts/chatAttachment";
+import { EnvironmentId } from "@codepit/contracts/baseSchemas";
+import { PastedTextAttachmentSource } from "@codepit/contracts/chatAttachment";
 
 export const DraftComposerImageAttachmentSchema = Schema.Struct({
   id: Schema.String,

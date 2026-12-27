@@ -55,29 +55,29 @@ html[data-mobile-composer-route-transition="true"]::view-transition-new(root) {
   animation: none;
 }
 
-html[data-mobile-composer-route-transition="true"]::view-transition-group(t3-mobile-composer) {
+html[data-mobile-composer-route-transition="true"]::view-transition-group(codepit-mobile-composer) {
   animation-duration: var(--mobile-composer-transition-duration);
   animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-html[data-mobile-composer-route-transition="true"]::view-transition-image-pair(t3-mobile-composer) {
+html[data-mobile-composer-route-transition="true"]::view-transition-image-pair(codepit-mobile-composer) {
   isolation: isolate;
 }
 
-html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobile-composer) {
-  animation: t3-mobile-composer-old var(--mobile-composer-transition-duration) linear both;
+html[data-mobile-composer-route-transition="true"]::view-transition-old(codepit-mobile-composer) {
+  animation: codepit-mobile-composer-old var(--mobile-composer-transition-duration) linear both;
   mix-blend-mode: normal;
 }
 
-html[data-mobile-composer-route-transition="true"]::view-transition-new(t3-mobile-composer) {
-  animation: t3-mobile-composer-new var(--mobile-composer-transition-duration) linear both;
+html[data-mobile-composer-route-transition="true"]::view-transition-new(codepit-mobile-composer) {
+  animation: codepit-mobile-composer-new var(--mobile-composer-transition-duration) linear both;
   mix-blend-mode: normal;
 }
 
 /* The expanded and compact composers have different internal layouts. Use a
    brief crossfade while their shared wrapper moves so the layout change does
    not read as a single-frame cut. */
-@keyframes t3-mobile-composer-old {
+@keyframes codepit-mobile-composer-old {
   0%,
   35% {
     opacity: 1;
@@ -88,7 +88,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-new(t3-mobil
   }
 }
 
-@keyframes t3-mobile-composer-new {
+@keyframes codepit-mobile-composer-new {
   0%,
   35% {
     opacity: 0;
@@ -99,17 +99,17 @@ html[data-mobile-composer-route-transition="true"]::view-transition-new(t3-mobil
   }
 }
 
-html[data-mobile-composer-route-transition="true"]::view-transition-group(t3-mobile-draft-headline) {
+html[data-mobile-composer-route-transition="true"]::view-transition-group(codepit-mobile-draft-headline) {
   animation-duration: var(--mobile-composer-transition-duration);
 }
 
-html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobile-draft-headline) {
-  animation: t3-mobile-draft-headline-exit var(--mobile-composer-transition-duration)
+html[data-mobile-composer-route-transition="true"]::view-transition-old(codepit-mobile-draft-headline) {
+  animation: codepit-mobile-draft-headline-exit var(--mobile-composer-transition-duration)
     cubic-bezier(0.4, 0, 1, 1) both;
   mix-blend-mode: normal;
 }
 
-@keyframes t3-mobile-draft-headline-exit {
+@keyframes codepit-mobile-draft-headline-exit {
   from {
     opacity: 1;
     transform: translateY(0);
@@ -513,10 +513,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 
 /* Paint find results without changing rendered markdown or copied text. File find has its own
    names and marker, so it and thread find can be open at the same time. */
-[data-thread-find-highlights]::highlight(t3-thread-find),
-[data-thread-find-highlights] ::highlight(t3-thread-find),
-[data-file-find-highlights]::highlight(t3-file-find),
-[data-file-find-highlights] ::highlight(t3-file-find) {
+[data-thread-find-highlights]::highlight(codepit-thread-find),
+[data-thread-find-highlights] ::highlight(codepit-thread-find),
+[data-file-find-highlights]::highlight(codepit-file-find),
+[data-file-find-highlights] ::highlight(codepit-file-find) {
   color: var(--app-theme-search-match-foreground, oklch(0.216164 0.028283 77.423));
   background-color: var(--app-theme-search-match-background, oklch(0.915 0.11 85));
 
@@ -526,10 +526,10 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   }
 }
 
-[data-thread-find-highlights]::highlight(t3-thread-find-active),
-[data-thread-find-highlights] ::highlight(t3-thread-find-active),
-[data-file-find-highlights]::highlight(t3-file-find-active),
-[data-file-find-highlights] ::highlight(t3-file-find-active) {
+[data-thread-find-highlights]::highlight(codepit-thread-find-active),
+[data-thread-find-highlights] ::highlight(codepit-thread-find-active),
+[data-file-find-highlights]::highlight(codepit-file-find-active),
+[data-file-find-highlights] ::highlight(codepit-file-find-active) {
   color: var(--app-theme-search-match-active-foreground, oklch(0.216164 0.028283 77.423));
   background-color: var(
     --app-theme-search-match-active-background,
@@ -558,11 +558,11 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 
 /* Read aloud keeps the text's own colour, so it stays legible under find matches on either theme.
    The tokens carry the theme because a highlight selector cannot take the dark variant. */
-:root[data-read-aloud-highlights] ::highlight(t3-read-aloud-block) {
+:root[data-read-aloud-highlights] ::highlight(codepit-read-aloud-block) {
   background-color: var(--read-aloud-block);
 }
 
-:root[data-read-aloud-highlights] ::highlight(t3-read-aloud-word) {
+:root[data-read-aloud-highlights] ::highlight(codepit-read-aloud-word) {
   background-color: var(--read-aloud-word);
 }
 
@@ -575,7 +575,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 }
 
 /* The word a click reads from while a reply is read aloud. */
-:root[data-read-aloud-highlights] ::highlight(t3-read-aloud-hover) {
+:root[data-read-aloud-highlights] ::highlight(codepit-read-aloud-hover) {
   text-decoration-line: underline;
   text-decoration-thickness: 2px;
   text-decoration-color: var(--read-aloud-word);
@@ -838,8 +838,8 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
 
 @layer base {
   /* The cited reply carries the marker and the animated opacity. */
-  [data-citation-highlighted]::highlight(t3-assistant-citation),
-  [data-citation-highlighted] ::highlight(t3-assistant-citation) {
+  [data-citation-highlighted]::highlight(codepit-assistant-citation),
+  [data-citation-highlighted] ::highlight(codepit-assistant-citation) {
     background-color: color-mix(
       in oklab,
       var(--assistant-citation-highlight-color)
@@ -847,7 +847,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
       transparent
     );
   }
-  body[data-citation-comment-highlights] ::highlight(t3-assistant-citation-comment) {
+  body[data-citation-comment-highlights] ::highlight(codepit-assistant-citation-comment) {
     background-color: color-mix(
       in oklab,
       var(--assistant-citation-highlight-color) var(--assistant-citation-highlight-peak),
@@ -855,7 +855,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     );
   }
   :root {
-    /* Keep the original T3 Code artwork palettes as the defaults. Built-in
+    /* Keep the original Codepit artwork palettes as the defaults. Built-in
        themes override them with their own pigments in the components layer. */
     --stage-art-top: oklch(0.782169 0.123386 240.226);
     --stage-art-mid: oklch(0.616111 0.195824 259.735);
@@ -943,7 +943,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
      vellum, forest drafting paper, marine cyanotype, copper, and violet ink.
      These colors stay deliberately deep at the top edge so the white stage
      wordmark and controls retain contrast in both appearance modes. */
-  html[data-theme-id="t3-chat"] {
+  html[data-theme-id="codepit-chat"] {
     --stage-art-top: oklch(0.760675 0.141361 348.019);
     --stage-art-mid: oklch(0.588093 0.188832 353.138);
     --stage-art-bottom: oklch(0.383959 0.135096 348.656);
@@ -1071,7 +1071,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     }
   }
 
-  :is(html[data-theme-id="t3-chat"], html[data-theme-id="ocean"], html[data-theme-id="iris"]) {
+  :is(html[data-theme-id="codepit-chat"], html[data-theme-id="ocean"], html[data-theme-id="iris"]) {
     --stage-night-top: color-mix(in oklch, var(--stage-art-top) 38%, var(--stage-night-base-top));
     --stage-night-mid: color-mix(in oklch, var(--stage-art-mid) 38%, var(--stage-night-base-mid));
     --stage-night-bottom: color-mix(
@@ -1094,7 +1094,7 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   }
 
   :is(
-    html[data-theme-id="t3-chat"],
+    html[data-theme-id="codepit-chat"],
     html[data-theme-id="grove"],
     html[data-theme-id="ocean"],
     html[data-theme-id="ember"],
@@ -1747,10 +1747,10 @@ html[data-theme-id] :is(.chat-markdown, .composer-tiptap) .chat-markdown-codeblo
   color: color-mix(in srgb, var(--code-foreground) 72%, transparent);
 }
 
-/* T3 Chat renders inline code with its translucent
+/* Codepit Chat renders inline code with its translucent
    secondary surface flattened over the light chat canvas. The raw muted and
    secondary tokens are substantially darker than those visible pixels. */
-html[data-theme-id="t3-chat"] {
+html[data-theme-id="codepit-chat"] {
   @variant light {
     & .chat-markdown :not(pre) > code {
       background-color: var(--message-surface);
@@ -1788,9 +1788,9 @@ html[data-theme-id] [data-app-sidebar] {
   }
 }
 
-/* T3 Chat's panel divider is deliberately pink, and its resize affordance
+/* Codepit Chat's panel divider is deliberately pink, and its resize affordance
    keeps that color while hovered. Do not neutralize this branded edge. */
-html[data-theme-id="t3-chat"] [data-app-sidebar] {
+html[data-theme-id="codepit-chat"] [data-app-sidebar] {
   @variant dark {
     border-color: var(--contrast-sidebar-border);
   }
@@ -2024,10 +2024,10 @@ body {
   --surface-grain-size: 256px 256px;
 }
 
-/* The live T3 Chat texture is a 128px grayscale tile with a constant 7/255
+/* The live Codepit Chat texture is a 128px grayscale tile with a constant 7/255
    alpha. Keep our procedural texture cheap while matching that scale and
    strength for the branded preset. */
-html[data-theme-id="t3-chat"] {
+html[data-theme-id="codepit-chat"] {
   --surface-grain: url("data:image/svg+xml,%3Csvg viewBox='0 0 128 128' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.02745'/%3E%3C/svg%3E");
   --surface-grain-size: 128px 128px;
 }
@@ -2466,9 +2466,9 @@ code {
   font-weight: 700;
 }
 
-/* Codepit: Cockpit themes tint inline code and bold labels with the theme's accent, so the
+/* Codepit: Codepit themes tint inline code and bold labels with the theme's accent, so the
    names, paths and "Label:" leads in an agent's reply stand out when skimming. */
-html[data-theme-id^="cockpit-"] .chat-markdown:not(.user-message-markdown) {
+html[data-theme-id^="codepit-"] .chat-markdown:not(.user-message-markdown) {
   & :not(pre) > code {
     background: color-mix(in srgb, var(--app-theme-accent) 14%, transparent);
     color: color-mix(in srgb, var(--app-theme-accent) 55%, var(--foreground));
@@ -3021,191 +3021,191 @@ html[data-theme-id^="cockpit-"] .chat-markdown:not(.user-message-markdown) {
 
 :root {
   /* Codepit: the brand's violet, used by the sidebar wordmark. */
-  --cockpit-brand-from: #8b5cf6;
-  --cockpit-brand-to: #6d28d9;
+  --codepit-brand-from: #8b5cf6;
+  --codepit-brand-to: #6d28d9;
 }
 
 :root.dark {
-  --cockpit-brand-from: #c4b5fd;
-  --cockpit-brand-to: #8b5cf6;
+  --codepit-brand-from: #c4b5fd;
+  --codepit-brand-to: #8b5cf6;
 }
 
 /* Codepit: the sidebar's logo lines up with its search field. On desktop the sidebar toggle
    sits in the sidebar's footer, so title bars keep their own padding when it is collapsed. */
 :root {
-  --cockpit-brand-inset: 1rem;
+  --codepit-brand-inset: 1rem;
 }
 @media (width >= 48rem) {
   /* !important: the sidebar wrapper sets this inline for the toggle phones still use. */
-  [data-cockpit-tools] {
+  [data-codepit-tools] {
     --workspace-titlebar-content-left: var(--workspace-gutter-start) !important;
   }
 }
 
 /* Codepit: controls pinned to the window's right edge clear the tool rail and its panel. */
-[data-cockpit-tools] {
+[data-codepit-tools] {
   --workspace-controls-right: calc(
-    env(safe-area-inset-right) + 0.75rem + var(--cockpit-tools-width)
+    env(safe-area-inset-right) + 0.75rem + var(--codepit-tools-width)
   );
 }
-.wco [data-cockpit-tools] {
+.wco [data-codepit-tools] {
   --workspace-controls-right: calc(
     100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px) + 0.75rem +
-      var(--cockpit-tools-width)
+      var(--codepit-tools-width)
   );
 }
 
 /* Codepit: inside a workspace the tab bar takes the top row, so the thread's pinned
    title bar controls drop to its header below. */
-[data-cockpit-frame-body] {
+[data-codepit-frame-body] {
   --workspace-controls-top: calc(env(titlebar-area-y, 0px) + 2.5rem);
   --workspace-controls-right: calc(
-    env(safe-area-inset-right) + 0.75rem + var(--cockpit-tools-width, 0px) +
-      var(--cockpit-frame-right)
+    env(safe-area-inset-right) + 0.75rem + var(--codepit-tools-width, 0px) +
+      var(--codepit-frame-right)
   );
 }
-.wco [data-cockpit-frame-body] {
+.wco [data-codepit-frame-body] {
   --workspace-controls-right: calc(
     100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px) + 0.75rem +
-      var(--cockpit-tools-width, 0px) + var(--cockpit-frame-right)
+      var(--codepit-tools-width, 0px) + var(--codepit-frame-right)
   );
 }
 
-/* Codepit: the "Cards" layout (cockpitStore layoutStyle). Each region floats as a rounded
+/* Codepit: the "Cards" layout (codepitStore layoutStyle). Each region floats as a rounded
    card on a darker canvas; the layout itself is unchanged, so "Classic" stays as it was. */
-:root[data-cockpit-layout="cards"] {
-  --cockpit-card-gap: 0.5rem;
-  --cockpit-card-radius: 0.875rem;
-  --cockpit-canvas: color-mix(in oklab, var(--background) 91%, var(--foreground));
+:root[data-codepit-layout="cards"] {
+  --codepit-card-gap: 0.5rem;
+  --codepit-card-radius: 0.875rem;
+  --codepit-canvas: color-mix(in oklab, var(--background) 91%, var(--foreground));
   /* Resolved here, so the left sidebar's own palette cannot give it another shade. */
-  --cockpit-panel: var(--sidebar);
-  background-color: var(--cockpit-canvas);
+  --codepit-panel: var(--sidebar);
+  background-color: var(--codepit-canvas);
 }
-:root.dark[data-cockpit-layout="cards"] {
-  --cockpit-canvas: color-mix(in oklab, var(--background) 40%, black);
+:root.dark[data-codepit-layout="cards"] {
+  --codepit-canvas: color-mix(in oklab, var(--background) 40%, black);
 }
 
-:root[data-cockpit-layout="cards"] {
+:root[data-codepit-layout="cards"] {
   & body,
   & [data-slot="sidebar-wrapper"] {
-    background-color: var(--cockpit-canvas);
+    background-color: var(--codepit-canvas);
   }
 
   & [data-app-sidebar][data-slot="sidebar-container"] {
-    padding: var(--cockpit-card-gap) 0 var(--cockpit-card-gap) var(--cockpit-card-gap);
+    padding: var(--codepit-card-gap) 0 var(--codepit-card-gap) var(--codepit-card-gap);
     border: 0;
   }
 
   & [data-app-sidebar] > [data-slot="sidebar-inner"],
   & [data-slot="sidebar-inset"],
-  & [data-cockpit-tool-panel],
-  & [data-cockpit-tool-rail],
-  & [data-cockpit-tabbar],
-  & [data-cockpit-main],
-  & [data-cockpit-split] {
+  & [data-codepit-tool-panel],
+  & [data-codepit-tool-rail],
+  & [data-codepit-tabbar],
+  & [data-codepit-main],
+  & [data-codepit-split] {
     border: 1px solid var(--border);
-    border-radius: var(--cockpit-card-radius);
+    border-radius: var(--codepit-card-radius);
     box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
   }
 
   & [data-app-sidebar] > [data-slot="sidebar-inner"],
   & [data-slot="sidebar-inset"],
-  & [data-cockpit-tool-panel],
-  & [data-cockpit-main],
-  & [data-cockpit-split] {
+  & [data-codepit-tool-panel],
+  & [data-codepit-main],
+  & [data-codepit-split] {
     overflow: hidden;
   }
 
   & [data-slot="sidebar-inset"],
-  & [data-cockpit-tool-panel],
-  & [data-cockpit-tool-rail] {
-    height: calc(100dvh - 2 * var(--cockpit-card-gap));
-    margin-block: var(--cockpit-card-gap);
-    margin-inline-end: var(--cockpit-card-gap);
+  & [data-codepit-tool-panel],
+  & [data-codepit-tool-rail] {
+    height: calc(100dvh - 2 * var(--codepit-card-gap));
+    margin-block: var(--codepit-card-gap);
+    margin-inline-end: var(--codepit-card-gap);
   }
   & [data-slot="sidebar-inset"] {
-    margin-inline-start: var(--cockpit-card-gap);
+    margin-inline-start: var(--codepit-card-gap);
   }
 
   /* A workspace page is not one card itself: its tab bar and panes are. */
-  & [data-slot="sidebar-inset"]:has(> [data-cockpit-frame]) {
+  & [data-slot="sidebar-inset"]:has(> [data-codepit-frame]) {
     border: 0;
     border-radius: 0;
     box-shadow: none;
     overflow: visible;
     background: transparent;
   }
-  & [data-cockpit-frame] {
-    gap: var(--cockpit-card-gap);
+  & [data-codepit-frame] {
+    gap: var(--codepit-card-gap);
   }
   /* Sidebar, tab bar, tool panel, icon rail and phase list share one surface. */
   & [data-app-sidebar] > [data-slot="sidebar-inner"],
-  & [data-cockpit-tabbar],
-  & [data-cockpit-tool-panel],
-  & [data-cockpit-tool-rail],
-  & [data-cockpit-phases],
-  & [data-cockpit-phase-peek] {
-    background-color: var(--cockpit-panel);
+  & [data-codepit-tabbar],
+  & [data-codepit-tool-panel],
+  & [data-codepit-tool-rail],
+  & [data-codepit-phases],
+  & [data-codepit-phase-peek] {
+    background-color: var(--codepit-panel);
     background-image: none;
   }
-  & [data-cockpit-main] {
+  & [data-codepit-main] {
     background-color: var(--background);
   }
-  & [data-cockpit-split] {
-    margin-inline-start: var(--cockpit-card-gap);
+  & [data-codepit-split] {
+    margin-inline-start: var(--codepit-card-gap);
     background-color: var(--background);
   }
 
   /* A chat sits straight on the canvas; terminal tabs keep their card. */
-  & [data-cockpit-main]:has([data-chat-column]) {
-    --background: var(--cockpit-canvas);
+  & [data-codepit-main]:has([data-chat-column]) {
+    --background: var(--codepit-canvas);
     border: 0;
     border-radius: 0;
     box-shadow: none;
   }
 
   /* The prompt's bottom edge lines up with the cards beside it. */
-  & [data-cockpit-main] [data-chat-composer-spacer] {
+  & [data-codepit-main] [data-chat-composer-spacer] {
     height: env(safe-area-inset-bottom, 0px);
   }
 
   /* The phase list is its own card beside the chat. */
-  & [data-cockpit-phases] {
+  & [data-codepit-phases] {
     margin: 0;
     border: 1px solid var(--border);
-    border-radius: var(--cockpit-card-radius);
+    border-radius: var(--codepit-card-radius);
     overflow: hidden;
   }
-  & [data-cockpit-phase-peek] {
+  & [data-codepit-phase-peek] {
     left: 2.5rem;
     bottom: 0;
-    border-radius: calc(var(--cockpit-card-radius) - 0.25rem);
+    border-radius: calc(var(--codepit-card-radius) - 0.25rem);
   }
 
   /* Controls pinned to the window edges move in by the gaps around the cards. */
-  & [data-cockpit-tools] {
-    --cockpit-cards-right: calc(2 * var(--cockpit-card-gap));
-    --workspace-controls-top: calc(env(titlebar-area-y, 0px) + var(--cockpit-card-gap));
+  & [data-codepit-tools] {
+    --codepit-cards-right: calc(2 * var(--codepit-card-gap));
+    --workspace-controls-top: calc(env(titlebar-area-y, 0px) + var(--codepit-card-gap));
     --workspace-controls-right: calc(
-      env(safe-area-inset-right) + 0.75rem + var(--cockpit-tools-width) + var(--cockpit-cards-right)
+      env(safe-area-inset-right) + 0.75rem + var(--codepit-tools-width) + var(--codepit-cards-right)
     );
   }
-  & [data-cockpit-tools]:has([data-cockpit-tool-panel]) {
-    --cockpit-cards-right: calc(3 * var(--cockpit-card-gap));
+  & [data-codepit-tools]:has([data-codepit-tool-panel]) {
+    --codepit-cards-right: calc(3 * var(--codepit-card-gap));
   }
-  & [data-cockpit-frame-body] {
+  & [data-codepit-frame-body] {
     --workspace-controls-top: calc(
-      env(titlebar-area-y, 0px) + 2.5rem + 2 * var(--cockpit-card-gap)
+      env(titlebar-area-y, 0px) + 2.5rem + 2 * var(--codepit-card-gap)
     );
     --workspace-controls-right: calc(
-      env(safe-area-inset-right) + 0.75rem + var(--cockpit-tools-width, 0px) +
-        var(--cockpit-frame-right) + var(--cockpit-cards-right, 0px)
+      env(safe-area-inset-right) + 0.75rem + var(--codepit-tools-width, 0px) +
+        var(--codepit-frame-right) + var(--codepit-cards-right, 0px)
     );
   }
-  & [data-cockpit-frame-body]:has(> [data-cockpit-split]) {
+  & [data-codepit-frame-body]:has(> [data-codepit-split]) {
     --workspace-controls-right: calc(
-      env(safe-area-inset-right) + 0.75rem + var(--cockpit-tools-width, 0px) +
-        var(--cockpit-frame-right) + var(--cockpit-cards-right, 0px) + var(--cockpit-card-gap)
+      env(safe-area-inset-right) + 0.75rem + var(--codepit-tools-width, 0px) +
+        var(--codepit-frame-right) + var(--codepit-cards-right, 0px) + var(--codepit-card-gap)
     );
   }
 }

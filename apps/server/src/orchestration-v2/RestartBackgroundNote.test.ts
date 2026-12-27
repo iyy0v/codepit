@@ -6,17 +6,17 @@ import {
   RunAttemptId,
   RunId,
   TurnItemId,
-} from "@t3tools/contracts/baseSchemas";
+} from "@codepit/contracts/baseSchemas";
 import type {
   OrchestrationV2Run,
   OrchestrationV2Subagent,
   OrchestrationV2TurnItem,
-} from "@t3tools/contracts/orchestrationV2";
-import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
+} from "@codepit/contracts/orchestrationV2";
+import { ProviderDriverKind } from "@codepit/contracts/providerInstance";
 import type {
   ThreadPullRequestLink,
   ThreadPullRequestWatch,
-} from "@t3tools/contracts/threadPullRequest";
+} from "@codepit/contracts/threadPullRequest";
 import * as DateTime from "effect/DateTime";
 
 import {
@@ -322,7 +322,7 @@ it("tells the next completed turn about pull request watches Stop ended, once", 
   assert.deepEqual(pending([{ ...initial, status: "rolled_back" }]), []);
 });
 
-it("tells the next turn only after a failed run whose turn T3 interrupted", () => {
+it("tells the next turn only after a failed run whose turn Codepit interrupted", () => {
   const at = (seconds: number) => DateTime.makeUnsafe(seconds * 1000);
   const started = (ordinal: number, extra: Partial<OrchestrationV2Run> = {}) =>
     run(ordinal, claudeThread, {

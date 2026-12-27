@@ -1,5 +1,5 @@
-import { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { EnvironmentId, RunId, ThreadId } from "@codepit/contracts/baseSchemas";
+import { ProviderInstanceId } from "@codepit/contracts/providerInstance";
 import { describe, expect, it } from "vite-plus/test";
 
 import { threadsThatWentIdle } from "./idleThreadPages.ts";

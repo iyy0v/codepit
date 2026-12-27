@@ -1,4 +1,4 @@
-import { AssetCreateUrlInput } from "@t3tools/contracts/assets";
+import { AssetCreateUrlInput } from "@codepit/contracts/assets";
 import {
   authScopeRequiredResponse,
   AuthAccessReadScope,
@@ -17,27 +17,27 @@ import {
   AuthTerminalReadScope,
   EnvironmentAuthorizationError,
   type AuthEnvironmentScope,
-} from "@t3tools/contracts/auth";
+} from "@codepit/contracts/auth";
 import {
   CLIENT_GUARDED_RPC_SCOPES,
   clientRpcRequiredScopes,
-} from "@t3tools/contracts/clientRpcPermissions";
-import type { DeviceListInput } from "@t3tools/contracts/device";
+} from "@codepit/contracts/clientRpcPermissions";
+import type { DeviceListInput } from "@codepit/contracts/device";
 import {
   ORCHESTRATION_V2_WS_METHODS,
   type OrchestrationV2Command,
   type OrchestrationV2ThreadLaunchInput,
-} from "@t3tools/contracts/orchestrationV2";
-import { ProjectMutation } from "@t3tools/contracts/project";
-import { ProviderInstanceMutation } from "@t3tools/contracts/providerInstance";
-import { RpcScopeAuthorization, WS_METHODS, WsRpcGroup } from "@t3tools/contracts/rpc";
-import { SecretRequestAnswerInput, SecretStorePastedInput } from "@t3tools/contracts/secretRequest";
+} from "@codepit/contracts/orchestrationV2";
+import { ProjectMutation } from "@codepit/contracts/project";
+import { ProviderInstanceMutation } from "@codepit/contracts/providerInstance";
+import { RpcScopeAuthorization, WS_METHODS, WsRpcGroup } from "@codepit/contracts/rpc";
+import { SecretRequestAnswerInput, SecretStorePastedInput } from "@codepit/contracts/secretRequest";
 import {
   ServerSettingsPatch,
   requiredScopesForServerSettingsPatch,
   requiredScopesForProjectMutation,
-} from "@t3tools/contracts/settings";
-import { containsSecretReference } from "@t3tools/contracts/settingsSecretValue";
+} from "@codepit/contracts/settings";
+import { containsSecretReference } from "@codepit/contracts/settingsSecretValue";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Layer from "effect/Layer";
@@ -218,12 +218,12 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.workspaceScanFolders]: AuthFilesystemReadScope,
   [WS_METHODS.workspaceTaskFolder]: AuthFilesystemReadScope,
   [WS_METHODS.filesystemGetMetadata]: AuthFilesystemReadScope,
-  [WS_METHODS.cockpitReadHerdrSession]: AuthFilesystemReadScope,
-  [WS_METHODS.cockpitDockerList]: AuthTerminalReadScope,
-  [WS_METHODS.cockpitDockerAction]: AuthTerminalOperateScope,
-  [WS_METHODS.cockpitDockerLogs]: AuthTerminalReadScope,
-  [WS_METHODS.cockpitListPorts]: AuthTerminalReadScope,
-  [WS_METHODS.cockpitFolderUsage]: AuthTerminalReadScope,
+  [WS_METHODS.codepitReadHerdrSession]: AuthFilesystemReadScope,
+  [WS_METHODS.codepitDockerList]: AuthTerminalReadScope,
+  [WS_METHODS.codepitDockerAction]: AuthTerminalOperateScope,
+  [WS_METHODS.codepitDockerLogs]: AuthTerminalReadScope,
+  [WS_METHODS.codepitListPorts]: AuthTerminalReadScope,
+  [WS_METHODS.codepitFolderUsage]: AuthTerminalReadScope,
   [WS_METHODS.agentSessionsScan]: AuthOrchestrationReadScope,
   [WS_METHODS.agentSessionsImport]: AuthOrchestrationOperateScope,
   [WS_METHODS.assetsCreateUrl]: AuthOrchestrationReadScope,

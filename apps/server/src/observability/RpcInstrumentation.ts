@@ -1,5 +1,5 @@
-import { ORCHESTRATION_V2_WS_METHODS } from "@t3tools/contracts/orchestrationV2";
-import { WS_METHODS, WsRpcGroup } from "@t3tools/contracts/rpc";
+import { ORCHESTRATION_V2_WS_METHODS } from "@codepit/contracts/orchestrationV2";
+import { WS_METHODS, WsRpcGroup } from "@codepit/contracts/rpc";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -232,12 +232,12 @@ const RPC_AGGREGATES = {
   [WS_METHODS.workspaceLayoutCommands]: "workspace",
   [WS_METHODS.workspaceApproveLayoutCommands]: "workspace",
   [WS_METHODS.filesystemGetMetadata]: "workspace",
-  [WS_METHODS.cockpitReadHerdrSession]: "workspace",
-  [WS_METHODS.cockpitDockerList]: "workspace",
-  [WS_METHODS.cockpitDockerAction]: "workspace",
-  [WS_METHODS.cockpitDockerLogs]: "workspace",
-  [WS_METHODS.cockpitListPorts]: "workspace",
-  [WS_METHODS.cockpitFolderUsage]: "workspace",
+  [WS_METHODS.codepitReadHerdrSession]: "workspace",
+  [WS_METHODS.codepitDockerList]: "workspace",
+  [WS_METHODS.codepitDockerAction]: "workspace",
+  [WS_METHODS.codepitDockerLogs]: "workspace",
+  [WS_METHODS.codepitListPorts]: "workspace",
+  [WS_METHODS.codepitFolderUsage]: "workspace",
   [WS_METHODS.agentSessionsScan]: "workspace",
   [WS_METHODS.agentSessionsImport]: "workspace",
   [WS_METHODS.assetsCreateUrl]: "workspace",
@@ -329,7 +329,7 @@ const RPC_METHODS_WITH_TRACING_DISABLED: ReadonlySet<string> = new Set([
 
 /** Add after RpcScopeAuthorization to wrap authorization and record rejected calls. */
 export class RpcInstrumentation extends RpcMiddleware.Service<RpcInstrumentation>()(
-  "t3/server/RpcInstrumentation",
+  "codepit/server/RpcInstrumentation",
 ) {}
 
 const MAX_USER_AGENT_LENGTH = 256;
@@ -344,7 +344,7 @@ export const makeRpcInstrumentationLayer = (client: {
     ...(client.userAgent
       ? { "user_agent.original": client.userAgent.slice(0, MAX_USER_AGENT_LENGTH) }
       : {}),
-    ...(client.surface === undefined ? {} : { "t3.client.surface": client.surface }),
+    ...(client.surface === undefined ? {} : { "codepit.client.surface": client.surface }),
   };
   return Layer.succeed(RpcInstrumentation)((effect, { rpc }) => {
     const method = rpc._tag;

@@ -2,19 +2,19 @@ import {
   backgroundWorkHoldsCompletion,
   isPullRequestWatchTask,
   turnItemUpdateCanEndBackgroundWork,
-} from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
-import { resolveProjectScripts, settleProjectScript } from "@t3tools/shared/projectScripts";
-import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
-import { visibleThreadPullRequests } from "@t3tools/shared/threadPullRequests";
-import { CommandId, type RunId, type ThreadId } from "@t3tools/contracts/baseSchemas";
+} from "@codepit/shared/orchestrationV2PendingBackgroundWork";
+import { resolveProjectScripts, settleProjectScript } from "@codepit/shared/projectScripts";
+import { resolveProjectSettings } from "@codepit/shared/projectSettings";
+import { visibleThreadPullRequests } from "@codepit/shared/threadPullRequests";
+import { CommandId, type RunId, type ThreadId } from "@codepit/contracts/baseSchemas";
 import {
   isDelegatedAppThread,
   isOrchestrationV2WorkActive,
   type OrchestrationV2DomainEvent,
   type OrchestrationV2ThreadShell,
-} from "@t3tools/contracts/orchestrationV2";
-import type { ThreadPullRequestSnapshot } from "@t3tools/contracts/threadPullRequest";
-import { makeDrainableWorker } from "@t3tools/shared/DrainableWorker";
+} from "@codepit/contracts/orchestrationV2";
+import type { ThreadPullRequestSnapshot } from "@codepit/contracts/threadPullRequest";
+import { makeDrainableWorker } from "@codepit/shared/DrainableWorker";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -366,10 +366,10 @@ class ThreadSettlementServiceV2 extends Context.Service<
     readonly start: () => Effect.Effect<void, never, Scope.Scope>;
     readonly drain: Effect.Effect<void>;
   }
->()("t3/orchestration-v2/ThreadSettlementService/ThreadSettlementServiceV2") {}
+>()("codepit/orchestration-v2/ThreadSettlementService/ThreadSettlementServiceV2") {}
 
 function autoSettlementConfigured(
-  settings: import("@t3tools/contracts/settings").ServerSettings,
+  settings: import("@codepit/contracts/settings").ServerSettings,
 ): boolean {
   if (settings.sidebarAutoSettleOnMerge || settings.sidebarAutoSettleAfterDays !== null) {
     return true;
@@ -382,7 +382,7 @@ function autoSettlementConfigured(
 }
 
 function autoSettlementSettingsKey(
-  settings: import("@t3tools/contracts/settings").ServerSettings,
+  settings: import("@codepit/contracts/settings").ServerSettings,
 ): string {
   return JSON.stringify([
     settings.sidebarAutoSettleOnMerge,

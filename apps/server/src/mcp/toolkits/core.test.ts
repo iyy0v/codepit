@@ -10,20 +10,20 @@ import {
   ScheduledTaskId,
   ThreadId,
   TurnItemId,
-} from "@t3tools/contracts/baseSchemas";
-import { ChatImageAttachment } from "@t3tools/contracts/chatAttachment";
+} from "@codepit/contracts/baseSchemas";
+import { ChatImageAttachment } from "@codepit/contracts/chatAttachment";
 import type {
   OrchestrationV2DomainEvent,
   OrchestrationV2ProjectedTurnItem,
   OrchestrationV2ThreadShell,
-} from "@t3tools/contracts/orchestrationV2";
-import { OrchestratorMcpThreadReadResult } from "@t3tools/contracts/orchestratorMcp";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import type { ScheduledTask } from "@t3tools/contracts/scheduledTask";
-import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
-import * as McpProviderSessions from "@t3tools/provider-core/server/McpProviderSessions";
-import { formatAssistantCitationHref } from "@t3tools/shared/assistantCitations";
-import { htmlRenderFromToolItem } from "@t3tools/shared/toolOutput";
+} from "@codepit/contracts/orchestrationV2";
+import { OrchestratorMcpThreadReadResult } from "@codepit/contracts/orchestratorMcp";
+import { ProviderDriverKind, ProviderInstanceId } from "@codepit/contracts/providerInstance";
+import type { ScheduledTask } from "@codepit/contracts/scheduledTask";
+import { DEFAULT_SERVER_SETTINGS } from "@codepit/contracts/settings";
+import * as McpProviderSessions from "@codepit/provider-core/server/McpProviderSessions";
+import { formatAssistantCitationHref } from "@codepit/shared/assistantCitations";
+import { htmlRenderFromToolItem } from "@codepit/shared/toolOutput";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
@@ -157,7 +157,7 @@ const seedThreadsLayer = (shells: ReadonlyArray<OrchestrationV2ThreadShell>) =>
 const layerCoreSupport = (options: CoreSupportOptions = {}) => {
   const layerBase = McpToolkitSupport.makeMcpTestBaseLayer({
     ...(options.adapterRegistry ? { adapterRegistry: options.adapterRegistry } : {}),
-    prefix: options.prefix ?? "t3-mcp-core-",
+    prefix: options.prefix ?? "codepit-mcp-core-",
     name: "mcp-core",
     environmentDescriptor: {
       environmentId,
@@ -219,9 +219,9 @@ const layerOrchestratorServer = (options: CoreSupportOptions = {}) =>
 it.effect("checks capability through the production registration", () =>
   Effect.gen(function* () {
     const server = yield* McpServer.McpServer;
-    expect(server.tools.some(({ tool }) => tool.name === "t3_thread_organize")).toBe(true);
+    expect(server.tools.some(({ tool }) => tool.name === "codepit_thread_organize")).toBe(true);
     const result = yield* server
-      .callTool({ name: "t3_thread_organize", arguments: { action: "pin" } })
+      .callTool({ name: "codepit_thread_organize", arguments: { action: "pin" } })
       .pipe(
         Effect.provideService(McpInvocationContext.McpInvocationContext, {
           ...scope,
@@ -305,12 +305,12 @@ it.effect("returns an HTML render reference that Codex and Claude tool rows both
         Effect.provideService(McpSchema.McpServerClient, client),
       );
     const reference = htmlRenderFromToolItem({
-      toolName: "t3-code.html_render",
+      toolName: "codepit.html_render",
       output: result.structuredContent,
     });
     expect(reference).toMatchObject({ title: "Revenue", height: 240 });
     expect(
-      htmlRenderFromToolItem({ toolName: "mcp__t3-code__html_render", output: result.content }),
+      htmlRenderFromToolItem({ toolName: "mcp__codepit__html_render", output: result.content }),
     ).toEqual(reference);
     // Only a full-access thread may have the server read a file for it.
     const byPath = (name: string, caller: McpInvocationContext.McpInvocationScope, html?: string) =>
@@ -318,7 +318,7 @@ it.effect("returns an HTML render reference that Codex and Claude tool rows both
         .callTool({
           name,
           arguments: {
-            path: "/t3-missing-dir/revenue.html",
+            path: "/codepit-missing-dir/revenue.html",
             ...(html === undefined ? {} : { html }),
             ...(name === "html_render" ? { title: "Revenue", height: 240 } : {}),
           },
@@ -358,8 +358,8 @@ it.effect("returns an HTML render reference that Codex and Claude tool rows both
           Effect.map((result) => (result.isError ? JSON.stringify(result.content) : undefined)),
         );
     const localImagePages = [
-      '<img src="/t3-missing-dir/private.png">',
-      '<p title="<head>">"/t3-missing-dir/private.png"</p>',
+      '<img src="/codepit-missing-dir/private.png">',
+      '<p title="<head>">"/codepit-missing-dir/private.png"</p>',
     ];
     for (const name of ["html_preview", "html_render"]) {
       for (const html of localImagePages) {
@@ -369,7 +369,7 @@ it.effect("returns an HTML render reference that Codex and Claude tool rows both
       }
     }
     expect(yield* withLocalImage("html_render", fullAccess, localImagePages[0]!)).toContain(
-      "could not be read: /t3-missing-dir/private.png",
+      "could not be read: /codepit-missing-dir/private.png",
     );
   }).pipe(
     Effect.provide(
@@ -380,7 +380,7 @@ it.effect("returns an HTML render reference that Codex and Claude tool rows both
         Layer.provide(PreviewBrowser.layer),
         Layer.provide(
           layerCoreSupport({
-            prefix: "t3-mcp-html-render-",
+            prefix: "codepit-mcp-html-render-",
             seedThreads: [
               McpToolAccessTestkit.liveThreadShell(threadId, {
                 runtimeMode: "approval-required",
@@ -447,7 +447,7 @@ it.effect("rejects an unknown organize target instead of archiving the calling t
     const server = yield* McpServer.McpServer;
     const outcome = yield* server
       .callTool({
-        name: "t3_thread_organize",
+        name: "codepit_thread_organize",
         arguments: { action: "archive", threadIds: ["other-thread"] },
       })
       .pipe(
@@ -480,7 +480,7 @@ it.effect("snoozes a thread indefinitely when an agent gives no wake time", () =
   return Effect.gen(function* () {
     const server = yield* McpServer.McpServer;
     const result = yield* server
-      .callTool({ name: "t3_thread_organize", arguments: { action: "snooze" } })
+      .callTool({ name: "codepit_thread_organize", arguments: { action: "snooze" } })
       .pipe(
         Effect.provideService(McpInvocationContext.McpInvocationContext, scope),
         Effect.provideService(McpSchema.McpServerClient, client),
@@ -510,7 +510,7 @@ it.effect("keeps unexpected handler defects private through the production regis
   Effect.gen(function* () {
     const server = yield* McpServer.McpServer;
     const result = yield* server
-      .callTool({ name: "t3_thread_organize", arguments: { action: "pin" } })
+      .callTool({ name: "codepit_thread_organize", arguments: { action: "pin" } })
       .pipe(
         Effect.provideService(McpInvocationContext.McpInvocationContext, scope),
         Effect.provideService(McpSchema.McpServerClient, client),
@@ -600,11 +600,15 @@ it.effect(
             Effect.provideService(McpSchema.McpServerClient, client),
           );
 
-      const untargeted = yield* call("t3_thread_organize", { action: "pin" }, clientScope("auto"));
+      const untargeted = yield* call(
+        "codepit_thread_organize",
+        { action: "pin" },
+        clientScope("auto"),
+      );
       expect(declaredFailure(untargeted)).toMatchObject({ code: "target_required" });
 
       const pinned = yield* call(
-        "t3_thread_organize",
+        "codepit_thread_organize",
         { action: "pin", threadId: otherThreadId },
         clientScope("auto"),
       );
@@ -612,7 +616,7 @@ it.effect(
       expect(pinned.structuredContent).toMatchObject({ sequence: expect.any(Number) });
 
       const aboveCeiling = yield* call(
-        "t3_thread_organize",
+        "codepit_thread_organize",
         { action: "pin", threadId: otherThreadId },
         clientScope("approval-required"),
       );
@@ -621,7 +625,7 @@ it.effect(
       });
 
       const forked = yield* call(
-        "t3_thread_transfer",
+        "codepit_thread_transfer",
         { action: "fork", sourcePoint: { type: "latest_stable" } },
         clientScope("auto"),
       );
@@ -657,20 +661,20 @@ it.effect("a read-only client reads threads and is refused every write before it
           Effect.provideService(McpSchema.McpServerClient, client),
         );
 
-    const configuration = yield* call("t3_thread_configure", {
+    const configuration = yield* call("codepit_thread_configure", {
       threadId: otherThreadId,
     });
     expect(configuration.isError).toBe(false);
     expect(configuration.structuredContent).toMatchObject({ runtimeMode: "auto" });
 
-    const pinned = yield* call("t3_thread_organize", {
+    const pinned = yield* call("codepit_thread_organize", {
       action: "pin",
       threadId: otherThreadId,
     });
     expect(declaredFailure(pinned)).toMatchObject({ code: "capability_denied" });
     expect(dispatched).toEqual([]);
 
-    const configure = yield* call("t3_thread_configure", {
+    const configure = yield* call("codepit_thread_configure", {
       threadId: otherThreadId,
       modelSelection: { instanceId: "codex", model: "gpt-5" },
     });
@@ -704,13 +708,13 @@ it.effect("only a full-access client may change a thread's own agent mode", () =
     const configure = (access: "approval-required" | "full-access", mode: string) =>
       server
         .callTool({
-          name: "t3_thread_configure",
+          name: "codepit_thread_configure",
           arguments: {
             threadId: agentThreadId,
             modelSelection: {
               instanceId: "acp-agent",
               model: "default",
-              options: [{ id: "_t3/session-mode", value: mode }],
+              options: [{ id: "_codepit/session-mode", value: mode }],
             },
           },
         })
@@ -743,7 +747,7 @@ it.effect("only a full-access client may change a thread's own agent mode", () =
             modelSelection: {
               instanceId: ProviderInstanceId.make("acp-agent"),
               model: "default",
-              options: [{ id: "_t3/session-mode", value: "ask" }],
+              options: [{ id: "_codepit/session-mode", value: "ask" }],
             },
           },
         ],
@@ -892,9 +896,9 @@ it.effect("a caller cannot rewrite a scheduled task that runs above its own mode
 });
 
 it.effect.each([
-  { toolName: "t3_thread_interrupt", args: {} },
-  { toolName: "t3_thread_force_stop", args: { runId: "run:active" } },
-  { toolName: "t3_workflow_stop", args: { subagentId: "workflow-coordinator" } },
+  { toolName: "codepit_thread_interrupt", args: {} },
+  { toolName: "codepit_thread_force_stop", args: { runId: "run:active" } },
+  { toolName: "codepit_workflow_stop", args: { subagentId: "workflow-coordinator" } },
 ])(
   "a caller cannot use $toolName on a thread that runs above its own modes",
   ({ toolName, args }) => {
@@ -939,12 +943,12 @@ it.effect.each([
 );
 
 it.effect(
-  "t3_background_wait marks work from a turn Claude started before T3 started its run and reports unmatched tasks as task_not_found",
+  "codepit_background_wait marks work from a turn Claude started before Codepit started its run and reports unmatched tasks as task_not_found",
   () =>
     Effect.gen(function* () {
       const server = yield* McpServer.McpServer;
       const callWait = (taskIds: ReadonlyArray<string>) =>
-        server.callTool({ name: "t3_background_wait", arguments: { taskIds } }).pipe(
+        server.callTool({ name: "codepit_background_wait", arguments: { taskIds } }).pipe(
           Effect.provideService(McpInvocationContext.McpInvocationContext, {
             ...scope,
             capabilities: new Set<McpInvocationContext.McpCapability>([
@@ -1024,7 +1028,7 @@ it.effect("discovers workflow stop targets and requires orchestration capability
     const callerScope = clientScope("full-access");
     const read = yield* server
       .callTool({
-        name: "t3_thread_read",
+        name: "codepit_thread_read",
         arguments: { threadId: workflowThreadId, view: "activity" },
       })
       .pipe(
@@ -1037,7 +1041,7 @@ it.effect("discovers workflow stop targets and requires orchestration capability
     const call = (invocation: McpInvocationContext.McpInvocationScope) =>
       server
         .callTool({
-          name: "t3_workflow_stop",
+          name: "codepit_workflow_stop",
           arguments: { threadId: workflowThreadId, subagentId: result.items[0]?.subagentId },
         })
         .pipe(
@@ -1084,7 +1088,7 @@ it.effect("only the caller that prepared a pending upload can discard it", () =>
           Effect.provideService(McpSchema.McpServerClient, client),
         );
     const prepared = yield* call(
-      "t3_attachment_prepare_upload",
+      "codepit_attachment_prepare_upload",
       { upload: { name: "shot.png", mimeType: "image/png", sizeBytes: 4 } },
       scope,
     );
@@ -1095,18 +1099,18 @@ it.effect("only the caller that prepared a pending upload can discard it", () =>
       thread: { ...scope.thread!, threadId: otherThreadId },
     };
 
-    const refused = yield* call("t3_attachment_discard", { attachmentId }, otherThread);
+    const refused = yield* call("codepit_attachment_discard", { attachmentId }, otherThread);
     expect(declaredFailure(refused)).toMatchObject({ code: "invalid_request" });
 
     yield* TestClock.adjust(24 * 60 * 60 * 1000 + 5 * 60_000);
     yield* call(
-      "t3_attachment_prepare_upload",
+      "codepit_attachment_prepare_upload",
       { upload: { name: "later.png", mimeType: "image/png", sizeBytes: 4 } },
       scope,
     );
 
     const discarded = yield* call(
-      "t3_attachment_discard",
+      "codepit_attachment_discard",
       { attachmentId },
       { ...scope, requestNamespace: "mcp-core-session-2" },
     );
@@ -1118,7 +1122,7 @@ it.effect("only the caller that prepared a pending upload can discard it", () =>
         Layer.provide(AssetSigner.layer),
         Layer.provide(
           layerCoreSupport({
-            prefix: "t3-mcp-attachment-",
+            prefix: "codepit-mcp-attachment-",
             seedThreads: [
               McpToolAccessTestkit.liveThreadShell(threadId, {
                 activeRunId: RunId.make("run:mcp-core-attachment-1"),
@@ -1154,7 +1158,7 @@ it.effect("replays an attachment send after the client loses the reply", () => {
           Effect.provideService(McpSchema.McpServerClient, client),
         );
     const upload = { type: "image", name: "shot.png", mimeType: "image/png", sizeBytes: 4 };
-    const prepared = yield* call("t3_attachment_prepare_upload", { upload });
+    const prepared = yield* call("codepit_attachment_prepare_upload", { upload });
     const { attachmentId } = prepared.structuredContent as { readonly attachmentId: string };
     yield* fs.writeFile(path.join(config.attachmentsDir, `${attachmentId}.png`), new Uint8Array(4));
     const input = {
@@ -1164,13 +1168,13 @@ it.effect("replays an attachment send after the client loses the reply", () => {
       attachments: [{ ...upload, id: attachmentId }],
     };
     const send = (args: Record<string, unknown>, caller = clientScope("full-access")) =>
-      call("t3_thread_send_attachments", args, caller);
+      call("codepit_thread_send_attachments", args, caller);
     const [original, concurrent] = yield* Effect.all([send(input), send(input)], {
       concurrency: 2,
     });
     expect(original.isError).toBe(false);
     expect(concurrent.structuredContent).toEqual(original.structuredContent);
-    expect((yield* call("t3_attachment_discard", { attachmentId })).isError).toBe(false);
+    expect((yield* call("codepit_attachment_discard", { attachmentId })).isError).toBe(false);
 
     const retry = yield* send(input);
     expect(retry.structuredContent).toEqual(original.structuredContent);
@@ -1236,7 +1240,7 @@ it.effect("replays an attachment send after the client loses the reply", () => {
       prefix: "",
       suffix: "",
     })})`;
-    const tooLongPrepared = yield* call("t3_attachment_prepare_upload", { upload });
+    const tooLongPrepared = yield* call("codepit_attachment_prepare_upload", { upload });
     const tooLongId = (tooLongPrepared.structuredContent as { readonly attachmentId: string })
       .attachmentId;
     yield* fs.writeFile(path.join(config.attachmentsDir, `${tooLongId}.png`), new Uint8Array(4));
@@ -1252,7 +1256,9 @@ it.effect("replays an attachment send after the client loses the reply", () => {
       message: expect.stringContaining("after expanding quotes"),
     });
     expect(declaredFailure(yield* send(tooLong))).toEqual(rejected);
-    expect((yield* call("t3_attachment_discard", { attachmentId: tooLongId })).isError).toBe(false);
+    expect((yield* call("codepit_attachment_discard", { attachmentId: tooLongId })).isError).toBe(
+      false,
+    );
     expect(declaredFailure(yield* send(tooLong))).toEqual(rejected);
   }).pipe(
     Effect.provide(

@@ -11,7 +11,7 @@ import {
   AuthTerminalReadScope,
   AuthTerminalOperateScope,
   mcpClientScopes,
-} from "@t3tools/contracts/auth";
+} from "@codepit/contracts/auth";
 import {
   EnvironmentId,
   ProjectId,
@@ -20,13 +20,13 @@ import {
   CommandId,
   MessageId,
   RunId,
-} from "@t3tools/contracts/baseSchemas";
-import { IssueTrackerKind } from "@t3tools/contracts/issue";
-import { ORCHESTRATION_V2_WS_METHODS } from "@t3tools/contracts/orchestrationV2";
-import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import { WS_METHODS, WsRpcGroup } from "@t3tools/contracts/rpc";
-import { SecretProviderId } from "@t3tools/contracts/secretReference";
-import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
+} from "@codepit/contracts/baseSchemas";
+import { IssueTrackerKind } from "@codepit/contracts/issue";
+import { ORCHESTRATION_V2_WS_METHODS } from "@codepit/contracts/orchestrationV2";
+import { ProviderDriverKind, ProviderInstanceId } from "@codepit/contracts/providerInstance";
+import { WS_METHODS, WsRpcGroup } from "@codepit/contracts/rpc";
+import { SecretProviderId } from "@codepit/contracts/secretReference";
+import { DEFAULT_SERVER_SETTINGS } from "@codepit/contracts/settings";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -509,7 +509,7 @@ describe("settings mutation authorization", () => {
   );
 
   it.effect(
-    "does not let a settings grant manage providers or turn off T3 Connect device approval",
+    "does not let a settings grant manage providers or turn off Codepit Connect device approval",
     () =>
       Effect.gen(function* () {
         let handled = false;

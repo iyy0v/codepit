@@ -9,7 +9,7 @@ import * as GitHubRest from "./GitHubRest.ts";
 describe("starred", () => {
   it.effect("checks and stars only a valid repository, true only on 204", () => {
     const paths: Array<string> = [];
-    const starred = new Set(["user/starred/pingdotgg/t3code"]);
+    const starred = new Set(["user/starred/iyy0v/codepit"]);
     const api = Layer.mock(GitHubRest.GitHubRest)({
       rest: (input) => {
         paths.push(`${input.method ?? "GET"} ${input.path}`);
@@ -32,19 +32,19 @@ describe("starred", () => {
     return Effect.gen(function* () {
       const isStarred = yield* makeIsRepositoryStarred;
       const star = yield* makeStarRepository;
-      assert.isTrue(yield* isStarred("github.com", "pingdotgg/t3code"));
-      assert.isFalse(yield* isStarred("github.com", "pingdotgg/uploadthing"));
-      assert.isFalse(yield* isStarred("github.com", "pingdotgg/t3code/../../user"));
+      assert.isTrue(yield* isStarred("github.com", "iyy0v/codepit"));
+      assert.isFalse(yield* isStarred("github.com", "iyy0v/uploadthing"));
+      assert.isFalse(yield* isStarred("github.com", "iyy0v/codepit/../../user"));
       assert.isFalse(yield* isStarred("github.com", "../repos"));
-      assert.isTrue(yield* star("github.com", "pingdotgg/t3code"));
-      assert.isFalse(yield* star("github.com", "pingdotgg/uploadthing"));
-      assert.isFalse(yield* star("github.com", "pingdotgg/t3code/../../user"));
+      assert.isTrue(yield* star("github.com", "iyy0v/codepit"));
+      assert.isFalse(yield* star("github.com", "iyy0v/uploadthing"));
+      assert.isFalse(yield* star("github.com", "iyy0v/codepit/../../user"));
       assert.isFalse(yield* star("github.com", "../repos"));
       assert.deepStrictEqual(paths, [
-        "GET user/starred/pingdotgg/t3code",
-        "GET user/starred/pingdotgg/uploadthing",
-        "PUT user/starred/pingdotgg/t3code",
-        "PUT user/starred/pingdotgg/uploadthing",
+        "GET user/starred/iyy0v/codepit",
+        "GET user/starred/iyy0v/uploadthing",
+        "PUT user/starred/iyy0v/codepit",
+        "PUT user/starred/iyy0v/uploadthing",
       ]);
     }).pipe(Effect.provide(api));
   });

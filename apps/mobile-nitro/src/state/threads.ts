@@ -1,15 +1,15 @@
 import {
   type ActiveTurnComposerAction,
   resolveComposerDispatchMode,
-} from "@t3tools/client-runtime/state/composer-dispatch";
+} from "@codepit/client-runtime/state/composer-dispatch";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
-import { parseScopedThreadKey, scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { createEnvironmentProjectAtoms } from "@t3tools/client-runtime/state/projects";
+import { parseScopedThreadKey, scopedThreadKey } from "@codepit/client-runtime/environment";
+import { createEnvironmentProjectAtoms } from "@codepit/client-runtime/state/projects";
 import {
   createSteadyShellAtoms,
   type EnvironmentProject,
-} from "@t3tools/client-runtime/state/shell";
-import { createChildThreadApprovalsAtom } from "@t3tools/client-runtime/state/thread-requests";
+} from "@codepit/client-runtime/state/shell";
+import { createChildThreadApprovalsAtom } from "@codepit/client-runtime/state/thread-requests";
 import {
   createEnvironmentThreadDetailAtoms,
   createEnvironmentThreadShellAtoms,
@@ -20,21 +20,21 @@ import {
   createThreadFamilyAtoms,
   resolveListedAncestorThreadRef,
   unloadedOlderSettledCount,
-} from "@t3tools/client-runtime/state/threads";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+} from "@codepit/client-runtime/state/threads";
+import type { EnvironmentThreadShell } from "@codepit/client-runtime/state/models";
+import { runAtomCommand } from "@codepit/client-runtime/state/runtime";
 import {
   type EnvironmentId,
   type ProjectId,
   type ThreadId,
   MessageId,
-} from "@t3tools/contracts/baseSchemas";
-import type { ChatAttachment } from "@t3tools/contracts/chatAttachment";
-import type { OrchestrationMessageContext } from "@t3tools/contracts/composerContext";
-import type { ModelSelection } from "@t3tools/contracts/modelSelection";
-import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
-import { restoreAttachmentOnlyBootstrapPrompt } from "@t3tools/shared/composerContextReferences";
-import { draftModelPickMatchesThread, modelSelectionsEqual } from "@t3tools/shared/model";
+} from "@codepit/contracts/baseSchemas";
+import type { ChatAttachment } from "@codepit/contracts/chatAttachment";
+import type { OrchestrationMessageContext } from "@codepit/contracts/composerContext";
+import type { ModelSelection } from "@codepit/contracts/modelSelection";
+import type { RuntimeMode } from "@codepit/contracts/providerPolicy";
+import { restoreAttachmentOnlyBootstrapPrompt } from "@codepit/shared/composerContextReferences";
+import { draftModelPickMatchesThread, modelSelectionsEqual } from "@codepit/shared/model";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";

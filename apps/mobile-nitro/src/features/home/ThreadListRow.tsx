@@ -1,21 +1,21 @@
-import { MACHINE_SYMBOLS } from "@t3tools/client-runtime/machine-symbols";
+import { MACHINE_SYMBOLS } from "@codepit/client-runtime/machine-symbols";
 import { ThreadGroupTint } from "./ThreadGroupEditSheet.tsx";
-import { toServerClock } from "@t3tools/client-runtime/clock";
-import { issueChoiceLabels } from "@t3tools/client-runtime/issue-presentation";
-import { offersLinkedEnvironments } from "@t3tools/client-runtime/link-request";
-import { canShareWithGuest } from "@t3tools/client-runtime/state/guest-share";
+import { toServerClock } from "@codepit/client-runtime/clock";
+import { issueChoiceLabels } from "@codepit/client-runtime/issue-presentation";
+import { offersLinkedEnvironments } from "@codepit/client-runtime/link-request";
+import { canShareWithGuest } from "@codepit/client-runtime/state/guest-share";
 import {
   formatWorkingDurationLabel,
   resolveThreadWorkingStartedAt,
   threadRuntimeCanArchive,
   workingDurationShownMs,
-} from "@t3tools/client-runtime/state/models";
-import { threadCanChangeProject } from "@t3tools/client-runtime/state/peerLinks";
-import { canMarkThreadUnread } from "@t3tools/client-runtime/state/thread-selection";
+} from "@codepit/client-runtime/state/models";
+import { threadCanChangeProject } from "@codepit/client-runtime/state/peerLinks";
+import { canMarkThreadUnread } from "@codepit/client-runtime/state/thread-selection";
 import type {
   EnvironmentProject,
   EnvironmentThreadShell,
-} from "@t3tools/client-runtime/state/shell";
+} from "@codepit/client-runtime/state/shell";
 import {
   layoutThreadListRowMenuActions,
   resolveThreadListProviderDrivers,
@@ -36,32 +36,32 @@ import {
   type ThreadListStatus,
   type ThreadListThreadRow,
   type ThreadListVariant,
-} from "@t3tools/client-runtime/state/thread-list";
+} from "@codepit/client-runtime/state/thread-list";
 import {
   threadGroupRowLayout,
   type ThreadGroupRow,
-} from "@t3tools/client-runtime/state/thread-groups";
-import type { ThreadListProvider } from "@t3tools/client-runtime/state/thread-list-environments";
+} from "@codepit/client-runtime/state/thread-groups";
+import type { ThreadListProvider } from "@codepit/client-runtime/state/thread-list-environments";
 import {
   providerInstanceNameLabel,
   type ThreadRowProviderInstance,
-} from "@t3tools/client-runtime/state/thread-provider-instance";
-import type { EnvironmentThreadSearchMatch } from "@t3tools/client-runtime/state/thread-search";
-import { canSnooze } from "@t3tools/client-runtime/state/thread-settled";
-import { shouldRecedeThreadListRow } from "@t3tools/client-runtime/state/thread-status";
-import { threadChipCopyTarget } from "@t3tools/client-runtime/thread-reference";
+} from "@codepit/client-runtime/state/thread-provider-instance";
+import type { EnvironmentThreadSearchMatch } from "@codepit/client-runtime/state/thread-search";
+import { canSnooze } from "@codepit/client-runtime/state/thread-settled";
+import { shouldRecedeThreadListRow } from "@codepit/client-runtime/state/thread-status";
+import { threadChipCopyTarget } from "@codepit/client-runtime/thread-reference";
 import {
   isDefaultSidebarRowLayout,
   MOBILE_DEFAULT_STORED_LAYOUT,
   type SidebarRowLayout,
-} from "@t3tools/client-runtime/thread-row-layout";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
-import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
-import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
-import { findSearchTokenRanges, splitSearchText } from "@t3tools/shared/paletteSearch";
+} from "@codepit/client-runtime/thread-row-layout";
+import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
+import type { EnvironmentMachineKind } from "@codepit/contracts/environment";
+import type { ThreadGroup } from "@codepit/contracts/orchestrationV2";
+import type { SnoozePresetSetting } from "@codepit/contracts/settings";
+import { findSearchTokenRanges, splitSearchText } from "@codepit/shared/paletteSearch";
 import { msg, type Msg } from "gt-i18n";
-import { sameProjects } from "@t3tools/client-runtime/state/project-grouping";
+import { sameProjects } from "@codepit/client-runtime/state/project-grouping";
 import { memo, type ReactNode, useRef } from "react";
 import { useNavigation } from "nitro-ui-navigation";
 import type { StackNavigationProp } from "nitro-ui-navigation";

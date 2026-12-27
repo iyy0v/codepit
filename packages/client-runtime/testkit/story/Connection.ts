@@ -1,5 +1,5 @@
-import { ORCHESTRATION_PROTOCOL_VERSION } from "@t3tools/contracts/environment";
-import type { ServerConfigStreamEvent } from "@t3tools/contracts/server";
+import { ORCHESTRATION_PROTOCOL_VERSION } from "@codepit/contracts/environment";
+import type { ServerConfigStreamEvent } from "@codepit/contracts/server";
 import { expect } from "@effect/vitest";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";

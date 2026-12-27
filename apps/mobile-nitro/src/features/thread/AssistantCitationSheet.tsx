@@ -1,20 +1,20 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { requestThreadMessageJump } from "@t3tools/client-runtime/thread-message-jump";
-import { fileQuotePreview } from "@t3tools/client-runtime/user-message";
+import { scopedThreadKey } from "@codepit/client-runtime/environment";
+import { requestThreadMessageJump } from "@codepit/client-runtime/thread-message-jump";
+import { fileQuotePreview } from "@codepit/client-runtime/user-message";
 import {
   ASSISTANT_CITATION_MAX_COMMENT_LENGTH,
   ASSISTANT_CITATION_MAX_TEXT_LENGTH,
   type AssistantCitation,
-} from "@t3tools/contracts/assistantCitations";
-import type { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
-import type { ReviewCommentContextRecord } from "@t3tools/contracts/composerContext";
-import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+} from "@codepit/contracts/assistantCitations";
+import type { EnvironmentId, MessageId, ThreadId } from "@codepit/contracts/baseSchemas";
+import type { ReviewCommentContextRecord } from "@codepit/contracts/composerContext";
+import type { ScopedThreadRef } from "@codepit/contracts/environment";
 import {
   createAssistantTextSelector,
   withAssistantCitationComment,
-} from "@t3tools/shared/assistantCitations";
-import { T3UIKit } from "app-t3uikit";
+} from "@codepit/shared/assistantCitations";
+import { CodepitUIKit } from "app-codepituikit";
 import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
 import { useMemo, useState } from "react";
@@ -84,9 +84,9 @@ type CitationSheetTarget =
 
 const sheetTargetAtom = Atom.make<CitationSheetTarget | null>(null).pipe(Atom.keepAlive);
 let sheet: ViewController | undefined;
-let native: T3UIKit | undefined;
+let native: CodepitUIKit | undefined;
 let sessions = 0;
-const uikit = () => (native ??= new T3UIKit());
+const uikit = () => (native ??= new CodepitUIKit());
 
 function presentCitationSheet(target: CitationSheetTarget, title: string) {
   appAtomRegistry.set(sheetTargetAtom, target);

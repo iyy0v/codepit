@@ -140,20 +140,20 @@ import {
   AgentSessionScanError,
 } from "./agentSessions.ts";
 import {
-  CockpitDockerActionInput,
-  CockpitDockerActionResult,
-  CockpitDockerListInput,
-  CockpitDockerListResult,
-  CockpitDockerLogsInput,
-  CockpitFolderUsageInput,
-  CockpitFolderUsageResult,
-  CockpitListPortsInput,
-  CockpitListPortsResult,
-  CockpitDockerLogsResult,
-  CockpitHostError,
-  CockpitReadHerdrSessionInput,
-  CockpitReadHerdrSessionResult,
-} from "./cockpit.ts";
+  CodepitDockerActionInput,
+  CodepitDockerActionResult,
+  CodepitDockerListInput,
+  CodepitDockerListResult,
+  CodepitDockerLogsInput,
+  CodepitFolderUsageInput,
+  CodepitFolderUsageResult,
+  CodepitListPortsInput,
+  CodepitListPortsResult,
+  CodepitDockerLogsResult,
+  CodepitHostError,
+  CodepitReadHerdrSessionInput,
+  CodepitReadHerdrSessionResult,
+} from "./codepit.ts";
 import {
   AssetAccessError,
   AssetCreateUrlInput,
@@ -582,12 +582,12 @@ export const WS_METHODS = {
   filesystemGetMetadata: "filesystem.getMetadata",
   agentSessionsScan: "agentSessions.scan",
   agentSessionsImport: "agentSessions.import",
-  cockpitReadHerdrSession: "cockpit.readHerdrSession",
-  cockpitDockerList: "cockpit.dockerList",
-  cockpitDockerAction: "cockpit.dockerAction",
-  cockpitDockerLogs: "cockpit.dockerLogs",
-  cockpitListPorts: "cockpit.listPorts",
-  cockpitFolderUsage: "cockpit.folderUsage",
+  codepitReadHerdrSession: "codepit.readHerdrSession",
+  codepitDockerList: "codepit.dockerList",
+  codepitDockerAction: "codepit.dockerAction",
+  codepitDockerLogs: "codepit.dockerLogs",
+  codepitListPorts: "codepit.listPorts",
+  codepitFolderUsage: "codepit.folderUsage",
   assetsCreateUrl: "assets.createUrl",
   assetsPersistChatAttachments: "assets.persistChatAttachments",
   attachmentsCreateUploadUrl: "attachments.createUploadUrl",
@@ -1056,7 +1056,7 @@ const WsToolsListRpc = Rpc.make(WS_METHODS.toolsList, {
   error: Schema.Union([AgentToolsListError, ServerSettingsError, EnvironmentAuthorizationError]),
 });
 
-/** Servers the environment's agents load from their own configs, ready to add to T3's list. */
+/** Servers the environment's agents load from their own configs, ready to add to Codepit's list. */
 const WsToolsAgentMcpServersRpc = Rpc.make(WS_METHODS.toolsAgentMcpServers, {
   payload: Schema.Struct({}),
   success: AgentMcpServers,
@@ -2003,40 +2003,40 @@ const WsAgentSessionsImportRpc = Rpc.make(WS_METHODS.agentSessionsImport, {
   ]),
 });
 
-const WsCockpitReadHerdrSessionRpc = Rpc.make(WS_METHODS.cockpitReadHerdrSession, {
-  payload: CockpitReadHerdrSessionInput,
-  success: CockpitReadHerdrSessionResult,
-  error: Schema.Union([CockpitHostError, EnvironmentAuthorizationError]),
+const WsCodepitReadHerdrSessionRpc = Rpc.make(WS_METHODS.codepitReadHerdrSession, {
+  payload: CodepitReadHerdrSessionInput,
+  success: CodepitReadHerdrSessionResult,
+  error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
 });
 
-const WsCockpitDockerListRpc = Rpc.make(WS_METHODS.cockpitDockerList, {
-  payload: CockpitDockerListInput,
-  success: CockpitDockerListResult,
-  error: Schema.Union([CockpitHostError, EnvironmentAuthorizationError]),
+const WsCodepitDockerListRpc = Rpc.make(WS_METHODS.codepitDockerList, {
+  payload: CodepitDockerListInput,
+  success: CodepitDockerListResult,
+  error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
 });
 
-const WsCockpitDockerActionRpc = Rpc.make(WS_METHODS.cockpitDockerAction, {
-  payload: CockpitDockerActionInput,
-  success: CockpitDockerActionResult,
-  error: Schema.Union([CockpitHostError, EnvironmentAuthorizationError]),
+const WsCodepitDockerActionRpc = Rpc.make(WS_METHODS.codepitDockerAction, {
+  payload: CodepitDockerActionInput,
+  success: CodepitDockerActionResult,
+  error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
 });
 
-const WsCockpitDockerLogsRpc = Rpc.make(WS_METHODS.cockpitDockerLogs, {
-  payload: CockpitDockerLogsInput,
-  success: CockpitDockerLogsResult,
-  error: Schema.Union([CockpitHostError, EnvironmentAuthorizationError]),
+const WsCodepitDockerLogsRpc = Rpc.make(WS_METHODS.codepitDockerLogs, {
+  payload: CodepitDockerLogsInput,
+  success: CodepitDockerLogsResult,
+  error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
 });
 
-const WsCockpitListPortsRpc = Rpc.make(WS_METHODS.cockpitListPorts, {
-  payload: CockpitListPortsInput,
-  success: CockpitListPortsResult,
-  error: Schema.Union([CockpitHostError, EnvironmentAuthorizationError]),
+const WsCodepitListPortsRpc = Rpc.make(WS_METHODS.codepitListPorts, {
+  payload: CodepitListPortsInput,
+  success: CodepitListPortsResult,
+  error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
 });
 
-const WsCockpitFolderUsageRpc = Rpc.make(WS_METHODS.cockpitFolderUsage, {
-  payload: CockpitFolderUsageInput,
-  success: CockpitFolderUsageResult,
-  error: Schema.Union([CockpitHostError, EnvironmentAuthorizationError]),
+const WsCodepitFolderUsageRpc = Rpc.make(WS_METHODS.codepitFolderUsage, {
+  payload: CodepitFolderUsageInput,
+  success: CodepitFolderUsageResult,
+  error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
 });
 
 const WsAssetsCreateUrlRpc = Rpc.make(WS_METHODS.assetsCreateUrl, {
@@ -2848,7 +2848,7 @@ const WsSubscribeResourceTelemetryRpc = Rpc.make(WS_METHODS.subscribeResourceTel
 });
 
 export class RpcScopeAuthorization extends RpcMiddleware.Service<RpcScopeAuthorization>()(
-  "t3/contracts/RpcScopeAuthorization",
+  "codepit/contracts/RpcScopeAuthorization",
   { error: EnvironmentAuthorizationError },
 ) {}
 
@@ -3041,12 +3041,12 @@ export const WsRpcGroup = RpcGroup.make(
   WsWorkspaceLayoutCommandsRpc,
   WsWorkspaceApproveLayoutCommandsRpc,
   WsFilesystemGetMetadataRpc,
-  WsCockpitReadHerdrSessionRpc,
-  WsCockpitDockerListRpc,
-  WsCockpitDockerActionRpc,
-  WsCockpitDockerLogsRpc,
-  WsCockpitListPortsRpc,
-  WsCockpitFolderUsageRpc,
+  WsCodepitReadHerdrSessionRpc,
+  WsCodepitDockerListRpc,
+  WsCodepitDockerActionRpc,
+  WsCodepitDockerLogsRpc,
+  WsCodepitListPortsRpc,
+  WsCodepitFolderUsageRpc,
   WsAgentSessionsScanRpc,
   WsAgentSessionsImportRpc,
   WsAssetsCreateUrlRpc,

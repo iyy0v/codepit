@@ -1,5 +1,5 @@
-import { AgentFeedbackKind, AgentFeedbackTrace } from "@t3tools/contracts/agentFeedback";
-import { resolveT3McpToolId } from "@t3tools/shared/t3McpToolPresentation";
+import { AgentFeedbackKind, AgentFeedbackTrace } from "@codepit/contracts/agentFeedback";
+import { resolveCodepitMcpToolId } from "@codepit/shared/codepitMcpToolPresentation";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Struct from "effect/Struct";
@@ -12,7 +12,9 @@ export const FEEDBACK_TRACE_TURNS = 5;
 
 const reportFields = {
   kind: AgentFeedbackKind,
-  subject: Schema.String.annotate({ description: "T3 tool name, `t3` command, or `general`." }),
+  subject: Schema.String.annotate({
+    description: "Codepit tool name, `codepit` command, or `general`.",
+  }),
   expected: FeedbackText,
   actual: FeedbackText,
   workaround: FeedbackText.annotate({ description: "What you did instead, or empty." }),
@@ -64,7 +66,7 @@ export const FeedbackSubmitResult = Schema.Struct({
 export const FEEDBACK_AWAITING_APPROVAL_NOTE =
   "The user sees this report in a card and chooses there whether to send it and whether to include the conversation. Nothing is sent until they do, and you will not learn their choice. Do not wait for it or send it another way. Call again only if the user asks to change it; that shows a new card.";
 
-/** What `t3_feedback` answers for a requested report: shown to the user, not yet sent. */
+/** What `codepit_feedback` answers for a requested report: shown to the user, not yet sent. */
 export const FeedbackAwaitingApproval = Schema.Struct({
   status: Schema.Literal("awaiting_approval"),
   note: Schema.String,
@@ -72,7 +74,7 @@ export const FeedbackAwaitingApproval = Schema.Struct({
 export type FeedbackAwaitingApproval = typeof FeedbackAwaitingApproval.Type;
 
 export const FEEDBACK_OFF_MESSAGE =
-  "Agent feedback is off. Turn it on in T3 Code under Settings > Maintenance, then try again.";
+  "Agent feedback is off. Turn it on in Codepit under Settings > Maintenance, then try again.";
 
 export class FeedbackOffError extends Schema.TaggedError<FeedbackOffError>()(
   "FeedbackOffError",
@@ -87,7 +89,7 @@ export type FeedbackSource = "mcp" | "cli";
 
 // Requested reports count when their card is shown, unprompted ones when stored.
 export const MAX_REPORTS_PER_TURN = 3;
-// Reports from no turn, such as `t3 feedback`, have no turn to count in.
+// Reports from no turn, such as `codepit feedback`, have no turn to count in.
 export const MAX_REPORTS_OUTSIDE_TURNS_PER_HOUR = 10;
 
 // One machine sends a problem (a subject and the failed call it follows) once in this long, so a
@@ -130,133 +132,134 @@ export class FeedbackStorageError extends Schema.TaggedError<FeedbackStorageErro
   }
 }
 
-/** The MCP client label `t3 feedback` signs in with, so its reports count as `cli`. */
-export const FEEDBACK_CLI_CLIENT_LABEL = "t3 feedback cli";
+/** The MCP client label `codepit feedback` signs in with, so its reports count as `cli`. */
+export const FEEDBACK_CLI_CLIENT_LABEL = "codepit feedback cli";
 
-/** Listed `t3` command paths a report may name. */
-const T3_CLI_COMMANDS: ReadonlyArray<string> = [
-  "t3",
-  "t3 help",
-  "t3 serve",
-  "t3 app",
-  "t3 pair",
-  "t3 auth",
-  "t3 auth connect-device",
-  "t3 auth connect-device approve",
-  "t3 auth connect-device list",
-  "t3 auth connect-device revoke",
-  "t3 auth pairing",
-  "t3 auth pairing create",
-  "t3 auth pairing list",
-  "t3 auth pairing revoke",
-  "t3 auth session",
-  "t3 auth session issue",
-  "t3 auth session list",
-  "t3 auth session revoke",
-  "t3 environment",
-  "t3 environment name",
-  "t3 environment link",
-  "t3 environment list",
-  "t3 environment unlink",
-  "t3 mcp",
-  "t3 mcp url",
-  "t3 browser",
-  "t3 browser open",
-  "t3 browser setup",
-  "t3 project",
-  "t3 project add",
-  "t3 project remove",
-  "t3 project rename",
-  "t3 thread",
-  "t3 thread list",
-  "t3 thread start",
-  "t3 thread send",
-  "t3 thread show",
-  "t3 thread configure",
-  "t3 thread settle",
-  "t3 thread unsettle",
-  "t3 usage",
-  "t3 usage limits",
-  "t3 usage tokens",
-  "t3 usage cost",
-  "t3 feedback",
-  "t3 feedback list",
-  "t3 workflow",
-  "t3 workflow start",
-  "t3 workflow list",
-  "t3 workflow show",
-  "t3 workflow resume",
-  "t3 workflow cancel",
-  "t3 workflow signal",
-  "t3 workflow withdraw",
-  "t3 workflow questions",
-  "t3 workflow hooks",
-  "t3 workflow store",
-  "t3 workflow store list",
-  "t3 workflow store set",
-  "t3 workflow store delete",
-  "t3 up",
-  "t3 status",
-  "t3 service",
-  "t3 service install",
-  "t3 service restart",
-  "t3 service uninstall",
-  "t3 service status",
-  "t3 service protect",
-  "t3 update",
-  "t3 install",
-  "t3 uninstall",
-  "t3 theme",
-  "t3 theme set",
-  "t3 theme clear",
-  "t3 theme show",
-  "t3 trace",
-  "t3 trace summary",
-  "t3 doctor",
-  "t3 policy",
-  "t3 policy show",
-  "t3 policy check",
-  "t3 policy templates",
-  "t3 policy settings",
-  "t3 policy sign",
-  "t3 triage",
-  "t3 connect",
-  "t3 connect link",
-  "t3 connect login",
-  "t3 connect logout",
-  "t3 connect publish",
-  "t3 connect request",
-  "t3 connect request status",
-  "t3 connect request cancel",
-  "t3 connect status",
-  "t3 connect unlink",
+/** Listed `codepit` command paths a report may name. */
+const CODEPIT_CLI_COMMANDS: ReadonlyArray<string> = [
+  "codepit",
+  "codepit help",
+  "codepit serve",
+  "codepit app",
+  "codepit pair",
+  "codepit auth",
+  "codepit auth connect-device",
+  "codepit auth connect-device approve",
+  "codepit auth connect-device list",
+  "codepit auth connect-device revoke",
+  "codepit auth pairing",
+  "codepit auth pairing create",
+  "codepit auth pairing list",
+  "codepit auth pairing revoke",
+  "codepit auth session",
+  "codepit auth session issue",
+  "codepit auth session list",
+  "codepit auth session revoke",
+  "codepit environment",
+  "codepit environment name",
+  "codepit environment link",
+  "codepit environment list",
+  "codepit environment unlink",
+  "codepit mcp",
+  "codepit mcp url",
+  "codepit browser",
+  "codepit browser open",
+  "codepit browser setup",
+  "codepit project",
+  "codepit project add",
+  "codepit project remove",
+  "codepit project rename",
+  "codepit thread",
+  "codepit thread list",
+  "codepit thread start",
+  "codepit thread send",
+  "codepit thread show",
+  "codepit thread configure",
+  "codepit thread settle",
+  "codepit thread unsettle",
+  "codepit usage",
+  "codepit usage limits",
+  "codepit usage tokens",
+  "codepit usage cost",
+  "codepit feedback",
+  "codepit feedback list",
+  "codepit workflow",
+  "codepit workflow start",
+  "codepit workflow list",
+  "codepit workflow show",
+  "codepit workflow resume",
+  "codepit workflow cancel",
+  "codepit workflow signal",
+  "codepit workflow withdraw",
+  "codepit workflow questions",
+  "codepit workflow hooks",
+  "codepit workflow store",
+  "codepit workflow store list",
+  "codepit workflow store set",
+  "codepit workflow store delete",
+  "codepit up",
+  "codepit status",
+  "codepit service",
+  "codepit service install",
+  "codepit service restart",
+  "codepit service uninstall",
+  "codepit service status",
+  "codepit service protect",
+  "codepit update",
+  "codepit install",
+  "codepit uninstall",
+  "codepit theme",
+  "codepit theme set",
+  "codepit theme clear",
+  "codepit theme show",
+  "codepit trace",
+  "codepit trace summary",
+  "codepit doctor",
+  "codepit policy",
+  "codepit policy show",
+  "codepit policy check",
+  "codepit policy templates",
+  "codepit policy settings",
+  "codepit policy sign",
+  "codepit triage",
+  "codepit connect",
+  "codepit connect link",
+  "codepit connect login",
+  "codepit connect logout",
+  "codepit connect publish",
+  "codepit connect request",
+  "codepit connect request status",
+  "codepit connect request cancel",
+  "codepit connect status",
+  "codepit connect unlink",
 ];
 
 export type FeedbackInput = typeof FeedbackInput.Type;
 export type FeedbackReport = typeof FeedbackReport.Type;
 
 // The shared resolver knows the presented tools; the prefix covers the rest, such as these.
-// Codex also registers `t3-code-direct` for T3 tools it keeps out of Code Mode.
-const T3_PREFIX = /^(?:mcp[-_]{1,2})?t3[-_]?code(?:[-_]direct)?(?:_{1,2}|[.:/])/iu;
+// Codex also registers `codepit-direct` for Codepit tools it keeps out of Code Mode.
+const CODEPIT_PREFIX = /^(?:mcp[-_]{1,2})?codepit(?:[-_]direct)?(?:_{1,2}|[.:/])/iu;
 
-/** The bare name of a registered T3 tool however a provider prefixed it, else undefined. */
-export const resolveT3ToolName = (name: string, toolNames: ReadonlyArray<string>) => {
-  const tool = resolveT3McpToolId(name) ?? name.replace(T3_PREFIX, "");
+/** The bare name of a registered Codepit tool however a provider prefixed it, else undefined. */
+export const resolveCodepitToolName = (name: string, toolNames: ReadonlyArray<string>) => {
+  if (toolNames.includes(name)) return name;
+  const tool = resolveCodepitMcpToolId(name) ?? name.replace(CODEPIT_PREFIX, "");
   if (toolNames.includes(tool)) return tool;
-  // OpenCode 2 prefixes tools with `t3-code-<thread>_`, underscores and all: the longest name wins.
-  if (!/^t3-code-/iu.test(name)) return undefined;
+  // OpenCode 2 prefixes tools with `codepit-<thread>_`, underscores and all: the longest name wins.
+  if (!/^codepit-/iu.test(name)) return undefined;
   return toolNames
     .filter((candidate) => name.endsWith(`_${candidate}`))
     .toSorted((a, b) => b.length - a.length)[0];
 };
 
 /**
- * The stored subject: a T3 tool, a `t3` command, or `general` for anything else. An agent names
+ * The stored subject: a Codepit tool, a `codepit` command, or `general` for anything else. An agent names
  * what it had trouble with, such as a bundled CLI; refusing that loses the report, and storing it
  * would send its free text.
  */
 export const resolveFeedbackSubject = (value: string, toolNames: ReadonlyArray<string>) => {
   const subject = value.trim();
-  if (T3_CLI_COMMANDS.includes(subject)) return subject;
-  return resolveT3ToolName(subject, toolNames) ?? "general";
+  if (CODEPIT_CLI_COMMANDS.includes(subject)) return subject;
+  return resolveCodepitToolName(subject, toolNames) ?? "general";
 };

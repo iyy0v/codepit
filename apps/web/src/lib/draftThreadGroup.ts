@@ -1,6 +1,6 @@
-import { currentThreadGroup } from "@t3tools/client-runtime/state/thread-groups";
-import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { ThreadGroup } from "@t3tools/contracts/orchestrationV2";
+import { currentThreadGroup } from "@codepit/client-runtime/state/thread-groups";
+import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
+import type { ThreadGroup } from "@codepit/contracts/orchestrationV2";
 
 import { readEnvironmentThreadGroupsEnabled, readThreadShells } from "../state/entities";
 

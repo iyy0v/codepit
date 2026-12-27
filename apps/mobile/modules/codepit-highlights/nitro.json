@@ -1,0 +1,20 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "cxxNamespace": ["codepithighlights"],
+  "ios": {
+    "iosModuleName": "CodepitHighlightsNative"
+  },
+  "android": {
+    "androidNamespace": ["codepithighlights"],
+    "androidCxxLibName": "codepithighlights"
+  },
+  "autolinking": {
+    "CodepitHighlights": {
+      "all": {
+        "language": "c++",
+        "implementationClassName": "HybridCodepitHighlights"
+      }
+    }
+  },
+  "ignorePaths": ["node_modules", "Vendor"]
+}
