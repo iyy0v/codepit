@@ -1,4 +1,5 @@
 import { thrownErrorMessage } from "@codepit/client-runtime/errors";
+import { PlanFileToggle } from "~/codepit/PlanFileToggle";
 import { type FileTabMode, useRightPanelStore } from "~/rightPanelStore";
 import {
   DownloadIcon,
@@ -2098,6 +2099,9 @@ function FilePreviewPanelContent({
                 <EyeIcon className="size-3.5" />
               )}
             </FileSurfaceAction>
+          ) : null}
+          {isMarkdown && absolutePath && attachment === undefined && !dialog ? (
+            <PlanFileToggle threadRef={threadRef} path={absolutePath} />
           ) : null}
           {copyableContents !== null && previewPath !== null ? (
             <FileSurfaceAction

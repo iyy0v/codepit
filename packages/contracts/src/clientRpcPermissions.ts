@@ -31,6 +31,9 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.previewStopLocalServer]: AuthTerminalOperateScope,
   // Codepit: starting and stopping containers runs host processes, as a terminal does.
   [WS_METHODS.codepitDockerAction]: AuthTerminalOperateScope,
+  // Codepit: running a plan's phase launches a thread.
+  [WS_METHODS.codepitPlanRunStart]: AuthOrchestrationOperateScope,
+  [WS_METHODS.codepitPlanRunAct]: AuthOrchestrationOperateScope,
   [WS_METHODS.serverRunStorageCleanup]: AuthSettingsWriteScope,
   // Restarts the server, as an update does.
   [WS_METHODS.serverReclaimDatabaseSpace]: AuthEnvironmentMaintainScope,

@@ -4271,7 +4271,17 @@ export default function ChatView(props: ChatViewProps) {
         )}
 
         <div className="@container/chat-area relative flex min-h-0 min-w-0 flex-1">
-          <ChatPhaseRail plan={phasePlan} />
+          <ChatPhaseRail
+            steps={phasePlan}
+            threadRef={activeThreadRef}
+            cwd={activeWorkspaceRoot}
+            onOpenFile={openFileSurfaceStable}
+            isWorking={isWorking}
+            readRunSettings={() => ({
+              runtimeMode,
+              modelSelection: composerRef.current?.getSendContext().selectedModelSelection,
+            })}
+          />
           <ThreadFindCanvas
             findOptions={{
               skills: timelineSkills,

@@ -177,6 +177,8 @@
     "./markdownTaskList": "./src/markdownTaskList.ts",
     "./markdownListIndentation": "./src/markdownListIndentation.ts",
     "./proposedPlanText": "./src/proposedPlanText.ts",
+    "./planDocument": "./src/planDocument.ts",
+    "./planRun": "./src/planRun.ts",
     "./markdownWindowsPaths": "./src/markdownWindowsPaths.ts",
     "./generatedImageMarkdown": "./src/generatedImageMarkdown.ts",
     "./markdownPipeline": "./src/markdownPipeline.ts",

@@ -1,4 +1,5 @@
 import { scopeProjectRef, scopeThreadRef } from "@codepit/client-runtime/environment";
+import { NEW_PLAN_PROMPT } from "@codepit/shared/planRun";
 import type { AnyRouter } from "@tanstack/react-router";
 
 import { DraftId, useComposerDraftStore } from "../composerDraftStore";
@@ -104,10 +105,26 @@ export async function addAgentTab(
   return true;
 }
 
+/** Opens a new agent asked to write a plan and stop, for the user to finish with what they want. */
+export async function addPlanTab(router: AnyRouter, workspace: CodepitWorkspace) {
+  if (!(await addAgentTab(router, workspace, { prompt: NEW_PLAN_PROMPT }))) return;
+  const current = readCodepitState().workspaces.find((candidate) => candidate.id === workspace.id);
+  const tab = current?.tabs.find((candidate) => candidate.id === current.activeTabId);
+  if (tab?.kind !== "agent" || tab.draftId === null) return;
+  // Plan mode proposes a plan in the chat and may not write files.
+  useComposerDraftStore.getState().setInteractionMode(DraftId.make(tab.draftId), "default");
+}
+
 export function addTerminalTab(
   router: AnyRouter,
   workspace: CodepitWorkspace,
-  options?: { title?: string; startupCommand?: string; restore?: boolean; activate?: boolean },
+  options?: {
+    title?: string;
+    startupCommand?: string;
+    restore?: boolean;
+    activate?: boolean;
+    cwd?: string;
+  },
 ) {
   const count = workspace.tabs.filter((tab) => tab.kind === "terminal").length;
   const tab: CodepitTab = {
@@ -116,6 +133,7 @@ export function addTerminalTab(
     terminalId: `term-${randomUUID().slice(0, 8)}`,
     title: options?.title ?? (count === 0 ? "Terminal" : `Terminal ${count + 1}`),
     ...(options?.startupCommand ? { startupCommand: options.startupCommand } : {}),
+    ...(options?.cwd ? { cwd: options.cwd } : {}),
     ...(options?.restore && options.startupCommand
       ? { restoreCommand: options.startupCommand }
       : {}),

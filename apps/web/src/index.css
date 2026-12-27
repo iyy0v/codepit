@@ -3178,7 +3178,6 @@ html[data-theme-id^="codepit-"] .chat-markdown:not(.user-message-markdown) {
   }
   & [data-codepit-phase-peek] {
     left: 2.5rem;
-    bottom: 0;
     border-radius: calc(var(--codepit-card-radius) - 0.25rem);
   }
 

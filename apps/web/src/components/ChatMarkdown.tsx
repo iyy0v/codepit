@@ -2266,6 +2266,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
   pre: function MarkdownPre({ node, children, ...props }) {
     const gt = useGT();
     const {
+      cwd,
       resolvedTheme,
       diffThemeName,
       expandMedia,
@@ -2343,6 +2344,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
             ? onRunShellCommand
             : undefined
         }
+        cwd={cwd}
         isStreaming={isStreaming}
       >
         {highlightedCode}

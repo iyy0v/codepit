@@ -807,6 +807,11 @@ export class GhosttyTerminalCore {
       : encoded;
   }
 
+  bracketedPasteEnabled(): boolean {
+    this.ensureActive();
+    return this.modeEnabled(2004);
+  }
+
   encodePaste(data: string): string {
     this.ensureActive();
     // Windows clipboards hold CRLF; Ghostty maps each \r and \n to Enter, doubling every line break.

@@ -285,6 +285,7 @@ import { readHerdrSession } from "./codepit/HerdrSession.ts";
 import { listDockerContainers, readDockerLogs, runDockerAction } from "./codepit/Docker.ts";
 import { readFolderUsage } from "./codepit/FolderUsage.ts";
 import { listListeningPorts } from "./codepit/Ports.ts";
+import * as PlanRunner from "./codepit/PlanRunner.ts";
 import * as ProcessRunner from "./processRunner.ts";
 import { terminalOutputStream, withOutputWindow } from "./terminal/OutputProtocol.ts";
 import { withSocketHeartbeat } from "./socketHeartbeat.ts";
@@ -1340,6 +1341,9 @@ const CODEPIT_WS_RPC_TAGS = [
   WS_METHODS.codepitDockerLogs,
   WS_METHODS.codepitListPorts,
   WS_METHODS.codepitFolderUsage,
+  WS_METHODS.codepitPlanRunSubscribe,
+  WS_METHODS.codepitPlanRunStart,
+  WS_METHODS.codepitPlanRunAct,
 ] as const;
 export const CodepitWsRpcGroup = pickServerWsRpcGroup(CODEPIT_WS_RPC_TAGS);
 
@@ -3372,6 +3376,7 @@ export const layerCodepitWsRpc = CodepitWsRpcGroup.toLayer(
     const fileSystem = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const processRunner = yield* ProcessRunner.ProcessRunner;
+    const planRunner = yield* PlanRunner.PlanRunner;
     const withRunner = Effect.provideService(ProcessRunner.ProcessRunner, processRunner);
     return CodepitWsRpcGroup.of({
       [WS_METHODS.codepitReadHerdrSession]: () =>
@@ -3388,6 +3393,9 @@ export const layerCodepitWsRpc = CodepitWsRpcGroup.toLayer(
           Effect.provideService(FileSystem.FileSystem, fileSystem),
         ),
       [WS_METHODS.codepitFolderUsage]: (input) => readFolderUsage(input),
+      [WS_METHODS.codepitPlanRunSubscribe]: (input) => planRunner.watch(input.planPath),
+      [WS_METHODS.codepitPlanRunStart]: (input) => planRunner.start(input),
+      [WS_METHODS.codepitPlanRunAct]: (input) => planRunner.act(input),
     });
   }),
 ).pipe(Layer.provide(ProcessRunner.layer));

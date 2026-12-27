@@ -1,13 +1,20 @@
 import { useRouter } from "@tanstack/react-router";
 import { useMessages } from "gt-react";
-import { BotIcon, Columns2Icon, PlusIcon, SquareTerminalIcon, XIcon } from "lucide-react";
+import {
+  BotIcon,
+  Columns2Icon,
+  PlusIcon,
+  SquareTerminalIcon,
+  XIcon,
+  ListTreeIcon,
+} from "lucide-react";
 import { useState, type DragEvent } from "react";
 
 import { Button } from "../components/ui/button";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../components/ui/menu";
 import { cn } from "../lib/utils";
 import { COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS } from "../workspaceTitlebar";
-import { addAgentTab, addTerminalTab, openCodepitTab } from "./codepitNavigation";
+import { addAgentTab, addPlanTab, addTerminalTab, openCodepitTab } from "./codepitNavigation";
 import { readCodepitState, type CodepitTab, type CodepitWorkspace } from "./codepitStore";
 import { shellStatusPill, useAgentTabShell } from "./codepitStatus";
 import type { RouteCodepitTab } from "./useRouteCodepitTab";
@@ -164,6 +171,12 @@ export function WorkspaceTabBar(props: {
               onClick={() => void addAgentTab(router, workspace)}
             >
               <BotIcon /> Agent
+            </MenuItem>
+            <MenuItem
+              disabled={workspace.projectId === null}
+              onClick={() => void addPlanTab(router, workspace)}
+            >
+              <ListTreeIcon /> Plan
             </MenuItem>
             <MenuItem onClick={() => addTerminalTab(router, workspace)}>
               <SquareTerminalIcon /> Terminal

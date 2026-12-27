@@ -99,6 +99,7 @@ import { previewEnvironment } from "../state/preview";
 import { readEnvironmentScope } from "../state/session";
 import { terminalEnvironment } from "../state/terminal";
 import { useEnvironmentScope } from "../state/session";
+import { deliverTerminalPastes, terminalPasteKey } from "../codepit/terminalPaste";
 import { openTerminalLinkInPreview } from "./preview/openTerminalLinkInPreview";
 import { useOpenInSystemBrowser } from "../browser/useOpenInSystemBrowser";
 import { isLegacyPlainWriteAbort, terminalInputWriter } from "./terminal/terminalInputWriter";
@@ -1302,6 +1303,16 @@ function TerminalSessionViewport({
       function handleData(data: string): void {
         void sendTerminalInput(data, readMessages()(msg("Terminal write failed")));
       }
+
+      setupCleanups.push(
+        deliverTerminalPastes(terminalPasteKey(environmentId, threadId, terminalId), {
+          canPaste: () =>
+            visibleRef.current &&
+            writableSessionGeneration(readTerminalSession(), hasTerminalWriteAccess()) !== null,
+          atPrompt: () => terminal.bracketedPasteEnabled(),
+          paste: (text) => void terminal.pasteFromClipboard(() => Promise.resolve(text)),
+        }),
+      );
 
       const themeObserver = new MutationObserver(() => {
         const activeTerminal = terminalRef.current;

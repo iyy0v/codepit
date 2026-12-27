@@ -1,5 +1,8 @@
 import { WS_METHODS } from "@codepit/contracts/rpc";
-import { createEnvironmentRpcCommand } from "@codepit/client-runtime/state/runtime";
+import {
+  createEnvironmentRpcCommand,
+  createEnvironmentRpcSubscriptionAtomFamily,
+} from "@codepit/client-runtime/state/runtime";
 
 import { connectionAtomRuntime } from "../connection/runtime";
 
@@ -31,4 +34,19 @@ export const codepitListPorts = createEnvironmentRpcCommand(connectionAtomRuntim
 export const codepitFolderUsage = createEnvironmentRpcCommand(connectionAtomRuntime, {
   label: "environment-data:codepit:folder-usage",
   tag: WS_METHODS.codepitFolderUsage,
+});
+
+export const codepitPlanRunLive = createEnvironmentRpcSubscriptionAtomFamily(
+  connectionAtomRuntime,
+  { label: "environment-data:codepit:plan-run", tag: WS_METHODS.codepitPlanRunSubscribe },
+);
+
+export const codepitPlanRunStart = createEnvironmentRpcCommand(connectionAtomRuntime, {
+  label: "environment-data:codepit:plan-run-start",
+  tag: WS_METHODS.codepitPlanRunStart,
+});
+
+export const codepitPlanRunAct = createEnvironmentRpcCommand(connectionAtomRuntime, {
+  label: "environment-data:codepit:plan-run-act",
+  tag: WS_METHODS.codepitPlanRunAct,
 });

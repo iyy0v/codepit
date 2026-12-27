@@ -97,6 +97,10 @@ interface CodepitState {
   readonly splitWidth: number;
   /** The phase list beside a chat is folded into a thin strip. */
   readonly phaseRailCollapsed: boolean;
+  /** The plan file picked for a chat, by thread key; null shows none. Others are found by themselves. */
+  readonly planByThread: Readonly<Record<string, string | null>>;
+  /** What each phase's session is told, besides which phase it is; null keeps the default. */
+  readonly phaseInstructions: string | null;
   readonly layoutStyle: CodepitLayoutStyle;
 
   readonly addTopic: (name: string) => string;
@@ -140,8 +144,13 @@ interface CodepitState {
   readonly setDefaultThemeApplied: () => void;
   readonly setSplitWidth: (width: number) => void;
   readonly setPhaseRailCollapsed: (collapsed: boolean) => void;
+  /** `undefined` goes back to the plan the chat works on. */
+  readonly setThreadPlan: (threadKey: string, path: string | null | undefined) => void;
+  readonly setPhaseInstructions: (text: string | null) => void;
   readonly setLayoutStyle: (style: CodepitLayoutStyle) => void;
 }
+
+const MAX_PICKED_PLANS = 200;
 
 const mapWorkspace = (
   workspaces: ReadonlyArray<CodepitWorkspace>,
@@ -164,6 +173,8 @@ export const useCodepitStore = create<CodepitState>()(
       defaultThemeApplied: false,
       splitWidth: 560,
       phaseRailCollapsed: false,
+      planByThread: {},
+      phaseInstructions: null,
       layoutStyle: "classic",
 
       addTopic: (name) => {
@@ -335,6 +346,18 @@ export const useCodepitStore = create<CodepitState>()(
       setSplitWidth: (width) =>
         set({ splitWidth: Math.round(Math.min(1400, Math.max(280, width))) }),
       setPhaseRailCollapsed: (collapsed) => set({ phaseRailCollapsed: collapsed }),
+      setThreadPlan: (threadKey, path) =>
+        set((state) => {
+          const { [threadKey]: _previous, ...others } = state.planByThread;
+          // Newest last, so the limit forgets the chats picked for longest ago.
+          const kept = Object.entries(others).slice(-(MAX_PICKED_PLANS - 1));
+          return {
+            planByThread: Object.fromEntries(
+              path === undefined ? kept : [...kept, [threadKey, path]],
+            ),
+          };
+        }),
+      setPhaseInstructions: (text) => set({ phaseInstructions: text }),
       setLayoutStyle: (style) => set({ layoutStyle: style }),
     }),
     {

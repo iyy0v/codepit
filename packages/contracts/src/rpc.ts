@@ -149,6 +149,10 @@ import {
   CodepitFolderUsageResult,
   CodepitListPortsInput,
   CodepitListPortsResult,
+  CodepitPlanRun,
+  CodepitPlanRunActInput,
+  CodepitPlanRunStartInput,
+  CodepitPlanRunSubscribeInput,
   CodepitDockerLogsResult,
   CodepitHostError,
   CodepitReadHerdrSessionInput,
@@ -587,6 +591,9 @@ export const WS_METHODS = {
   codepitDockerAction: "codepit.dockerAction",
   codepitDockerLogs: "codepit.dockerLogs",
   codepitListPorts: "codepit.listPorts",
+  codepitPlanRunSubscribe: "codepit.planRunSubscribe",
+  codepitPlanRunStart: "codepit.planRunStart",
+  codepitPlanRunAct: "codepit.planRunAct",
   codepitFolderUsage: "codepit.folderUsage",
   assetsCreateUrl: "assets.createUrl",
   assetsPersistChatAttachments: "assets.persistChatAttachments",
@@ -2033,6 +2040,25 @@ const WsCodepitListPortsRpc = Rpc.make(WS_METHODS.codepitListPorts, {
   error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
 });
 
+const WsCodepitPlanRunSubscribeRpc = Rpc.make(WS_METHODS.codepitPlanRunSubscribe, {
+  payload: CodepitPlanRunSubscribeInput,
+  success: CodepitPlanRun,
+  error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
+  stream: true,
+});
+
+const WsCodepitPlanRunStartRpc = Rpc.make(WS_METHODS.codepitPlanRunStart, {
+  payload: CodepitPlanRunStartInput,
+  success: CodepitPlanRun,
+  error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
+});
+
+const WsCodepitPlanRunActRpc = Rpc.make(WS_METHODS.codepitPlanRunAct, {
+  payload: CodepitPlanRunActInput,
+  success: CodepitPlanRun,
+  error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
+});
+
 const WsCodepitFolderUsageRpc = Rpc.make(WS_METHODS.codepitFolderUsage, {
   payload: CodepitFolderUsageInput,
   success: CodepitFolderUsageResult,
@@ -3047,6 +3073,9 @@ export const WsRpcGroup = RpcGroup.make(
   WsCodepitDockerLogsRpc,
   WsCodepitListPortsRpc,
   WsCodepitFolderUsageRpc,
+  WsCodepitPlanRunSubscribeRpc,
+  WsCodepitPlanRunStartRpc,
+  WsCodepitPlanRunActRpc,
   WsAgentSessionsScanRpc,
   WsAgentSessionsImportRpc,
   WsAssetsCreateUrlRpc,

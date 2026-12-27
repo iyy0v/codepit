@@ -1,5 +1,9 @@
 import * as Schema from "effect/Schema";
 
+import { ThreadId } from "./baseSchemas.ts";
+import { ModelSelection } from "./modelSelection.ts";
+import { RuntimeMode } from "./providerPolicy.ts";
+
 /** Codepit: host-side reads and actions behind the codepit (web/desktop only). */
 
 export const CodepitReadHerdrSessionInput = Schema.Struct({});
@@ -125,3 +129,58 @@ export const CodepitFolderUsageResult = Schema.Struct({
   folders: Schema.Array(CodepitFolderUsage),
 });
 export type CodepitFolderUsageResult = typeof CodepitFolderUsageResult.Type;
+
+export const CodepitPlanJobStatus = Schema.Literals([
+  "queued",
+  "starting",
+  "running",
+  /** Its session ended with the phase unfinished; the phases after it wait. */
+  "attention",
+  "completed",
+  "cancelled",
+]);
+export type CodepitPlanJobStatus = typeof CodepitPlanJobStatus.Type;
+
+/** One phase of a plan, run in a session of its own. */
+export const CodepitPlanJob = Schema.Struct({
+  id: Schema.String,
+  /** The phase's `PlanNode` id, or the plan's path when the whole plan is one job. */
+  nodeId: Schema.String,
+  title: Schema.String,
+  status: CodepitPlanJobStatus,
+  threadId: Schema.NullOr(ThreadId),
+  /** Why it needs attention. */
+  reason: Schema.NullOr(
+    Schema.Literals(["unfinished", "stopped", "failed", "launch-failed", "closed", "plan-changed"]),
+  ),
+  detail: Schema.NullOr(Schema.String),
+});
+export type CodepitPlanJob = typeof CodepitPlanJob.Type;
+
+export const CodepitPlanRun = Schema.Struct({
+  planPath: Schema.String,
+  /** In the order they run, at most one per phase. Finished ones stay, to open their session. */
+  jobs: Schema.Array(CodepitPlanJob),
+});
+export type CodepitPlanRun = typeof CodepitPlanRun.Type;
+
+export const CodepitPlanRunSubscribeInput = Schema.Struct({ planPath: Schema.String });
+
+export const CodepitPlanRunStartInput = Schema.Struct({
+  planPath: Schema.String,
+  /** The phase to run, with everything under it; null runs every unfinished phase in order. */
+  nodeId: Schema.NullOr(Schema.String),
+  /** The chat it is started from: sessions get its project and folder. */
+  threadId: ThreadId,
+  modelSelection: ModelSelection,
+  runtimeMode: RuntimeMode,
+  instructions: Schema.String.check(Schema.isMaxLength(20_000)),
+});
+export type CodepitPlanRunStartInput = typeof CodepitPlanRunStartInput.Type;
+
+export const CodepitPlanRunActInput = Schema.Struct({
+  planPath: Schema.String,
+  /** `retry` runs the phase again in a new session; `skip` goes on to the next phase as it is. */
+  action: Schema.Literals(["stop", "retry", "skip"]),
+});
+export type CodepitPlanRunActInput = typeof CodepitPlanRunActInput.Type;

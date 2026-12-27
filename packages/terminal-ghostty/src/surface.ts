@@ -1190,6 +1190,11 @@ export class GhosttyTerminalSurface {
     this.input.focus({ preventScroll: true });
   }
 
+  /** Whether the running program asked for pastes to be marked, as a shell does at its prompt. */
+  bracketedPasteEnabled(): boolean {
+    return !this.disposed && this.core.bracketedPasteEnabled();
+  }
+
   /** Claims before reading; later shortcut or native pastes supersede the pending read. */
   async pasteFromClipboard(
     readText: () => Promise<string>,

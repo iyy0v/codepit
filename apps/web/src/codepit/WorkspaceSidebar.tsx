@@ -16,6 +16,7 @@ import {
   Trash2Icon,
   Undo2Icon,
   XIcon,
+  ListTreeIcon,
 } from "lucide-react";
 import { useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
@@ -48,6 +49,7 @@ import { usePrimaryEnvironmentId } from "../state/environments";
 import type { ThreadStatusPill } from "../components/Sidebar.logic";
 import {
   addAgentTab,
+  addPlanTab,
   addTerminalTab,
   openCodepitTab,
   openCodepitWorkspace,
@@ -243,6 +245,9 @@ function WorkspaceMenu(props: {
       <MenuPopup align="end">
         <MenuItem onClick={() => void addAgentTab(router, workspace)}>
           <BotIcon /> New agent tab
+        </MenuItem>
+        <MenuItem onClick={() => void addPlanTab(router, workspace)}>
+          <ListTreeIcon /> New plan
         </MenuItem>
         <MenuItem onClick={() => addTerminalTab(router, workspace)}>
           <SquareTerminalIcon /> New terminal tab

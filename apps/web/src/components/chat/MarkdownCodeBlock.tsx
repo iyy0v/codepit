@@ -3,6 +3,8 @@ import { PlayIcon, WrapTextIcon, CheckIcon, CopyIcon } from "lucide-react";
 import { toHtml } from "hast-util-to-html";
 import React, { use, useEffect, useState, type ReactNode } from "react";
 
+import { CodepitFrameContext } from "../../codepit/codepitFrameContext";
+import { SendToTerminalMenu } from "../../codepit/SendToTerminalMenu";
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { useClientSettings } from "../../hooks/useSettings";
 import type { DiffThemeName } from "../../lib/diffRendering";
@@ -138,6 +140,7 @@ export function MarkdownCodeBlock({
   fenceTitle,
   theme,
   onRunShellCommand,
+  cwd,
   isStreaming,
   viewToggle,
   canWrap = true,
@@ -149,6 +152,8 @@ export function MarkdownCodeBlock({
   fenceTitle: string | null;
   theme: "light" | "dark";
   onRunShellCommand?: ((command: string) => void) | undefined;
+  /** The agent's folder, where a new workspace terminal for this command starts. */
+  cwd?: string | undefined;
   isStreaming: boolean;
   viewToggle?: ReactNode;
   canWrap?: boolean;
@@ -174,10 +179,20 @@ export function MarkdownCodeBlock({
   const wrapLabel = wrapped ? gt`Disable line wrap` : gt`Wrap lines`;
   const copyLabel = copied ? gt`Copied` : gt`Copy code`;
   const command = code.trim();
+  const workspaceId = use(CodepitFrameContext)?.workspaceId;
+  const isShell = /^(?:sh|bash|zsh|fish|shell|powershell|pwsh)$/.test(language);
+  // In a workspace the command goes to one of its terminals, typed but not run, so it may span lines.
+  const canSend =
+    workspaceId !== undefined &&
+    !isStreaming &&
+    isShell &&
+    command.length > 0 &&
+    !/[^\P{Cc}\n\t]|\p{Cf}/u.test(command);
   const canRun =
+    workspaceId === undefined &&
     onRunShellCommand !== undefined &&
     !isStreaming &&
-    /^(?:sh|bash|zsh|fish|shell|powershell|pwsh)$/.test(language) &&
+    isShell &&
     code.endsWith("\n") &&
     command.length > 0 &&
     !command.endsWith("\\") &&
@@ -266,6 +281,9 @@ export function MarkdownCodeBlock({
             >
               <PlayIcon className="size-3" />
             </SharedTooltipTrigger>
+          ) : null}
+          {canSend ? (
+            <SendToTerminalMenu workspaceId={workspaceId} command={command} cwd={cwd} />
           ) : null}
           {viewToggle}
           {copyButton}

@@ -35,7 +35,9 @@ export function CodepitWorkspaceFrame(props: {
         }
       >
         <div className="flex min-h-0 min-w-0 flex-1 flex-col" data-codepit-main="">
-          <CodepitFrameContext value={{ toolbarSlot }}>{props.children}</CodepitFrameContext>
+          <CodepitFrameContext value={{ workspaceId: workspace.id, toolbarSlot }}>
+            {props.children}
+          </CodepitFrameContext>
         </div>
         {splitTab?.kind === "terminal" ? (
           <div
