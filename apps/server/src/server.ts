@@ -55,6 +55,7 @@ import {
 import { claimLoopback, needsLoopbackClaim } from "./loopbackClaim.ts";
 import * as Ws from "./ws.ts";
 import * as AgentScopeLive from "./process/agentScope.ts";
+import * as Vpn from "./codepit/Vpn.ts";
 import * as ExternalLauncher from "./process/externalLauncher.ts";
 import * as AsarSafeFileSystem from "./AsarSafeFileSystem.ts";
 import * as ProcessLauncher from "./process/ProcessLauncher.ts";
@@ -1544,7 +1545,15 @@ export const layerApplication = Layer.unwrap(
       Layer.provide(layerApplicationObservability),
       Layer.provideMerge(FetchHttpClient.layer),
       Layer.provide(VcsProcess.layer),
-      Layer.provideMerge(AgentScopeLive.layer),
+      Layer.provideMerge(
+        AgentScopeLive.layer.pipe(
+          Layer.provideMerge(
+            Vpn.layer.pipe(
+              Layer.provide(Layer.merge(ServerSecretStore.layer, ProcessRunner.layer)),
+            ),
+          ),
+        ),
+      ),
       Layer.provideMerge(layerPlatformServices),
       Layer.provideMerge(FeatureFlags.layer),
     );

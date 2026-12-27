@@ -50,3 +50,28 @@ export const codepitPlanRunAct = createEnvironmentRpcCommand(connectionAtomRunti
   label: "environment-data:codepit:plan-run-act",
   tag: WS_METHODS.codepitPlanRunAct,
 });
+
+export const codepitVpnLive = createEnvironmentRpcSubscriptionAtomFamily(connectionAtomRuntime, {
+  label: "environment-data:codepit:vpn",
+  tag: WS_METHODS.codepitVpnSubscribe,
+});
+
+export const codepitVpnImport = createEnvironmentRpcCommand(connectionAtomRuntime, {
+  label: "environment-data:codepit:vpn-import",
+  tag: WS_METHODS.codepitVpnImport,
+});
+
+export const codepitVpnAct = createEnvironmentRpcCommand(connectionAtomRuntime, {
+  label: "environment-data:codepit:vpn-act",
+  tag: WS_METHODS.codepitVpnAct,
+});
+
+export const codepitVpnLogin = createEnvironmentRpcCommand(connectionAtomRuntime, {
+  label: "environment-data:codepit:vpn-login",
+  tag: WS_METHODS.codepitVpnLogin,
+});
+
+export const codepitVpnAssign = createEnvironmentRpcCommand(connectionAtomRuntime, {
+  label: "environment-data:codepit:vpn-assign",
+  tag: WS_METHODS.codepitVpnAssign,
+});

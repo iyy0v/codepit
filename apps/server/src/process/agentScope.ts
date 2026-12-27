@@ -21,6 +21,7 @@ import * as Semaphore from "effect/Semaphore";
 
 import * as ServerConfig from "../config.ts";
 import * as ProcessRunner from "../processRunner.ts";
+import { AgentNetwork } from "./agentNetwork.ts";
 import * as ProviderProcesses from "./providerProcesses.ts";
 import { type WindowsKillJob, windowsKillJob } from "./windowsJob.ts";
 
@@ -182,6 +183,7 @@ export const make = Effect.gen(function* () {
   const totalMemoryBytes = yield* HostProcess.TotalMemoryBytes;
   const ownedSlice = ownedAgentSlice(stateDir);
   const layerScope = yield* Effect.scope;
+  const network = yield* AgentNetwork;
 
   const resolve = (command: string, env: NodeJS.ProcessEnv) =>
     resolveCommandPath(command, { env }).pipe(
@@ -674,16 +676,21 @@ export const make = Effect.gen(function* () {
 
   return {
     wrap: Effect.fn("AgentScope.wrap")(function* ({
-      command,
-      args,
+      command: requested,
+      args: requestedArgs,
       name,
       threadId,
+      cwd,
       env,
       survivesRestart,
       shared,
     }) {
-      const resolved = yield* resolve(command, env ?? hostEnvironment);
-      if (resolved === null) return { command, args };
+      const found = yield* resolve(requested, env ?? hostEnvironment);
+      if (found === null) return { command: requested, args: requestedArgs };
+      const { command: resolved, args } =
+        cwd === undefined
+          ? { command: found, args: requestedArgs }
+          : yield* network.enter(cwd, { command: anchor(found), args: requestedArgs });
       const scope = yield* systemd;
       if (scope === undefined) return agentScopeCommand({ command: resolved, args, shell });
       yield* scope.applyMemoryLimits;

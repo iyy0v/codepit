@@ -21,6 +21,8 @@ export interface AgentScopeShape {
     readonly args: ReadonlyArray<string>;
     readonly name: string;
     readonly threadId?: string | undefined;
+    /** Codepit: the folder it works in, whose VPN it then runs on. Left out, it uses the host's network. */
+    readonly cwd?: string | undefined;
     readonly env?: NodeJS.ProcessEnv | undefined;
     /** Terminals may survive restarts; agents must remain eligible for orphan cleanup. */
     readonly survivesRestart?: boolean | undefined;

@@ -286,6 +286,7 @@ import { listDockerContainers, readDockerLogs, runDockerAction } from "./codepit
 import { readFolderUsage } from "./codepit/FolderUsage.ts";
 import { listListeningPorts } from "./codepit/Ports.ts";
 import * as PlanRunner from "./codepit/PlanRunner.ts";
+import * as Vpn from "./codepit/Vpn.ts";
 import * as ProcessRunner from "./processRunner.ts";
 import { terminalOutputStream, withOutputWindow } from "./terminal/OutputProtocol.ts";
 import { withSocketHeartbeat } from "./socketHeartbeat.ts";
@@ -1344,6 +1345,11 @@ const CODEPIT_WS_RPC_TAGS = [
   WS_METHODS.codepitPlanRunSubscribe,
   WS_METHODS.codepitPlanRunStart,
   WS_METHODS.codepitPlanRunAct,
+  WS_METHODS.codepitVpnSubscribe,
+  WS_METHODS.codepitVpnImport,
+  WS_METHODS.codepitVpnAct,
+  WS_METHODS.codepitVpnLogin,
+  WS_METHODS.codepitVpnAssign,
 ] as const;
 export const CodepitWsRpcGroup = pickServerWsRpcGroup(CODEPIT_WS_RPC_TAGS);
 
@@ -3377,6 +3383,7 @@ export const layerCodepitWsRpc = CodepitWsRpcGroup.toLayer(
     const path = yield* Path.Path;
     const processRunner = yield* ProcessRunner.ProcessRunner;
     const planRunner = yield* PlanRunner.PlanRunner;
+    const vpn = yield* Vpn.Vpn;
     const withRunner = Effect.provideService(ProcessRunner.ProcessRunner, processRunner);
     return CodepitWsRpcGroup.of({
       [WS_METHODS.codepitReadHerdrSession]: () =>
@@ -3396,6 +3403,11 @@ export const layerCodepitWsRpc = CodepitWsRpcGroup.toLayer(
       [WS_METHODS.codepitPlanRunSubscribe]: (input) => planRunner.watch(input.planPath),
       [WS_METHODS.codepitPlanRunStart]: (input) => planRunner.start(input),
       [WS_METHODS.codepitPlanRunAct]: (input) => planRunner.act(input),
+      [WS_METHODS.codepitVpnSubscribe]: () => vpn.watch,
+      [WS_METHODS.codepitVpnImport]: (input) => vpn.importProfile(input),
+      [WS_METHODS.codepitVpnAct]: (input) => vpn.act(input),
+      [WS_METHODS.codepitVpnLogin]: (input) => vpn.login(input),
+      [WS_METHODS.codepitVpnAssign]: (input) => vpn.assign(input),
     });
   }),
 ).pipe(Layer.provide(ProcessRunner.layer));

@@ -34,6 +34,11 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   // Codepit: running a plan's phase launches a thread.
   [WS_METHODS.codepitPlanRunStart]: AuthOrchestrationOperateScope,
   [WS_METHODS.codepitPlanRunAct]: AuthOrchestrationOperateScope,
+  // Codepit: a VPN decides where the terminals and agents of a folder connect.
+  [WS_METHODS.codepitVpnImport]: AuthTerminalOperateScope,
+  [WS_METHODS.codepitVpnAct]: AuthTerminalOperateScope,
+  [WS_METHODS.codepitVpnLogin]: AuthTerminalOperateScope,
+  [WS_METHODS.codepitVpnAssign]: AuthTerminalOperateScope,
   [WS_METHODS.serverRunStorageCleanup]: AuthSettingsWriteScope,
   // Restarts the server, as an update does.
   [WS_METHODS.serverReclaimDatabaseSpace]: AuthEnvironmentMaintainScope,

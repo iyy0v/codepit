@@ -153,6 +153,12 @@ import {
   CodepitPlanRunActInput,
   CodepitPlanRunStartInput,
   CodepitPlanRunSubscribeInput,
+  CodepitVpnActInput,
+  CodepitVpnAssignInput,
+  CodepitVpnImportInput,
+  CodepitVpnLoginInput,
+  CodepitVpnState,
+  CodepitVpnSubscribeInput,
   CodepitDockerLogsResult,
   CodepitHostError,
   CodepitReadHerdrSessionInput,
@@ -594,6 +600,11 @@ export const WS_METHODS = {
   codepitPlanRunSubscribe: "codepit.planRunSubscribe",
   codepitPlanRunStart: "codepit.planRunStart",
   codepitPlanRunAct: "codepit.planRunAct",
+  codepitVpnSubscribe: "codepit.vpnSubscribe",
+  codepitVpnImport: "codepit.vpnImport",
+  codepitVpnAct: "codepit.vpnAct",
+  codepitVpnLogin: "codepit.vpnLogin",
+  codepitVpnAssign: "codepit.vpnAssign",
   codepitFolderUsage: "codepit.folderUsage",
   assetsCreateUrl: "assets.createUrl",
   assetsPersistChatAttachments: "assets.persistChatAttachments",
@@ -2059,6 +2070,37 @@ const WsCodepitPlanRunActRpc = Rpc.make(WS_METHODS.codepitPlanRunAct, {
   error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
 });
 
+const WsCodepitVpnSubscribeRpc = Rpc.make(WS_METHODS.codepitVpnSubscribe, {
+  payload: CodepitVpnSubscribeInput,
+  success: CodepitVpnState,
+  error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
+  stream: true,
+});
+
+const WsCodepitVpnImportRpc = Rpc.make(WS_METHODS.codepitVpnImport, {
+  payload: CodepitVpnImportInput,
+  success: CodepitVpnState,
+  error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
+});
+
+const WsCodepitVpnActRpc = Rpc.make(WS_METHODS.codepitVpnAct, {
+  payload: CodepitVpnActInput,
+  success: CodepitVpnState,
+  error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
+});
+
+const WsCodepitVpnLoginRpc = Rpc.make(WS_METHODS.codepitVpnLogin, {
+  payload: CodepitVpnLoginInput,
+  success: CodepitVpnState,
+  error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
+});
+
+const WsCodepitVpnAssignRpc = Rpc.make(WS_METHODS.codepitVpnAssign, {
+  payload: CodepitVpnAssignInput,
+  success: CodepitVpnState,
+  error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
+});
+
 const WsCodepitFolderUsageRpc = Rpc.make(WS_METHODS.codepitFolderUsage, {
   payload: CodepitFolderUsageInput,
   success: CodepitFolderUsageResult,
@@ -3076,6 +3118,11 @@ export const WsRpcGroup = RpcGroup.make(
   WsCodepitPlanRunSubscribeRpc,
   WsCodepitPlanRunStartRpc,
   WsCodepitPlanRunActRpc,
+  WsCodepitVpnSubscribeRpc,
+  WsCodepitVpnImportRpc,
+  WsCodepitVpnActRpc,
+  WsCodepitVpnLoginRpc,
+  WsCodepitVpnAssignRpc,
   WsAgentSessionsScanRpc,
   WsAgentSessionsImportRpc,
   WsAssetsCreateUrlRpc,

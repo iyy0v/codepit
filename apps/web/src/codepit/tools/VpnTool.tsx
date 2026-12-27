@@ -1,0 +1,434 @@
+import { runAtomCommand } from "@codepit/client-runtime/state/runtime";
+import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
+import {
+  type CodepitVpnActInput,
+  type CodepitVpnAssignInput,
+  codepitVpnChoice,
+  type CodepitVpnLogin as VpnLogin,
+  type CodepitVpnProfile,
+  type CodepitVpnState,
+} from "@codepit/contracts/codepit";
+import * as Cause from "effect/Cause";
+import * as Redacted from "effect/Redacted";
+import { PlusIcon, Trash2Icon } from "lucide-react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+
+import { Button } from "../../components/ui/button";
+import { Checkbox } from "../../components/ui/checkbox";
+import { Input } from "../../components/ui/input";
+import { Label } from "../../components/ui/label";
+import {
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from "../../components/ui/select";
+import { toastManager } from "../../components/ui/toast";
+import { cn } from "../../lib/utils";
+import { appAtomRegistry } from "../../rpc/atomRegistry";
+import { useEnvironmentQueryData } from "../../state/query";
+import {
+  codepitVpnAct,
+  codepitVpnAssign,
+  codepitVpnImport,
+  codepitVpnLive,
+  codepitVpnLogin,
+} from "../codepitRpc";
+import { readCodepitState, type CodepitWorkspace } from "../codepitStore";
+
+const INHERIT = "inherit";
+const NONE = "none";
+
+function reportFailure(title: string, cause: Cause.Cause<unknown>) {
+  const error = Cause.squash(cause);
+  const detail =
+    typeof error === "object" && error !== null && "detail" in error ? error.detail : null;
+  toastManager.add({
+    type: "error",
+    title,
+    ...(typeof detail === "string" ? { description: detail } : {}),
+  });
+}
+
+async function act(environmentId: EnvironmentId, input: CodepitVpnActInput) {
+  const result = await runAtomCommand(
+    appAtomRegistry,
+    codepitVpnAct,
+    { environmentId, input },
+    { reportFailure: false },
+  );
+  if (result._tag === "Failure") reportFailure("Could not change the VPN", result.cause);
+}
+
+async function assign(environmentId: EnvironmentId, input: CodepitVpnAssignInput) {
+  const result = await runAtomCommand(
+    appAtomRegistry,
+    codepitVpnAssign,
+    { environmentId, input },
+    { reportFailure: false },
+  );
+  if (result._tag === "Failure") reportFailure("Could not choose the VPN", result.cause);
+}
+
+async function importFile(environmentId: EnvironmentId, file: File) {
+  const name = file.name.replace(/\.(?:ovpn|conf)$/i, "").slice(0, 100) || "VPN";
+  const result = await runAtomCommand(
+    appAtomRegistry,
+    codepitVpnImport,
+    { environmentId, input: { name, profile: Redacted.make(await file.text()) } },
+    { reportFailure: false },
+  );
+  if (result._tag === "Failure") reportFailure(`Could not import ${file.name}`, result.cause);
+}
+
+/** Says when a VPN waits for a login, wherever the user is; true while one does. */
+export function useVpnLoginToast(environmentId: EnvironmentId | null): boolean {
+  const state = useEnvironmentQueryData(
+    environmentId === null ? null : codepitVpnLive({ environmentId, input: {} }),
+  );
+  const asking = state?.profiles.filter((profile) => profile.login !== null) ?? [];
+  const names = asking.map((profile) => profile.name).join(", ");
+  // oxlint-disable-next-line codepit/no-unreasoned-state-sync -- a toast is raised by the server's state, not by an action here
+  useEffect(() => {
+    if (names === "" || readCodepitState().activeTool === "vpn") return;
+    const id = toastManager.add({
+      type: "warning",
+      title: `${names} needs a login`,
+      description: "Its terminals and agents stay offline until then.",
+      actionProps: {
+        children: "Log in",
+        onClick: () => {
+          readCodepitState().setActiveTool("vpn");
+          toastManager.close(id);
+        },
+      },
+    });
+    return () => toastManager.close(id);
+  }, [names]);
+  return names !== "";
+}
+
+function LoginForm(props: {
+  readonly environmentId: EnvironmentId;
+  readonly id: string;
+  readonly login: VpnLogin;
+}) {
+  const { login } = props;
+  const fieldId = useId();
+  const [username, setUsername] = useState(login.username ?? "");
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [remember, setRemember] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const isAccount = login.kind === "account" && login.needsPassword;
+  const onlyCode = login.codeLabel !== null && (login.passwordSaved || !login.needsPassword);
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    const result = await runAtomCommand(
+      appAtomRegistry,
+      codepitVpnLogin,
+      {
+        environmentId: props.environmentId,
+        input: {
+          id: props.id,
+          username,
+          password: password === "" ? null : Redacted.make(password),
+          code: login.codeLabel === null ? null : Redacted.make(code.trim()),
+          remember,
+        },
+      },
+      { reportFailure: false },
+    );
+    setBusy(false);
+    if (result._tag === "Failure") reportFailure("Could not log in to the VPN", result.cause);
+  };
+
+  return (
+    <form className="flex flex-col gap-2 pt-1 pb-2" onSubmit={(event) => void submit(event)}>
+      {login.refused ? (
+        <p className="text-xs text-destructive-foreground">
+          The VPN refused the login. Check the {login.codeLabel === null ? "password" : "code"} and
+          try again.
+        </p>
+      ) : null}
+      {isAccount ? (
+        <div className="flex flex-col gap-1">
+          <Label htmlFor={`${fieldId}-user`}>Username</Label>
+          <Input
+            id={`${fieldId}-user`}
+            autoComplete="off"
+            required
+            value={username}
+            onChange={(event) => setUsername(event.currentTarget.value)}
+          />
+        </div>
+      ) : null}
+      {login.needsPassword ? (
+        <div className="flex flex-col gap-1">
+          <Label htmlFor={`${fieldId}-password`}>
+            {login.kind === "key" ? "Password of the profile's key" : "Password"}
+          </Label>
+          <Input
+            id={`${fieldId}-password`}
+            type="password"
+            autoComplete="off"
+            required={!login.passwordSaved}
+            placeholder={login.passwordSaved ? "Saved" : undefined}
+            value={password}
+            onChange={(event) => setPassword(event.currentTarget.value)}
+          />
+        </div>
+      ) : null}
+      {login.codeLabel !== null ? (
+        <div className="flex flex-col gap-1">
+          <Label htmlFor={`${fieldId}-code`}>
+            {login.codeLabel.replace(/\s*:\s*$/, "") || "Code"}
+          </Label>
+          <Input
+            id={`${fieldId}-code`}
+            autoComplete="one-time-code"
+            autoFocus={onlyCode}
+            required
+            value={code}
+            onChange={(event) => setCode(event.currentTarget.value)}
+          />
+        </div>
+      ) : null}
+      {isAccount ? (
+        <Label>
+          <Checkbox checked={remember} onCheckedChange={(checked) => setRemember(checked)} />
+          Remember the username and password
+        </Label>
+      ) : null}
+      <Button type="submit" size="sm" disabled={busy}>
+        Log in
+      </Button>
+    </form>
+  );
+}
+
+const STATUS: Record<CodepitVpnProfile["status"], { label: string; dot: string }> = {
+  off: { label: "Off", dot: "bg-muted-foreground/40" },
+  connecting: { label: "Connecting…", dot: "bg-warning" },
+  login: { label: "Waiting for your login", dot: "bg-warning" },
+  on: { label: "Connected", dot: "bg-success" },
+  failed: { label: "Not connected", dot: "bg-destructive" },
+};
+
+function ProfileRow(props: {
+  readonly environmentId: EnvironmentId;
+  readonly profile: CodepitVpnProfile;
+  readonly canConnect: boolean;
+}) {
+  const { environmentId, profile } = props;
+  const [removing, setRemoving] = useState(false);
+  const status = STATUS[profile.status];
+  const idle = profile.status === "off" || profile.status === "failed";
+  return (
+    <li className="flex list-none flex-col rounded-md px-2 hover:bg-sidebar-row-hover/50">
+      <div className="flex min-w-0 items-center gap-2 py-1.5">
+        <span className={cn("size-2 shrink-0 rounded-full", status.dot)} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span
+            className="truncate text-sm text-sidebar-foreground"
+            title={profile.name}
+            dir="auto"
+          >
+            {profile.name}
+          </span>
+          <span className="text-2xs text-muted-foreground">
+            {status.label}
+            {profile.address ? ` · ${profile.address}` : ""}
+          </span>
+        </div>
+        <Button
+          size="xs"
+          variant="outline"
+          disabled={idle && !props.canConnect}
+          onClick={() =>
+            void act(environmentId, { id: profile.id, action: idle ? "connect" : "disconnect" })
+          }
+        >
+          {idle ? "Connect" : "Disconnect"}
+        </Button>
+        <Button
+          size="icon-xs"
+          variant="ghost-destructive"
+          aria-label={`Remove ${profile.name}`}
+          onClick={() => setRemoving(!removing)}
+        >
+          <Trash2Icon />
+        </Button>
+      </div>
+      {profile.detail ? (
+        <p className="pb-1.5 text-xs break-words text-muted-foreground">{profile.detail}</p>
+      ) : null}
+      {removing ? (
+        <div className="flex flex-col gap-2 pb-2 text-xs text-muted-foreground">
+          <p>
+            Remove {profile.name} with its saved login? Sessions running on it lose their network,
+            and its folders go back to the default.
+          </p>
+          <div className="flex gap-2">
+            <Button
+              size="xs"
+              variant="destructive"
+              onClick={() => void act(environmentId, { id: profile.id, action: "remove" })}
+            >
+              Remove
+            </Button>
+            <Button size="xs" variant="ghost" onClick={() => setRemoving(false)}>
+              Keep
+            </Button>
+          </div>
+        </div>
+      ) : null}
+      {profile.login !== null ? (
+        <LoginForm environmentId={environmentId} id={profile.id} login={profile.login} />
+      ) : null}
+    </li>
+  );
+}
+
+function VpnPicker(props: {
+  readonly label: string;
+  readonly value: string;
+  readonly profiles: CodepitVpnState["profiles"];
+  /** What inheriting comes down to; left out where there is nothing to inherit from. */
+  readonly inherited?: string;
+  readonly onPick: (use: CodepitVpnAssignInput["use"]) => void;
+}) {
+  const options = [
+    ...(props.inherited === undefined
+      ? []
+      : [{ value: INHERIT, label: `Default (${props.inherited})` }]),
+    { value: NONE, label: "No VPN" },
+    ...props.profiles.map((profile) => ({ value: profile.id, label: profile.name })),
+  ];
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-xs font-medium text-muted-foreground">{props.label}</span>
+      <Select
+        value={props.value}
+        onValueChange={(value) => {
+          if (value === null) return;
+          props.onPick(
+            value === INHERIT || value === NONE ? { kind: value } : { kind: "profile", id: value },
+          );
+        }}
+      >
+        <SelectTrigger aria-label={props.label} size="sm">
+          <SelectValue>
+            {options.find((option) => option.value === props.value)?.label ?? "No VPN"}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectPopup align="start" alignItemWithTrigger={false}>
+          {options.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              {option.label}
+            </SelectItem>
+          ))}
+        </SelectPopup>
+      </Select>
+    </div>
+  );
+}
+
+/** Codepit: which VPN each workspace uses, and the VPNs' connections and logins. */
+export function VpnTool(props: {
+  readonly environmentId: EnvironmentId;
+  readonly workspace: CodepitWorkspace | null;
+}) {
+  const { environmentId, workspace } = props;
+  const fileInput = useRef<HTMLInputElement>(null);
+  const state = useEnvironmentQueryData(codepitVpnLive({ environmentId, input: {} }));
+  if (state === null) {
+    return <p className="px-3 py-2 text-xs text-muted-foreground">Reading the VPNs…</p>;
+  }
+  const nameOf = (id: string | null) =>
+    state.profiles.find((profile) => profile.id === id)?.name ?? "no VPN";
+  const own = workspace
+    ? state.folders.find((folder) => folder.path === workspace.cwd.replace(/(.)\/+$/, "$1"))
+    : undefined;
+  // What the workspace falls back to: a folder above it, else the default.
+  const above = workspace
+    ? codepitVpnChoice(
+        state.folders.filter((folder) => folder !== own),
+        workspace.cwd,
+      )
+    : undefined;
+  const inherited = above === undefined ? state.defaultProfileId : above.profileId;
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3">
+      {state.unavailable !== null ? (
+        <p className="text-xs text-muted-foreground">{state.unavailable}</p>
+      ) : null}
+      {state.profiles.length > 0 ? (
+        <section className="flex flex-col gap-3">
+          {workspace ? (
+            <VpnPicker
+              label="This workspace"
+              value={own === undefined ? INHERIT : (own.profileId ?? NONE)}
+              profiles={state.profiles}
+              inherited={nameOf(inherited)}
+              onPick={(use) => void assign(environmentId, { folder: workspace.cwd, use })}
+            />
+          ) : null}
+          <VpnPicker
+            label="Default for everything else"
+            value={state.defaultProfileId ?? NONE}
+            profiles={state.profiles}
+            onPick={(use) => void assign(environmentId, { folder: null, use })}
+          />
+          <p className="text-xs text-muted-foreground">
+            Applies to terminals and Claude sessions started from now on. They are offline while
+            their VPN is. Other agents, Git actions and previews still use this machine's own
+            network.
+          </p>
+        </section>
+      ) : null}
+      <section className="flex flex-col gap-1">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-medium text-muted-foreground">VPNs</span>
+          <Button size="xs" variant="ghost" onClick={() => fileInput.current?.click()}>
+            <PlusIcon />
+            Import
+          </Button>
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".ovpn,.conf"
+            aria-label="OpenVPN profile"
+            className="hidden"
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              if (file) void importFile(environmentId, file);
+            }}
+          />
+        </div>
+        {state.profiles.length === 0 ? (
+          <p className="text-xs text-muted-foreground">
+            Import an OpenVPN profile (.ovpn) to give this workspace a VPN of its own. Several can
+            be connected at once, each used only by the workspaces you pick.
+          </p>
+        ) : (
+          <ul className="-mx-2 flex flex-col">
+            {state.profiles.map((profile) => (
+              <ProfileRow
+                key={profile.id}
+                environmentId={environmentId}
+                profile={profile}
+                canConnect={state.unavailable === null}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

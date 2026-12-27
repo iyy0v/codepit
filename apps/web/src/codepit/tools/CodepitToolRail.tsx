@@ -11,6 +11,7 @@ import {
   PaletteIcon,
   ServerIcon,
   SettingsIcon,
+  ShieldIcon,
   XIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -40,6 +41,7 @@ import { ReposTool } from "./ReposTool";
 import { ServersTool } from "./ServersTool";
 import { ThemesTool } from "./ThemesTool";
 import { UsageTool } from "./UsageTool";
+import { useVpnLoginToast, VpnTool } from "./VpnTool";
 import { useCodepitDefaultTheme } from "../useCodepitDefaultTheme";
 
 export const CODEPIT_RAIL_WIDTH = 44;
@@ -50,6 +52,7 @@ const TOOLS: ReadonlyArray<{ id: CodepitToolId; label: string; icon: LucideIcon 
   { id: "repos", label: "Repos", icon: FolderGit2Icon },
   { id: "servers", label: "Servers", icon: ServerIcon },
   { id: "docker", label: "Docker", icon: BoxesIcon },
+  { id: "vpn", label: "VPN", icon: ShieldIcon },
   { id: "notes", label: "Notes", icon: NotebookPenIcon },
   { id: "usage", label: "Usage", icon: GaugeIcon },
   { id: "themes", label: "Themes", icon: PaletteIcon },
@@ -131,6 +134,10 @@ function ToolBody(props: {
           workspace={workspace}
         />
       ) : null;
+    case "vpn":
+      return environmentId ? (
+        <VpnTool environmentId={workspace?.environmentId ?? environmentId} workspace={workspace} />
+      ) : null;
     case "usage":
       return <UsageTool environmentId={environmentId} />;
     case "repos":
@@ -206,6 +213,8 @@ export function CodepitToolRail() {
   const width = useCodepitStore((state) => state.toolPanelWidth);
   const { workspace, tab } = useToolContext();
   const tool = TOOLS.find((candidate) => candidate.id === activeTool) ?? null;
+  const primaryEnvironmentId = usePrimaryEnvironmentId();
+  const vpnAsks = useVpnLoginToast(workspace?.environmentId ?? primaryEnvironmentId);
   useCodepitDefaultTheme();
 
   return (
@@ -261,6 +270,9 @@ export function CodepitToolRail() {
             onClick={() => readCodepitState().toggleTool(candidate.id)}
           >
             <candidate.icon className="size-4" />
+            {candidate.id === "vpn" && vpnAsks ? (
+              <span className="absolute top-1 right-1 size-2 rounded-full bg-warning" />
+            ) : null}
           </RailButton>
         ))}
         <div className="mt-auto" />

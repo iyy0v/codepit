@@ -184,3 +184,93 @@ export const CodepitPlanRunActInput = Schema.Struct({
   action: Schema.Literals(["stop", "retry", "skip"]),
 });
 export type CodepitPlanRunActInput = typeof CodepitPlanRunActInput.Type;
+
+/** What a VPN waits for before it can connect. */
+export const CodepitVpnLogin = Schema.Struct({
+  /** `account`: username and password. `key`: the password of the profile's private key. */
+  kind: Schema.Literals(["account", "key"]),
+  username: Schema.NullOr(Schema.String),
+  /** A saved password is used when none is typed. */
+  passwordSaved: Schema.Boolean,
+  /** False while only a follow-up code is asked for. */
+  needsPassword: Schema.Boolean,
+  /** The VPN's own words for the one-time code it wants. */
+  codeLabel: Schema.NullOr(Schema.String),
+  refused: Schema.Boolean,
+});
+export type CodepitVpnLogin = typeof CodepitVpnLogin.Type;
+
+export const CodepitVpnProfile = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  status: Schema.Literals(["off", "connecting", "login", "on", "failed"]),
+  detail: Schema.NullOr(Schema.String),
+  /** Also set while `on`, when the VPN asks again to stay connected. */
+  login: Schema.NullOr(CodepitVpnLogin),
+  address: Schema.NullOr(Schema.String),
+});
+export type CodepitVpnProfile = typeof CodepitVpnProfile.Type;
+
+export const CodepitVpnState = Schema.Struct({
+  /** Why VPNs can't run on this host; null when they can. */
+  unavailable: Schema.NullOr(Schema.String),
+  profiles: Schema.Array(CodepitVpnProfile),
+  /** Used by every folder without a choice of its own. */
+  defaultProfileId: Schema.NullOr(Schema.String),
+  /** A folder's choice covers the folders under it and its repository's worktrees; null is no VPN. */
+  folders: Schema.Array(
+    Schema.Struct({ path: Schema.String, profileId: Schema.NullOr(Schema.String) }),
+  ),
+});
+export type CodepitVpnState = typeof CodepitVpnState.Type;
+
+export const CodepitVpnSubscribeInput = Schema.Struct({});
+
+export const CodepitVpnImportInput = Schema.Struct({
+  name: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(100)),
+  /** The text of an .ovpn file: it holds a private key, so it is stored as a secret. */
+  profile: Schema.RedactedFromValue(Schema.String.check(Schema.isMaxLength(512 * 1024))),
+});
+export type CodepitVpnImportInput = typeof CodepitVpnImportInput.Type;
+
+export const CodepitVpnActInput = Schema.Struct({
+  id: Schema.String,
+  action: Schema.Literals(["connect", "disconnect", "forget-login", "remove"]),
+});
+export type CodepitVpnActInput = typeof CodepitVpnActInput.Type;
+
+export const CodepitVpnLoginInput = Schema.Struct({
+  id: Schema.String,
+  username: Schema.String,
+  /** Null uses the saved one. */
+  password: Schema.NullOr(Schema.RedactedFromValue(Schema.String)),
+  code: Schema.NullOr(Schema.RedactedFromValue(Schema.String)),
+  remember: Schema.Boolean,
+});
+export type CodepitVpnLoginInput = typeof CodepitVpnLoginInput.Type;
+
+export const CodepitVpnAssignInput = Schema.Struct({
+  /** Null sets the default. */
+  folder: Schema.NullOr(Schema.String),
+  /** `inherit` drops the folder's own choice. */
+  use: Schema.Union([
+    Schema.Struct({ kind: Schema.Literal("inherit") }),
+    Schema.Struct({ kind: Schema.Literal("none") }),
+    Schema.Struct({ kind: Schema.Literal("profile"), id: Schema.String }),
+  ]),
+});
+export type CodepitVpnAssignInput = typeof CodepitVpnAssignInput.Type;
+
+/** The nearest choice made for an absolute POSIX folder or one above it, if any. */
+export function codepitVpnChoice(
+  folders: CodepitVpnState["folders"],
+  folder: string,
+): CodepitVpnState["folders"][number] | undefined {
+  let at = folder.length > 1 ? folder.replace(/\/+$/, "") : folder;
+  while (at !== "") {
+    const own = folders.find((entry) => entry.path === at);
+    if (own !== undefined) return own;
+    at = at === "/" ? "" : at.slice(0, Math.max(at.lastIndexOf("/"), 0)) || "/";
+  }
+  return undefined;
+}

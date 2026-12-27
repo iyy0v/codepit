@@ -44,6 +44,7 @@ export type CodepitToolId =
   | "repos"
   | "servers"
   | "docker"
+  | "vpn"
   | "notes"
   | "usage"
   | "themes";

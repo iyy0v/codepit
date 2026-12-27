@@ -1999,6 +1999,7 @@ export const makeClaudeQueryRunner = (
               args: [],
               name: "claude",
               threadId: input.untracked ? undefined : input.threadId,
+              cwd: sdkOptions.cwd,
               env: queryOptions.env,
             });
       const options =
