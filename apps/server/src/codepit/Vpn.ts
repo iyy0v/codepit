@@ -36,7 +36,12 @@ import * as Socket from "effect/socket/Socket";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
-import { AgentNetwork, type NetworkedCommand } from "../process/agentNetwork.ts";
+import {
+  AgentNetwork,
+  type AgentNetworkShape,
+  type NetworkedCommand,
+  NetworkUnavailableError,
+} from "../process/agentNetwork.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import {
   accountReply,
@@ -65,12 +70,17 @@ const AccountJson = Schema.fromJsonString(Account);
 const decodeAccount = Schema.decodeEffect(AccountJson);
 const encodeAccount = Schema.encodeEffect(AccountJson);
 
-type Live = Omit<CodepitVpnProfile, "id" | "name">;
+type Live = Omit<CodepitVpnProfile, "id" | "name" | "loginSaved">;
+/** How long a push or pull waits for its VPN. */
+const CONNECT_PATIENCE = "20 seconds";
+
 const OFF: Live = { status: "off", detail: null, login: null, address: null };
 
 interface Network {
   readonly pid: number;
   readonly folder: string;
+  /** Hidden inside the network, and holds `folder`. */
+  readonly parent: string;
 }
 interface Session {
   readonly write: (text: string) => Effect.Effect<void>;
@@ -104,8 +114,7 @@ export class Vpn extends Context.Service<
     readonly assign: (
       input: CodepitVpnAssignInput,
     ) => Effect.Effect<CodepitVpnState, CodepitHostError>;
-    /** The command to run instead, so that it starts on the VPN its folder uses. */
-    readonly enter: (cwd: string, command: NetworkedCommand) => Effect.Effect<NetworkedCommand>;
+    readonly network: AgentNetworkShape;
   }
 >()("codepit/codepit/Vpn") {}
 
@@ -133,6 +142,18 @@ const make = Effect.gen(function* () {
   );
   const settings = yield* SubscriptionRef.make(stored);
   const live = yield* SubscriptionRef.make<ReadonlyMap<string, Live>>(new Map());
+  const savedLogins = yield* SubscriptionRef.make<ReadonlySet<string>>(
+    new Set(
+      yield* Effect.filter(
+        stored.profiles.map(({ id }) => id),
+        (id) =>
+          secrets.get(accountSecret(id)).pipe(
+            Effect.map(Option.isSome),
+            Effect.orElseSucceed(() => false),
+          ),
+      ),
+    ),
+  );
   const writes = yield* Semaphore.make(1);
   const starting = yield* Semaphore.make(1);
   const networks = new Map<string, Network & { readonly scope: Scope.Closeable }>();
@@ -233,13 +254,17 @@ const make = Effect.gen(function* () {
       ),
     );
 
-  const makeFolder = Effect.fn("Vpn.makeFolder")(function* () {
-    // The management socket's path has to stay short, so this can't live in the state folder.
-    const parent = environment.XDG_RUNTIME_DIR;
-    const folder = yield* fileSystem.makeTempDirectoryScoped({
+  /** Holds every VPN's folder, so that one mount hides them all from what runs on a VPN. */
+  const runtimeFolder = yield* fileSystem
+    .makeTempDirectoryScoped({
       prefix: "codepit-vpn-",
-      ...(parent ? { directory: parent } : {}),
-    });
+      // The management socket's path has to stay short, so this can't live in the state folder.
+      ...(environment.XDG_RUNTIME_DIR ? { directory: environment.XDG_RUNTIME_DIR } : {}),
+    })
+    .pipe(Scope.provide(layerScope), Effect.cached);
+
+  const makeFolder = Effect.fn("Vpn.makeFolder")(function* (parent: string) {
+    const folder = yield* fileSystem.makeTempDirectoryScoped({ directory: parent });
     for (const view of ["resolve", "outside"]) {
       yield* fileSystem.makeDirectory(path.join(folder, view));
       for (const name of ["resolv.conf", "stub-resolv.conf"]) {
@@ -275,8 +300,11 @@ const make = Effect.gen(function* () {
   });
 
   const startNetwork = Effect.fn("Vpn.startNetwork")(function* (found: VpnNetwork.VpnTools) {
-    const folder = yield* makeFolder();
-    const holder = yield* spawn(VpnNetwork.holdNetwork(found, folder));
+    const parent = yield* runtimeFolder;
+    const folder = yield* makeFolder(parent);
+    const holder = yield* spawn(
+      VpnNetwork.holdNetwork(found, folder, [parent, secretsFolder(config)]),
+    );
     const ready = yield* Stream.decodeText(holder.all).pipe(
       Stream.splitLines,
       Stream.takeUntil((line) => line.startsWith("ready ")),
@@ -304,6 +332,7 @@ const make = Effect.gen(function* () {
     return {
       pid,
       folder,
+      parent,
       ended: Effect.raceFirst(Effect.exit(holder.exitCode), Effect.exit(link.exitCode)),
     };
   });
@@ -320,9 +349,10 @@ const make = Effect.gen(function* () {
           Scope.provide(scope),
           Effect.onError((cause) => Scope.close(scope, Exit.failCause(cause))),
         );
-        const network = { pid: started.pid, folder: started.folder, scope };
+        const { ended, ...rest } = started;
+        const network = { ...rest, scope };
         networks.set(id, network);
-        yield* started.ended.pipe(
+        yield* ended.pipe(
           Effect.andThen(
             Effect.suspend(() => {
               if (networks.get(id) !== network) return Effect.void;
@@ -349,10 +379,27 @@ const make = Effect.gen(function* () {
       Effect.orElseSucceed(() => null),
     );
 
+  const saveLogin = Effect.fn("Vpn.saveLogin")(function* (
+    id: string,
+    account: typeof Account.Type,
+  ) {
+    yield* secrets.set(accountSecret(id), new TextEncoder().encode(yield* encodeAccount(account)));
+    yield* SubscriptionRef.update(savedLogins, (all) => new Set(all).add(id));
+  });
+  const forgetLogin = Effect.fn("Vpn.forgetLogin")(function* (id: string) {
+    yield* secrets.remove(accountSecret(id));
+    yield* SubscriptionRef.update(
+      savedLogins,
+      (all) => new Set([...all].filter((other) => other !== id)),
+    );
+    const asked = (yield* SubscriptionRef.get(live)).get(id)?.login;
+    if (asked) yield* change(id, { login: { ...asked, passwordSaved: false } });
+  });
+
   /** Runs OpenVPN once and follows it until it ends. */
   const follow = Effect.fn("Vpn.follow")(function* (id: string) {
     const found = yield* requireTools;
-    const { pid, folder } = yield* requireNetwork(id);
+    const { pid, folder, parent } = yield* requireNetwork(id);
     const profile = yield* secrets.get(profileSecret(id));
     if (Option.isNone(profile)) {
       return yield* failWith("connect the VPN", "Its profile is gone. Import it again.");
@@ -361,7 +408,7 @@ const make = Effect.gen(function* () {
     yield* fileSystem.writeFile(profilePath, profile.value, { mode: 0o600 });
     yield* fileSystem.remove(path.join(folder, "control"), { force: true });
 
-    const child = yield* spawn(VpnNetwork.runOpenVpn(found, pid, folder));
+    const child = yield* spawn(VpnNetwork.runOpenVpn(found, pid, folder, parent));
     yield* Effect.addFinalizer(() =>
       runInside("disconnect the VPN", VpnNetwork.closeNetwork(found, pid)).pipe(Effect.ignore),
     );
@@ -546,7 +593,7 @@ const make = Effect.gen(function* () {
     return inherited === undefined ? defaultProfileId : inherited.profileId;
   });
 
-  const enter: Vpn["Service"]["enter"] = Effect.fn("Vpn.enter")(function* (cwd, command) {
+  const enter: AgentNetworkShape["enter"] = Effect.fn("Vpn.enter")(function* (cwd, command) {
     const id = yield* profileFor(cwd);
     if (id === null) return command;
     return yield* Effect.gen(function* () {
@@ -568,13 +615,57 @@ const make = Effect.gen(function* () {
     );
   });
 
+  const reach: AgentNetworkShape["reach"] = Effect.fn("Vpn.reach")(
+    function* (cwd, command, options) {
+      const id = yield* profileFor(cwd);
+      if (id === null) return command;
+      const found = yield* requireTools;
+      if (options.connect && !keptOff.has(id)) {
+        yield* requireNetwork(id);
+        yield* connect(id);
+      }
+      const state = yield* SubscriptionRef.changes(live).pipe(
+        Stream.map((all) => all.get(id) ?? OFF),
+        Stream.filter(({ status }) => !options.connect || status !== "connecting"),
+        Stream.runHead,
+        Effect.timeoutOption(CONNECT_PATIENCE),
+        Effect.map(Option.flatten),
+      );
+      const status = Option.isSome(state) ? state.value.status : "connecting";
+      const network = networks.get(id);
+      if (status === "on" && network !== undefined) {
+        return VpnNetwork.joinNetwork(found, network.pid, command);
+      }
+      const { profiles } = yield* SubscriptionRef.get(settings);
+      const name = profiles.find((profile) => profile.id === id)?.name ?? "this project";
+      return yield* failWith(
+        "use the VPN",
+        {
+          on: `The VPN "${name}" stopped. Connect it again in the VPN panel.`,
+          login: `Log in to the VPN "${name}" first, then try again.`,
+          connecting: `The VPN "${name}" is still connecting. Try again in a moment.`,
+          off: `The VPN "${name}" is off. Connect it in the VPN panel, then try again.`,
+          failed: `The VPN "${name}" couldn't connect. Open the VPN panel to see why.`,
+        }[status],
+      );
+    },
+    Effect.mapError(
+      (error) => new NetworkUnavailableError({ detail: problem("use the VPN")(error).detail }),
+    ),
+  );
+
   const forClient = (
     { profiles, defaultProfileId, folders }: Stored,
     states: ReadonlyMap<string, Live>,
+    logins: ReadonlySet<string>,
     found: VpnNetwork.VpnTools | string,
   ): CodepitVpnState => ({
     unavailable: typeof found === "string" ? found : null,
-    profiles: profiles.map((profile) => ({ ...profile, ...(states.get(profile.id) ?? OFF) })),
+    profiles: profiles.map((profile) => ({
+      ...profile,
+      ...(states.get(profile.id) ?? OFF),
+      loginSaved: logins.has(profile.id),
+    })),
     defaultProfileId,
     folders,
   });
@@ -582,6 +673,7 @@ const make = Effect.gen(function* () {
     return forClient(
       yield* SubscriptionRef.get(settings),
       yield* SubscriptionRef.get(live),
+      yield* SubscriptionRef.get(savedLogins),
       yield* tools,
     );
   });
@@ -619,7 +711,7 @@ const make = Effect.gen(function* () {
     networks.delete(id);
     if (network !== undefined) yield* Scope.close(network.scope, Exit.void);
     yield* secrets.remove(profileSecret(id));
-    yield* secrets.remove(accountSecret(id));
+    yield* forgetLogin(id);
     keptOff.delete(id);
     yield* SubscriptionRef.update(live, (all) => {
       const next = new Map(all);
@@ -636,7 +728,7 @@ const make = Effect.gen(function* () {
         yield* connect(id);
       } else if (action === "disconnect") yield* disconnect(id);
       else if (action === "remove") yield* remove(id);
-      else yield* secrets.remove(accountSecret(id));
+      else yield* forgetLogin(id);
       return yield* read;
     },
     Effect.mapError(problem("change the VPN")),
@@ -660,8 +752,7 @@ const make = Effect.gen(function* () {
         return yield* failWith("log in to the VPN", "A login can't contain line breaks.");
       }
       if (asked.kind === "account" && asked.needsPassword && input.remember) {
-        const account = yield* encodeAccount({ username: input.username, password });
-        yield* secrets.set(accountSecret(input.id), new TextEncoder().encode(account));
+        yield* saveLogin(input.id, { username: input.username, password });
       }
       sessions.delete(input.id);
       const status = (yield* SubscriptionRef.get(live)).get(input.id)?.status;
@@ -710,21 +801,44 @@ const make = Effect.gen(function* () {
 
   const watch = Stream.unwrap(
     Effect.map(tools, (found) =>
-      Stream.zipLatestWith(
+      Stream.zipLatestAll(
         SubscriptionRef.changes(settings),
         SubscriptionRef.changes(live),
-        (saved, states) => forClient(saved, states, found),
-      ),
+        SubscriptionRef.changes(savedLogins),
+      ).pipe(Stream.map(([saved, states, logins]) => forClient(saved, states, logins, found))),
     ),
   );
 
-  return Vpn.of({ watch, importProfile, act, login, assign, enter });
+  return Vpn.of({
+    watch,
+    importProfile,
+    act,
+    login,
+    assign,
+    network: { enter, reach, networkOf: profileFor },
+  });
 });
 
-const layerService = Layer.effect(Vpn, make);
+/** Apart from the server's other secrets, so that it can be hidden from what runs on a VPN. */
+const secretsFolder = (config: ServerConfig.ServerConfig["Service"]) => `${config.secretsDir}/vpn`;
+
+const layerSecrets = Layer.effect(
+  ServerSecretStore.ServerSecretStore,
+  Effect.gen(function* () {
+    const config = yield* ServerConfig.ServerConfig;
+    return yield* ServerSecretStore.make.pipe(
+      Effect.provideService(ServerConfig.ServerConfig, {
+        ...config,
+        secretsDir: secretsFolder(config),
+      }),
+    );
+  }),
+);
+
+const layerService = Layer.effect(Vpn, make).pipe(Layer.provide(layerSecrets));
 
 /** Also puts what `AgentScope` launches on the VPN of its folder. */
 export const layer = Layer.effect(
   AgentNetwork,
-  Effect.map(Vpn, (vpn) => ({ enter: vpn.enter })),
+  Effect.map(Vpn, (vpn) => vpn.network),
 ).pipe(Layer.provideMerge(layerService));

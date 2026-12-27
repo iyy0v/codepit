@@ -208,6 +208,8 @@ export const CodepitVpnProfile = Schema.Struct({
   /** Also set while `on`, when the VPN asks again to stay connected. */
   login: Schema.NullOr(CodepitVpnLogin),
   address: Schema.NullOr(Schema.String),
+  /** Its username and password are saved on the host. */
+  loginSaved: Schema.Boolean,
 });
 export type CodepitVpnProfile = typeof CodepitVpnProfile.Type;
 

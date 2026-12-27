@@ -23,8 +23,10 @@ import {
 import * as HostProcess from "@codepit/shared/HostProcess";
 import type { SourceControlProcessInput } from "@codepit/source-control-core/server/SourceControlHost";
 
+import { onVcsNetwork } from "../codepit/vcsNetwork.ts";
 import { gitCommandDuration, gitCommandsTotal, withMetrics } from "../observability/Metrics.ts";
 import * as ServerConfig from "../config.ts";
+import { AgentNetwork } from "../process/agentNetwork.ts";
 import * as ProcessRunner from "../processRunner.ts";
 
 export interface VcsProcessInput {
@@ -300,6 +302,7 @@ const canRetryFullFsync = (stderr: string) =>
 export const make = Effect.gen(function* () {
   const processRunner = yield* ProcessRunner.ProcessRunner;
   const hostPlatform = yield* HostProcess.Platform;
+  const network = yield* AgentNetwork;
   // Optional only so bare VcsProcess test harnesses build; the server always provides it.
   const baseDir = Option.map(
     yield* Effect.serviceOption(ServerConfig.ServerConfig),
@@ -325,10 +328,15 @@ export const make = Effect.gen(function* () {
     baseError: VcsProcessErrorContext,
   ) {
     let failedExit = false;
+    const launch = yield* onVcsNetwork(network, input, input).pipe(
+      Effect.mapError(
+        (cause) => new VcsProcessExitError({ ...baseError, exitCode: 1, detail: cause.detail }),
+      ),
+    );
     const execution = processRunner
       .run({
-        command: input.command,
-        args: input.args,
+        command: launch.command,
+        args: launch.args,
         ...(input.shell !== undefined ? { shell: input.shell } : {}),
         cwd: input.cwd,
         ...(input.spawnCwd !== undefined ? { spawnCwd: input.spawnCwd } : {}),

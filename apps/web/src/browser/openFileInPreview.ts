@@ -12,6 +12,7 @@ import * as Schema from "effect/Schema";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 
 import { resolveAssetUrl } from "~/assets/assetUrls";
+import { draftPreviewFolder } from "~/browser/draftPreviewFolder";
 import { isPreviewAvailableFor, previewRuntimeFor } from "~/browser/previewRuntime";
 import {
   applyPreviewServerSnapshot,
@@ -87,6 +88,7 @@ export async function openUrlInPreview<E>(input: {
     environmentId: threadRef.environmentId,
     input: {
       threadId: threadRef.threadId,
+      ...draftPreviewFolder(threadRef),
       url: input.url,
       viewport: defaults.viewport,
       profileId: input.profileId ?? defaults.profileId,

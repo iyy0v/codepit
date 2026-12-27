@@ -29,6 +29,9 @@ import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import * as SynchronizedRef from "effect/SynchronizedRef";
 
+import { AgentNetwork } from "../process/agentNetwork.ts";
+import { ThreadFolder } from "./ThreadFolder.ts";
+
 export class PreviewManager extends Context.Service<
   PreviewManager,
   {
@@ -123,6 +126,8 @@ const currentIsoTimestamp = DateTime.now.pipe(Effect.map(DateTime.formatIso));
 /** @public */
 export const make = Effect.gen(function* PreviewManagerMake() {
   const random = yield* SecureRandom.SecureRandom;
+  const network = yield* AgentNetwork;
+  const threadFolder = yield* ThreadFolder;
   const serverEpoch = yield* random.uuidV4();
   const stateRef = yield* SynchronizedRef.make<ManagerState>(initialState);
   const eventsPubSub = yield* PubSub.unbounded<PreviewEvent>();
@@ -175,7 +180,11 @@ export const make = Effect.gen(function* PreviewManagerMake() {
 
   const open: PreviewManager["Service"]["open"] = Effect.fn("PreviewManager.open")(
     function* (input) {
-      const runtime = input.runtime;
+      const folder = (yield* threadFolder(input.threadId)) ?? input.draftFolder ?? null;
+      // A desktop webview would load the page on its own machine's network.
+      const networkFolder =
+        folder !== null && (yield* network.networkOf(folder)) !== null ? folder : undefined;
+      const runtime = networkFolder === undefined ? input.runtime : "server";
       // Persisted client surfaces must not bind to a different tab after a server restart.
       const tabId = `${newPreviewTabId()}${runtime === "server" ? `_${serverEpoch}` : ""}`;
       const updatedAt = yield* currentIsoTimestamp;
@@ -190,6 +199,7 @@ export const make = Effect.gen(function* PreviewManagerMake() {
         viewport: input.viewport ?? FILL_PREVIEW_VIEWPORT,
         ...(input.profileId === undefined ? {} : { profileId: input.profileId }),
         ...(runtime === undefined ? {} : { runtime }),
+        ...(networkFolder === undefined ? {} : { networkFolder, headless: true }),
         ...(input.colorScheme === undefined ? {} : { colorScheme: input.colorScheme }),
         ...(input.zoomFactor === undefined ? {} : { zoomFactor: input.zoomFactor }),
         ...(runtime === "server" && input.automationOwner !== undefined

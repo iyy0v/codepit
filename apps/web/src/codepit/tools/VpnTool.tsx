@@ -119,7 +119,7 @@ function LoginForm(props: {
   const [username, setUsername] = useState(login.username ?? "");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
-  const [remember, setRemember] = useState(true);
+  const [remember, setRemember] = useState(login.passwordSaved);
   const [busy, setBusy] = useState(false);
   const isAccount = login.kind === "account" && login.needsPassword;
   const onlyCode = login.codeLabel !== null && (login.passwordSaved || !login.needsPassword);
@@ -198,10 +198,16 @@ function LoginForm(props: {
         </div>
       ) : null}
       {isAccount ? (
-        <Label>
-          <Checkbox checked={remember} onCheckedChange={(checked) => setRemember(checked)} />
-          Remember the username and password
-        </Label>
+        <div className="flex flex-col gap-1">
+          <Label>
+            <Checkbox checked={remember} onCheckedChange={(checked) => setRemember(checked)} />
+            Remember the username and password
+          </Label>
+          <p className="text-xs text-muted-foreground">
+            Saved unencrypted on the machine running Codepit. Other programs you run there can read
+            it.
+          </p>
+        </div>
       ) : null}
       <Button type="submit" size="sm" disabled={busy}>
         Log in
@@ -265,6 +271,18 @@ function ProfileRow(props: {
       </div>
       {profile.detail ? (
         <p className="pb-1.5 text-xs break-words text-muted-foreground">{profile.detail}</p>
+      ) : null}
+      {profile.loginSaved ? (
+        <div className="flex items-center justify-between pb-1.5 text-xs text-muted-foreground">
+          Username and password saved
+          <Button
+            size="xs"
+            variant="ghost"
+            onClick={() => void act(environmentId, { id: profile.id, action: "forget-login" })}
+          >
+            Forget
+          </Button>
+        </div>
       ) : null}
       {removing ? (
         <div className="flex flex-col gap-2 pb-2 text-xs text-muted-foreground">
@@ -385,9 +403,9 @@ export function VpnTool(props: {
             onPick={(use) => void assign(environmentId, { folder: null, use })}
           />
           <p className="text-xs text-muted-foreground">
-            Applies to terminals and Claude sessions started from now on. They are offline while
-            their VPN is. Other agents, Git actions and previews still use this machine's own
-            network.
+            Applies to terminals, Claude sessions and previews opened from now on, and to Git
+            actions. They are offline while their VPN is. Other agents and Docker still use this
+            machine's own network.
           </p>
         </section>
       ) : null}

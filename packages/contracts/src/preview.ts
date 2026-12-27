@@ -187,6 +187,8 @@ export const PreviewSessionSnapshot = Schema.Struct({
   runtime: Schema.optional(PreviewRuntime),
   /** The server runs this tab in headless Chromium, so the desktop streams it like other clients. */
   headless: Schema.optional(Schema.Boolean),
+  /** Codepit: the folder whose VPN the tab uses. Such a tab always runs headless on the server. */
+  networkFolder: Schema.optional(Schema.String),
   automationOwner: Schema.optional(Schema.String),
   reveal: Schema.optional(Schema.Boolean),
   revealRequest: Schema.optional(Schema.Struct({ id: Schema.String, force: Schema.Boolean })),
@@ -205,6 +207,8 @@ export const PreviewOpenInput = Schema.Struct({
   colorScheme: Schema.optional(PreviewAppearancePreference),
   zoomFactor: Schema.optional(PreviewZoomFactor),
   reveal: Schema.optional(Schema.Boolean),
+  /** Codepit: the folder of a draft thread, which the server doesn't know yet. */
+  draftFolder: Schema.optional(Schema.String),
 });
 export type PreviewOpenInput = typeof PreviewOpenInput.Type;
 

@@ -87,6 +87,7 @@ import * as ServerConfig from "../config.ts";
 import { resolveRootCliCommand } from "../cli/invocation.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as PreviewAutomationBroker from "../mcp/PreviewAutomationBroker.ts";
+import { AgentNetwork } from "../process/agentNetwork.ts";
 import * as DesktopBrowserChannel from "./DesktopBrowserChannel.ts";
 import * as PreviewAgentActivity from "./PreviewAgentActivity.ts";
 import * as PreviewManager from "./Manager.ts";
@@ -644,6 +645,7 @@ const make = Effect.gen(function* () {
     config.baseDir,
   ]);
   const agentScope = yield* AgentScope;
+  const network = yield* AgentNetwork;
   const launchersDir = NodePath.join(config.stateDir, "server-browser", "launchers");
 
   const tabs = new Map<string, ServerTab>();
@@ -662,39 +664,67 @@ const make = Effect.gen(function* () {
   let viewerResizeOrder = 0;
 
   const contextsProvider = yield* ServerBrowserContextsProvider;
-  const contexts = contextsProvider.create({
-    profilesDir: NodePath.join(config.stateDir, "server-browser", "profiles"),
-    idleBrowserMs: 5 * 60_000,
-    executable: () => runPromise(previewBrowser.executable),
-    chrome: { version: PreviewBrowser.VERSION, platform: host.platform },
-    // An agent scope keeps Chrome out of the server's memory protection and OOM score.
-    launcher: async (executable) => {
-      const launch = await runPromise(
-        agentScope.wrap({ command: executable, args: [], name: "preview-browser" }),
-      );
-      if (launch.command === executable) return undefined;
-      await NodeFSP.mkdir(launchersDir, { recursive: true });
-      const launcher = NodePath.join(launchersDir, NodeCrypto.randomUUID());
-      await NodeFSP.writeFile(launcher, agentScopeLauncherScript(launch), { mode: 0o700 });
-      return { path: launcher, release: () => NodeFSP.rm(launcher, { force: true }) };
-    },
-    // Playwright's launch error drops Chrome's own output; its sandbox note survives.
-    diagnose: (executable, cause) =>
-      Effect.runPromiseWith(launchServices)(
-        PreviewBrowserHost.diagnoseLaunchFailure({
-          executable,
-          setupCommand,
-          output: /sandboxing failed/i.test(String(cause))
-            ? PreviewBrowserHost.NO_SANDBOX_SIGNATURE
-            : "",
-        }),
-      ),
-    onContextClose: (context) => {
-      for (const tab of tabs.values()) {
-        if (tab.page.context() === context) dropTab(tab, true);
-      }
-    },
-  });
+  const createContexts = (profilesDir: string, networkFolder?: string) =>
+    contextsProvider.create({
+      profilesDir,
+      idleBrowserMs: 5 * 60_000,
+      executable: () => runPromise(previewBrowser.executable),
+      chrome: { version: PreviewBrowser.VERSION, platform: host.platform },
+      // An agent scope keeps Chrome out of the server's memory protection and OOM score.
+      launcher: async (executable) => {
+        // Brings the VPN up first, so that the first page doesn't load without it.
+        if (networkFolder !== undefined) {
+          await runPromise(
+            network
+              .reach(networkFolder, { command: executable, args: [] }, { connect: true })
+              .pipe(Effect.ignore),
+          );
+        }
+        const launch = await runPromise(
+          agentScope.wrap({
+            command: executable,
+            args: [],
+            name: "preview-browser",
+            cwd: networkFolder,
+          }),
+        );
+        if (launch.command === executable) return undefined;
+        await NodeFSP.mkdir(launchersDir, { recursive: true });
+        const launcher = NodePath.join(launchersDir, NodeCrypto.randomUUID());
+        await NodeFSP.writeFile(launcher, agentScopeLauncherScript(launch), { mode: 0o700 });
+        return { path: launcher, release: () => NodeFSP.rm(launcher, { force: true }) };
+      },
+      // Playwright's launch error drops Chrome's own output; its sandbox note survives.
+      diagnose: (executable, cause) =>
+        Effect.runPromiseWith(launchServices)(
+          PreviewBrowserHost.diagnoseLaunchFailure({
+            executable,
+            setupCommand,
+            output: /sandboxing failed/i.test(String(cause))
+              ? PreviewBrowserHost.NO_SANDBOX_SIGNATURE
+              : "",
+          }),
+        ),
+      onContextClose: (context) => {
+        for (const tab of tabs.values()) {
+          if (tab.page.context() === context) dropTab(tab, true);
+        }
+      },
+    });
+  const contexts = createContexts(NodePath.join(config.stateDir, "server-browser", "profiles"));
+
+  // Codepit: each VPN has a browser and sign-ins of its own; Chrome can't change networks later.
+  const networksDir = NodePath.join(config.stateDir, "server-browser", "networks");
+  const networkContexts = new Map<string, ReturnType<typeof createContexts>>();
+  const contextsOf = async ({ networkFolder }: PreviewSessionSnapshot) => {
+    if (networkFolder === undefined) return contexts;
+    const id = await runPromise(network.networkOf(networkFolder));
+    if (id === null) throw new Error("This project's VPN changed. Open the page in a new tab.");
+    const own =
+      networkContexts.get(id) ?? createContexts(NodePath.join(networksDir, id), networkFolder);
+    networkContexts.set(id, own);
+    return own;
+  };
 
   // Playwright cannot reload a crashed page, so a fresh page takes over its tab.
   const reopenCrashedTab = async (tab: ServerTab) => {
@@ -1304,7 +1334,9 @@ const make = Effect.gen(function* () {
     const context =
       adopted?.page.context() ??
       desktop?.page.context() ??
-      (await contexts.contextFor(
+      (await (
+        await contextsOf(snapshot)
+      ).contextFor(
         snapshot.profileId ?? "default",
         isolatedContext ? tabKey(snapshot.threadId, snapshot.tabId) : undefined,
       ));
@@ -4366,14 +4398,23 @@ const make = Effect.gen(function* () {
     Effect.forkScoped,
   );
   yield* Effect.addFinalizer(() =>
-    Effect.promise(async () => {
-      await contexts.close();
-    }),
+    Effect.forEach(
+      [contexts, ...networkContexts.values()],
+      (each) => Effect.promise(() => each.close()),
+      { concurrency: "unbounded", discard: true },
+    ),
   );
 
   const clearProfile = (profileId: string) =>
     Effect.tryPromise({
-      try: () => contexts.clearProfile(profileId),
+      try: async () => {
+        await contexts.clearProfile(profileId);
+        // Includes VPNs whose browser hasn't been opened since the server started.
+        for (const id of await NodeFSP.readdir(networksDir).catch(() => [])) {
+          const own = networkContexts.get(id) ?? createContexts(NodePath.join(networksDir, id));
+          await own.clearProfile(profileId);
+        }
+      },
       catch: (cause) => new PreviewClearProfileError({ profileId, cause }),
     });
 

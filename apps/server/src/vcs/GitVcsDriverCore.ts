@@ -61,7 +61,9 @@ import { decodeJsonResult } from "@codepit/shared/schemaJson";
 import { resolveSpawnCommand, runsGitWithoutConsole } from "@codepit/shared/shell";
 import { parseCodepitProjectFile } from "@codepit/shared/codepitProjectFile";
 import { resolveProjectFileBackedSetting } from "@codepit/shared/projectSettings";
+import { onVcsNetwork } from "../codepit/vcsNetwork.ts";
 import { gitCommandDuration, gitCommandsTotal, withMetrics } from "../observability/Metrics.ts";
+import { AgentNetwork } from "../process/agentNetwork.ts";
 import { collapseBinaryFormatPatches, isBinaryFormat } from "./binaryFormatDiff.ts";
 import { gitBool } from "./checkpointCaptureIndex.ts";
 import { indexLockIdentity, releaseIndexLock } from "./gitIndexLock.ts";
@@ -1583,6 +1585,7 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
   const digest = yield* Digest.Digest;
   const random = yield* SecureRandom.SecureRandom;
   const hostPlatform = yield* HostProcess.Platform;
+  const network = yield* AgentNetwork;
   const serviceScope = yield* Effect.scope;
   // Keyed by worktree path: a refresh writes beside the index, so removal stops it first.
   const indexRefreshes = yield* FiberMap.make<string>();
@@ -1963,9 +1966,23 @@ export const makeGitVcsDriverCore = Effect.fn("makeGitVcsDriverCore")(function* 
                 ["-c", `${RAISE_OOM_SCORE_LINE}\nexec "$@"`, "git", executable, ...spawnArgs],
               ]
             : [executable, spawnArgs];
+        const launch = yield* onVcsNetwork(
+          network,
+          { ...commandInput, command: "git" },
+          { command: spawnCommand, args: spawnCommandArgs },
+        ).pipe(
+          Effect.mapError(
+            (cause) =>
+              new GitCommandError({
+                ...gitCommandContext(commandInput),
+                detail: cause.detail,
+                cause,
+              }),
+          ),
+        );
         const child = yield* commandSpawner
           .spawn(
-            ChildProcess.make(spawnCommand, spawnCommandArgs, {
+            ChildProcess.make(launch.command, launch.args, {
               cwd: commandInput.cwd,
               env: spawnEnv,
               // SIGTERM first lets git remove its lock files; SIGKILL ends one that ignores it.

@@ -38,12 +38,15 @@ case "$target" in
   *) [ ! -e "$target" ] || mount --bind "$1/resolv.conf" "$target" ;;
 esac`;
 
+// Joined commands run in a user namespace below this one, where these mounts can't be undone.
 // ssh refuses system config that root doesn't own, and in here root's files look like nobody's.
 const HOLD = `set -e
 ip link set lo up
 for name in all default; do echo 0 > /proc/sys/net/ipv4/conf/$name/rp_filter; done
 [ ! -d "$2" ] || mount --bind "$2" /etc/ssh
 ${USE_RESOLVER}
+shift 2
+for secret; do mount -t tmpfs -o ro,size=4k,mode=555 codepit "$secret"; done
 echo "ready $$"
 exec cat > /dev/null`;
 
@@ -59,7 +62,9 @@ ip route replace default via ${GATEWAY} dev ${DEVICE} table ${OUTSIDE_TABLE}
 ip rule add fwmark ${FIREWALL_MARK} lookup ${OUTSIDE_TABLE} priority 100
 ${CLOSE}`;
 
-const RUN_OPENVPN = `${USE_RESOLVER}
+const RUN_OPENVPN = `umount "$1" || exit 1
+shift
+${USE_RESOLVER}
 shift
 exec "$@"`;
 
@@ -114,8 +119,15 @@ const tied = (shell: string, command: string, args: ReadonlyArray<string>): Netw
   args: ["-c", TIED, "codepit-vpn", command, ...args],
 });
 
-/** Prints `ready <pid>` once other processes can join. Ends when its stdin closes. */
-export const holdNetwork = (tools: VpnTools, folder: string): NetworkedCommand => ({
+/**
+ * Prints `ready <pid>` once other processes can join. Ends when its stdin closes. What joins finds
+ * the `hidden` folders empty.
+ */
+export const holdNetwork = (
+  tools: VpnTools,
+  folder: string,
+  hidden: ReadonlyArray<string>,
+): NetworkedCommand => ({
   command: tools.unshare,
   args: [
     "--user",
@@ -129,6 +141,7 @@ export const holdNetwork = (tools: VpnTools, folder: string): NetworkedCommand =
     "codepit-vpn",
     `${folder}/resolve`,
     `${folder}/ssh`,
+    ...hidden,
   ],
 });
 
@@ -184,7 +197,12 @@ export const closeNetwork = (tools: VpnTools, pid: number): NetworkedCommand => 
 });
 
 // Its own resolver view: after the VPN's DNS is in place, a reconnect still has to find the server.
-export const runOpenVpn = (tools: VpnTools, pid: number, folder: string): NetworkedCommand =>
+export const runOpenVpn = (
+  tools: VpnTools,
+  pid: number,
+  folder: string,
+  hiddenParent: string,
+): NetworkedCommand =>
   tied(tools.shell, tools.nsenter, [
     ...asNetworkRoot(tools, pid),
     'exec "$@"',
@@ -196,6 +214,7 @@ export const runOpenVpn = (tools: VpnTools, pid: number, folder: string): Networ
     "-c",
     RUN_OPENVPN,
     "codepit-vpn",
+    hiddenParent,
     `${folder}/outside`,
     tools.openvpn,
     "--suppress-timestamps",

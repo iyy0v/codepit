@@ -5,6 +5,7 @@ import * as Schema from "effect/Schema";
 import { resolveBrowserDefaults } from "~/browser/browserDefaults";
 import { isWebUrl, resolveBrowserLinkTargetPreference } from "~/browser/browserLinkTarget";
 import type { OpenPreviewMutation } from "~/browser/openFileInPreview";
+import { draftPreviewFolder } from "~/browser/draftPreviewFolder";
 import { isPreviewAvailableFor, previewRuntimeFor } from "~/browser/previewRuntime";
 import { recordVisitForThread } from "~/browserHistoryStore";
 import { applyPreviewServerSnapshot } from "~/previewStateStore";
@@ -62,6 +63,7 @@ export async function openTerminalLinkInPreview<E>(
     environmentId: input.threadRef.environmentId,
     input: {
       threadId: input.threadRef.threadId,
+      ...draftPreviewFolder(input.threadRef),
       url: input.url,
       viewport: defaults.viewport,
       profileId: defaults.profileId,
