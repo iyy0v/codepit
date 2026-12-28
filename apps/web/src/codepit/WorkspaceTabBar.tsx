@@ -9,12 +9,20 @@ import {
   XIcon,
   ListTreeIcon,
 } from "lucide-react";
-import { useState, type DragEvent } from "react";
+import { useState } from "react";
 
 import { Button } from "../components/ui/button";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../components/ui/menu";
 import { cn } from "../lib/utils";
 import { COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS } from "../workspaceTitlebar";
+import {
+  dragSource,
+  DropLine,
+  dropZone,
+  useDropArea,
+  useDropPlace,
+  useIsDragged,
+} from "./codepitDrag";
 import { addAgentTab, addPlanTab, addTerminalTab, openCodepitTab } from "./codepitNavigation";
 import { readCodepitState, type CodepitTab, type CodepitWorkspace } from "./codepitStore";
 import { shellStatusPill, useAgentTabShell } from "./codepitStatus";
@@ -23,7 +31,6 @@ import type { RouteCodepitTab } from "./useRouteCodepitTab";
 function TabChip(props: {
   readonly workspace: CodepitWorkspace;
   readonly tab: CodepitTab;
-  readonly index: number;
   readonly active: boolean;
   readonly split: boolean;
 }) {
@@ -33,6 +40,8 @@ function TabChip(props: {
   const pill = props.tab.kind === "agent" ? shellStatusPill(shell) : null;
   const title = props.tab.kind === "agent" ? (shell?.title ?? "New agent") : props.tab.title;
   const [renaming, setRenaming] = useState(false);
+  const dragged = useIsDragged(props.tab.id);
+  const dropPlace = useDropPlace("tab", props.tab.id);
 
   const close = () => {
     const { workspace, tab } = props;
@@ -44,25 +53,13 @@ function TabChip(props: {
     else void router.navigate({ to: "/" });
   };
 
-  const onDrop = (event: DragEvent) => {
-    const tabId = event.dataTransfer.getData("application/x-codepit-tab");
-    if (!tabId || tabId === props.tab.id) return;
-    event.preventDefault();
-    readCodepitState().moveTab(props.workspace.id, tabId, props.index);
-  };
-
   return (
     <div
       role="tab"
       aria-selected={props.active}
       tabIndex={0}
-      draggable={!renaming}
-      onDragStart={(event) => {
-        event.dataTransfer.setData("application/x-codepit-tab", props.tab.id);
-        event.dataTransfer.effectAllowed = "move";
-      }}
-      onDragOver={(event) => event.preventDefault()}
-      onDrop={onDrop}
+      {...dragSource("tab", props.tab.id, !renaming)}
+      {...dropZone("tab", props.tab.id)}
       onClick={() => openCodepitTab(router, props.workspace, props.tab)}
       onAuxClick={(event) => {
         if (event.button === 1) close();
@@ -73,11 +70,13 @@ function TabChip(props: {
       }}
       title={pill ? `${title} · ${m(pill.label)}` : title}
       className={cn(
-        "group/tab flex h-7 max-w-52 min-w-24 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-transparent px-2 text-xs text-muted-foreground select-none hover:bg-accent hover:text-foreground",
+        "group/tab relative flex h-7 max-w-52 min-w-24 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-transparent px-2 text-xs text-muted-foreground select-none hover:bg-accent hover:text-foreground",
         props.active && "border-border bg-background text-foreground shadow-xs",
         props.split && "border-dashed border-border text-foreground",
+        dragged && "opacity-50",
       )}
     >
+      <DropLine axis="x" place={dropPlace} />
       {props.tab.kind === "agent" ? (
         <BotIcon className="size-3.5 shrink-0" />
       ) : props.tab.kind === "database" ? (
@@ -129,6 +128,7 @@ export function WorkspaceTabBar(props: {
 }) {
   const router = useRouter();
   const { workspace } = props.current;
+  const dropArea = useDropArea("x", props.current.tab.id);
   // A split shows a terminal beside the current tab.
   const splitCandidate = workspace.tabs.find(
     (tab) => tab.kind === "terminal" && tab.id !== props.current.tab.id,
@@ -151,13 +151,12 @@ export function WorkspaceTabBar(props: {
       >
         {workspace.name}
       </span>
-      <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
-        {workspace.tabs.map((tab, index) => (
+      <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto" {...dropArea}>
+        {workspace.tabs.map((tab) => (
           <TabChip
             key={tab.id}
             workspace={workspace}
             tab={tab}
-            index={index}
             active={tab.id === props.current.tab.id}
             split={tab.id === workspace.splitTabId}
           />

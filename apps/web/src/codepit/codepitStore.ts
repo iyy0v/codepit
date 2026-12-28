@@ -1,10 +1,11 @@
-import type { EnvironmentId, ProjectId, ThreadId } from "@codepit/contracts/baseSchemas";
+import { ThreadId, type EnvironmentId, type ProjectId } from "@codepit/contracts/baseSchemas";
 import type { DatabaseFilter } from "@codepit/contracts/codepitDatabase";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import { resolveStorage } from "../lib/storage";
 import { randomUUID } from "../lib/utils";
+import { moveTab, moveWorkspace, withoutTab, type Beside } from "./codepitMoves";
 
 /**
  * Codepit: topics hold workspaces, and a workspace holds tabs. An agent tab is an ordinary
@@ -25,6 +26,8 @@ export interface CodepitTerminalTab {
   readonly id: string;
   readonly kind: "terminal";
   readonly terminalId: string;
+  /** The workspace that started the shell, once the tab moved out of it. */
+  readonly ownerWorkspaceId?: string | undefined;
   readonly title: string;
   /** Typed into the shell once, when the terminal first opens (from a template). */
   readonly startupCommand?: string | undefined;
@@ -146,7 +149,12 @@ interface CodepitState {
   /** Adds a whole workspace at once (imports), without making it active. */
   readonly importWorkspace: (workspace: CodepitWorkspace) => void;
   readonly renameWorkspace: (workspaceId: string, name: string) => void;
-  readonly moveWorkspace: (workspaceId: string, topicId: string | null) => void;
+  /** Puts the workspace in a topic, next to another workspace or last. */
+  readonly moveWorkspace: (
+    workspaceId: string,
+    topicId: string | null,
+    beside?: Beside | null,
+  ) => void;
   readonly removeWorkspace: (workspaceId: string) => void;
   readonly setWorkspaceArchived: (workspaceId: string, archived: boolean) => void;
   readonly setActiveWorkspace: (workspaceId: string | null) => void;
@@ -161,7 +169,8 @@ interface CodepitState {
   readonly updateTab: (workspaceId: string, tabId: string, patch: Partial<CodepitTab>) => void;
   readonly removeTab: (workspaceId: string, tabId: string) => void;
   readonly setActiveTab: (workspaceId: string, tabId: string) => void;
-  readonly moveTab: (workspaceId: string, tabId: string, toIndex: number) => void;
+  /** Puts the tab in a workspace, its own or another, next to another tab or last. */
+  readonly moveTab: (tabId: string, toWorkspaceId: string, beside?: Beside | null) => void;
   readonly setSplitTab: (workspaceId: string, tabId: string | null) => void;
 
   /** Opens the tool, or closes the panel when it already shows that tool. */
@@ -258,12 +267,9 @@ export const useCodepitStore = create<CodepitState>()(
             name,
           })),
         })),
-      moveWorkspace: (workspaceId, topicId) =>
+      moveWorkspace: (workspaceId, topicId, beside = null) =>
         set((state) => ({
-          workspaces: mapWorkspace(state.workspaces, workspaceId, (workspace) => ({
-            ...workspace,
-            topicId,
-          })),
+          workspaces: moveWorkspace(state.workspaces, workspaceId, topicId, beside),
         })),
       removeWorkspace: (workspaceId) =>
         set((state) => ({
@@ -321,23 +327,9 @@ export const useCodepitStore = create<CodepitState>()(
         })),
       removeTab: (workspaceId, tabId) =>
         set((state) => ({
-          workspaces: mapWorkspace(state.workspaces, workspaceId, (workspace) => {
-            const index = workspace.tabs.findIndex((tab) => tab.id === tabId);
-            const tabs = workspace.tabs.filter((tab) => tab.id !== tabId);
-            const activeTabId =
-              workspace.activeTabId === tabId
-                ? (tabs[Math.min(index, tabs.length - 1)]?.id ?? null)
-                : workspace.activeTabId;
-            return {
-              ...workspace,
-              tabs,
-              activeTabId,
-              splitTabId:
-                workspace.splitTabId === tabId || workspace.splitTabId === activeTabId
-                  ? null
-                  : workspace.splitTabId,
-            };
-          }),
+          workspaces: mapWorkspace(state.workspaces, workspaceId, (workspace) =>
+            withoutTab(workspace, tabId),
+          ),
         })),
       setActiveTab: (workspaceId, tabId) =>
         set((state) => ({
@@ -348,16 +340,8 @@ export const useCodepitStore = create<CodepitState>()(
             splitTabId: workspace.splitTabId === tabId ? null : workspace.splitTabId,
           })),
         })),
-      moveTab: (workspaceId, tabId, toIndex) =>
-        set((state) => ({
-          workspaces: mapWorkspace(state.workspaces, workspaceId, (workspace) => {
-            const tab = workspace.tabs.find((candidate) => candidate.id === tabId);
-            if (!tab) return workspace;
-            const rest = workspace.tabs.filter((candidate) => candidate.id !== tabId);
-            const index = Math.max(0, Math.min(toIndex, rest.length));
-            return { ...workspace, tabs: [...rest.slice(0, index), tab, ...rest.slice(index)] };
-          }),
-        })),
+      moveTab: (tabId, toWorkspaceId, beside = null) =>
+        set((state) => ({ workspaces: moveTab(state.workspaces, tabId, toWorkspaceId, beside) })),
       setSplitTab: (workspaceId, tabId) =>
         set((state) => ({
           workspaces: mapWorkspace(state.workspaces, workspaceId, (workspace) => ({
@@ -434,6 +418,9 @@ export function findAgentTab(
 }
 
 /** Owner key the server keys a workspace's terminals by; no thread has it. */
-export function workspaceTerminalOwnerId(workspaceId: string): string {
-  return `codepit-${workspaceId}`;
+export function terminalOwnerId(
+  workspace: Pick<CodepitWorkspace, "id">,
+  tab?: CodepitTerminalTab,
+): ThreadId {
+  return ThreadId.make(`codepit-${tab?.ownerWorkspaceId ?? workspace.id}`);
 }

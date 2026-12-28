@@ -1,5 +1,4 @@
 import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
-import { ThreadId } from "@codepit/contracts/baseSchemas";
 import { runAtomCommand } from "@codepit/client-runtime/state/runtime";
 import { useEffect, useState } from "react";
 
@@ -8,7 +7,7 @@ import { useEnvironmentQuery } from "../state/query";
 import { terminalEnvironment } from "../state/terminal";
 import {
   readCodepitState,
-  workspaceTerminalOwnerId,
+  terminalOwnerId,
   type CodepitTerminalTab,
   type CodepitWorkspace,
 } from "./codepitStore";
@@ -25,7 +24,7 @@ function restoredThisLaunch(environmentId: string): boolean {
 }
 
 async function restoreTerminal(workspace: CodepitWorkspace, tab: CodepitTerminalTab) {
-  const threadId = ThreadId.make(workspaceTerminalOwnerId(workspace.id));
+  const threadId = terminalOwnerId(workspace, tab);
   const opened = await runAtomCommand(
     appAtomRegistry,
     terminalEnvironment.open,
@@ -64,7 +63,7 @@ function RestoreEnvironment(props: {
     for (const { workspace, tab } of targets) {
       const summary = terminals.find(
         (terminal) =>
-          terminal.threadId === workspaceTerminalOwnerId(workspace.id) &&
+          terminal.threadId === terminalOwnerId(workspace, tab) &&
           terminal.terminalId === tab.terminalId,
       );
       // A shell already running something (the server outlived this window) is left alone.

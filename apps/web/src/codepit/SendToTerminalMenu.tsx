@@ -1,6 +1,5 @@
 import { scopeThreadRef } from "@codepit/client-runtime/environment";
 import { AuthTerminalOperateScope } from "@codepit/contracts/auth";
-import { ThreadId } from "@codepit/contracts/baseSchemas";
 import { useRouter } from "@tanstack/react-router";
 import { useGT } from "gt-react";
 import { PlusIcon, SquareTerminalIcon } from "lucide-react";
@@ -15,7 +14,7 @@ import { addTerminalTab, openCodepitTab } from "./codepitNavigation";
 import {
   readCodepitState,
   useCodepitStore,
-  workspaceTerminalOwnerId,
+  terminalOwnerId,
   type CodepitTerminalTab,
   type CodepitWorkspace,
 } from "./codepitStore";
@@ -35,7 +34,7 @@ function useSendToTerminal(workspace: CodepitWorkspace, command: string, cwd: st
         ...(cwd && cwd !== current.cwd ? { cwd } : {}),
       });
     if (tab.kind !== "terminal") return;
-    const ownerId = ThreadId.make(workspaceTerminalOwnerId(current.id));
+    const ownerId = terminalOwnerId(current, tab);
     requestTerminalPaste(
       terminalPasteKey(current.environmentId, ownerId, tab.terminalId),
       command,
@@ -90,16 +89,15 @@ function TerminalTabItems(props: {
   readonly onSelect: (tab: CodepitTerminalTab) => void;
 }) {
   const gt = useGT();
-  const { environmentId, id } = props.workspace;
+  const { environmentId } = props.workspace;
   const terminals = useEnvironmentQuery(
     terminalEnvironment.metadata({ environmentId, input: null }),
   ).data;
-  const ownerId = workspaceTerminalOwnerId(id);
 
   return props.tabs.map((tab) => {
     const busy = terminals?.some(
       (terminal) =>
-        terminal.threadId === ownerId &&
+        terminal.threadId === terminalOwnerId(props.workspace, tab) &&
         terminal.terminalId === tab.terminalId &&
         terminal.hasRunningSubprocess,
     );

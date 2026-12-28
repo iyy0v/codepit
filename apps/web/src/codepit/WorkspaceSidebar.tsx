@@ -49,6 +49,16 @@ import { useProjects, useQuietThreadShells } from "../state/entities";
 import { usePrimaryEnvironmentId } from "../state/environments";
 import type { ThreadStatusPill } from "../components/Sidebar.logic";
 import {
+  DROP_INTO,
+  dragSource,
+  DropLine,
+  dropZone,
+  useDraggedWorkspaceId,
+  useDropArea,
+  useDropPlace,
+  useIsDragged,
+} from "./codepitDrag";
+import {
   addAgentTab,
   addPlanTab,
   addTerminalTab,
@@ -228,6 +238,7 @@ function WorkspaceMenu(props: {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
   readonly onRename: () => void;
+  readonly onNewTopic: (workspaceId: string) => void;
 }) {
   const router = useRouter();
   const { workspace } = props;
@@ -245,7 +256,8 @@ function WorkspaceMenu(props: {
       >
         <MoreHorizontalIcon className="size-3.5" />
       </MenuTrigger>
-      <MenuPopup align="end">
+      {/* React passes clicks in here on to the card, which would open the workspace. */}
+      <MenuPopup align="end" onClick={(event) => event.stopPropagation()}>
         <MenuItem onClick={() => void addAgentTab(router, workspace)}>
           <BotIcon /> New agent tab
         </MenuItem>
@@ -271,6 +283,10 @@ function WorkspaceMenu(props: {
                 {topic.name}
               </MenuItem>
             ))}
+            <MenuSeparator />
+            <MenuItem onClick={() => props.onNewTopic(workspace.id)}>
+              <FolderPlusIcon /> New topic
+            </MenuItem>
           </MenuSubPopup>
         </MenuSub>
         <MenuItem onClick={() => readCodepitState().setWorkspaceArchived(workspace.id, true)}>
@@ -292,12 +308,19 @@ function WorkspaceCard(props: {
   readonly summary: WorkspaceSummary;
   readonly active: boolean;
   readonly topics: ReadonlyArray<CodepitTopic>;
+  readonly onNewTopic: (workspaceId: string) => void;
+  /** Search results have no order to change. */
+  readonly sortable?: boolean;
+  /** Its tabs follow as rows, and the line for a drop after it goes below them. */
+  readonly expanded?: boolean;
 }) {
   const router = useRouter();
   const { summary } = props;
   const { workspace, project } = summary;
   const [renaming, setRenaming] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const dragged = useIsDragged(workspace.id);
+  const dropPlace = useDropPlace("workspace", workspace.id);
   const counts: ReactNode[] = [];
   if (summary.agents > 0) {
     counts.push(
@@ -317,17 +340,26 @@ function WorkspaceCard(props: {
   }
   const open = () => openCodepitWorkspace(router, workspace);
   return (
-    <li className="list-none py-0.5">
+    <li
+      className={cn("relative list-none py-0.5", dragged && "opacity-50")}
+      {...(props.sortable ? dropZone("workspace", workspace.id) : {})}
+    >
+      <DropLine axis="y" place={props.expanded && dropPlace === "after" ? null : dropPlace} />
       <ThreadHoverCardTrigger
         card={<WorkspaceDetails summary={summary} />}
-        disabled={renaming || menuOpen}
+        disabled={renaming || menuOpen || dragged}
         render={
           <div
             role="button"
             tabIndex={0}
             aria-current={props.active ? "page" : undefined}
             aria-label={workspace.name}
-            className={cn(ROW_SURFACE, props.active ? ROW_ACTIVE : ROW_IDLE)}
+            className={cn(
+              ROW_SURFACE,
+              props.active ? ROW_ACTIVE : ROW_IDLE,
+              dropPlace === "into" && DROP_INTO,
+            )}
+            {...dragSource("workspace", workspace.id, props.sortable === true && !renaming)}
             onClick={open}
             onDoubleClick={() => setRenaming(true)}
             onKeyDown={(event) => {
@@ -373,6 +405,7 @@ function WorkspaceCard(props: {
                   open={menuOpen}
                   onOpenChange={setMenuOpen}
                   onRename={() => setRenaming(true)}
+                  onNewTopic={props.onNewTopic}
                 />
               </span>
             </span>
@@ -406,18 +439,35 @@ function WorkspaceCard(props: {
   );
 }
 
+/** The branch of the tree one tab sits on; the tab can be dragged along it or off it. */
+function TabBranch(props: { readonly tabId: string; readonly children: ReactNode }) {
+  const dragged = useIsDragged(props.tabId);
+  return (
+    <li
+      className={cn(TREE_BRANCH, dragged && "opacity-50")}
+      {...dragSource("tab", props.tabId)}
+      {...dropZone("tab", props.tabId)}
+    >
+      <DropLine axis="y" place={useDropPlace("tab", props.tabId)} />
+      {props.children}
+    </li>
+  );
+}
+
 function TabRows(props: {
   readonly summary: WorkspaceSummary;
   readonly routeTabId: string | null;
 }) {
   const router = useRouter();
   const { workspace } = props.summary;
+  const dragged = useIsDragged(workspace.id);
+  const dropPlace = useDropPlace("workspace", workspace.id);
   const rows = workspace.tabs.map((tab) => {
     const shell = props.summary.shellByTabId.get(tab.id);
     const pill = tab.kind === "agent" ? shellStatusPill(shell ?? null) : null;
     const active = props.routeTabId === tab.id;
     return (
-      <li key={tab.id} className={TREE_BRANCH}>
+      <TabBranch key={tab.id} tabId={tab.id}>
         <div
           role="button"
           tabIndex={0}
@@ -479,12 +529,13 @@ function TabRows(props: {
             </span>
           </span>
         </div>
-      </li>
+      </TabBranch>
     );
   });
   // Under the workspace's icon: a tree line runs down and branches into each tab.
   return (
-    <li className="-mt-0.5 list-none">
+    <li className={cn("relative -mt-0.5 list-none", dragged && "opacity-50")}>
+      {dropPlace === "after" ? <DropLine axis="y" place="after" /> : null}
       <ul className="ms-3 flex flex-col pb-0.5">{rows}</ul>
     </li>
   );
@@ -493,10 +544,13 @@ function TabRows(props: {
 function TopicHeader(props: {
   readonly topic: CodepitTopic;
   readonly count: number;
+  /** Just made, so it opens with its name ready to type. */
+  readonly naming: boolean;
   readonly onNewWorkspace: (topicId: string) => void;
 }) {
   const { topic } = props;
-  const [renaming, setRenaming] = useState(false);
+  const [renaming, setRenaming] = useState(props.naming);
+  const dropPlace = useDropPlace("topic", topic.id);
   if (renaming) {
     return (
       <li className="mx-0.5 mt-2 flex h-8 list-none items-center px-1">
@@ -512,7 +566,11 @@ function TopicHeader(props: {
   }
   return (
     <li
-      className="group/topic relative mx-0.5 mt-2 list-none"
+      className={cn(
+        "group/topic relative mx-0.5 mt-2 list-none rounded-md",
+        dropPlace === "into" && DROP_INTO,
+      )}
+      {...dropZone("topic", topic.id)}
       onDoubleClick={() => setRenaming(true)}
     >
       <CollapsibleSectionHeader
@@ -542,6 +600,22 @@ function TopicHeader(props: {
           </MenuPopup>
         </Menu>
       </span>
+    </li>
+  );
+}
+
+/** Shown while dragging when every workspace is in a topic, so one can still be taken out. */
+function NoTopicDropRow() {
+  const dropPlace = useDropPlace("topic", "");
+  return (
+    <li
+      className={cn(
+        "mx-0.5 flex h-8 list-none items-center justify-center rounded-md border border-dashed border-sidebar-border text-xs text-sidebar-muted-foreground",
+        dropPlace === "into" && DROP_INTO,
+      )}
+      {...dropZone("topic", "")}
+    >
+      No topic
     </li>
   );
 }
@@ -630,6 +704,9 @@ export function WorkspaceSidebar() {
     topicId: null,
   });
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const [namingTopicId, setNamingTopicId] = useState<string | null>(null);
+  const dropArea = useDropArea("y", routeTab?.tab.id ?? null);
+  const draggedWorkspaceId = useDraggedWorkspaceId();
   useCodepitShortcuts(routeTab, attention);
   useHerdrAutoImport();
 
@@ -660,16 +737,29 @@ export function WorkspaceSidebar() {
     />
   );
 
+  const addTopic = () => {
+    const topicId = readCodepitState().addTopic(`Topic ${topics.length + 1}`);
+    setNamingTopicId(topicId);
+    return topicId;
+  };
+  const moveToNewTopic = (workspaceId: string) =>
+    readCodepitState().moveWorkspace(workspaceId, addTopic());
+  const ungrouped = live.filter((summary) => summary.workspace.topicId === null);
+
   const renderWorkspace = (summary: WorkspaceSummary) => {
     const active = summary.workspace.id === currentWorkspaceId;
+    const expanded = active && routeTab !== null && summary.workspace.tabs.length > 0;
     return [
       <WorkspaceCard
         key={summary.workspace.id}
         summary={summary}
         active={active}
         topics={topics}
+        onNewTopic={moveToNewTopic}
+        sortable
+        expanded={expanded}
       />,
-      active && routeTab !== null ? (
+      expanded ? (
         <TabRows key={`${summary.workspace.id}:tabs`} summary={summary} routeTabId={routeTabId} />
       ) : null,
     ];
@@ -761,9 +851,7 @@ export function WorkspaceSidebar() {
                     <MoreHorizontalIcon className="size-4" />
                   </MenuTrigger>
                   <MenuPopup align="end">
-                    <MenuItem
-                      onClick={() => readCodepitState().addTopic(`Topic ${topics.length + 1}`)}
-                    >
+                    <MenuItem onClick={addTopic}>
                       <FolderPlusIcon /> New topic
                     </MenuItem>
                     <MenuItem
@@ -794,6 +882,7 @@ export function WorkspaceSidebar() {
                     summary={summary}
                     active={summary.workspace.id === currentWorkspaceId}
                     topics={topics}
+                    onNewTopic={moveToNewTopic}
                   />
                 ))}
               </ul>
@@ -806,7 +895,7 @@ export function WorkspaceSidebar() {
               </p>
             )
           ) : (
-            <ul className="relative flex flex-1 flex-col gap-px">
+            <ul className="relative flex flex-1 flex-col gap-px" {...dropArea}>
               {workspaces.length === 0 ? (
                 <li className="flex list-none flex-col items-center gap-2 px-2 py-6 text-center text-xs text-muted-foreground/60">
                   <span>No workspaces yet</span>
@@ -826,9 +915,8 @@ export function WorkspaceSidebar() {
                   ) : null}
                 </li>
               ) : null}
-              {live
-                .filter((summary) => summary.workspace.topicId === null)
-                .flatMap(renderWorkspace)}
+              {draggedWorkspaceId !== null && ungrouped.length === 0 ? <NoTopicDropRow /> : null}
+              {ungrouped.flatMap(renderWorkspace)}
               {topics.flatMap((topic) => {
                 const members = live.filter((summary) => summary.workspace.topicId === topic.id);
                 return [
@@ -836,6 +924,7 @@ export function WorkspaceSidebar() {
                     key={`topic:${topic.id}`}
                     topic={topic}
                     count={members.length}
+                    naming={topic.id === namingTopicId}
                     onNewWorkspace={openDialog}
                   />,
                   ...(topic.collapsed ? [] : members.flatMap(renderWorkspace)),
@@ -909,6 +998,29 @@ function CompactButton(props: {
   );
 }
 
+function CompactDragRow(props: {
+  readonly kind: "workspace" | "tab";
+  readonly id: string;
+  readonly children: ReactNode;
+}) {
+  const dragged = useIsDragged(props.id);
+  const dropPlace = useDropPlace(props.kind, props.id);
+  return (
+    <div
+      className={cn(
+        "relative rounded-md",
+        dragged && "opacity-50",
+        dropPlace === "into" && DROP_INTO,
+      )}
+      {...dragSource(props.kind, props.id)}
+      {...dropZone(props.kind, props.id)}
+    >
+      <DropLine axis="y" place={dropPlace} />
+      {props.children}
+    </div>
+  );
+}
+
 /** Codepit: the collapsed sidebar stays on screen as a column of workspace avatars. */
 function CompactWorkspaceSidebar(props: {
   readonly live: ReadonlyArray<WorkspaceSummary>;
@@ -920,6 +1032,7 @@ function CompactWorkspaceSidebar(props: {
   readonly onExpand: () => void;
 }) {
   const router = useRouter();
+  const dropArea = useDropArea("y", props.routeTabId);
   const groups = [
     props.live.filter((summary) => summary.workspace.topicId === null),
     ...props.topics
@@ -944,7 +1057,10 @@ function CompactWorkspaceSidebar(props: {
       <CompactButton label="New workspace" onClick={props.onNewWorkspace}>
         <SquarePenIcon className="size-4" />
       </CompactButton>
-      <div className="flex min-h-0 w-full flex-1 scrollbar-gutter-both flex-col items-center gap-1 overflow-y-auto pt-1">
+      <div
+        className="flex min-h-0 w-full flex-1 scrollbar-gutter-both flex-col items-center gap-1 overflow-y-auto pt-1"
+        {...dropArea}
+      >
         {groups.map((group, index) => (
           <div key={group[0]!.workspace.id} className="flex w-full flex-col items-center gap-1">
             {index > 0 ? <span aria-hidden className="my-1 h-px w-6 bg-sidebar-border" /> : null}
@@ -954,42 +1070,45 @@ function CompactWorkspaceSidebar(props: {
               const identity = deriveProjectIdentity(workspace.name);
               return (
                 <div key={workspace.id} className="flex flex-col items-center gap-0.5">
-                  <CompactButton
-                    label={workspace.name}
-                    active={active}
-                    onClick={() => openCodepitWorkspace(router, workspace)}
-                  >
-                    <ProjectMonogram
-                      text={identity.monogram}
-                      color={identity.color}
-                      className="size-6"
-                    />
-                    {summary.pill ? (
-                      <span
-                        aria-hidden
-                        className={cn(
-                          "absolute top-1 right-1 size-2 rounded-full ring-2 ring-sidebar",
-                          summary.pill.dotClass,
-                        )}
+                  <CompactDragRow kind="workspace" id={workspace.id}>
+                    <CompactButton
+                      label={workspace.name}
+                      active={active}
+                      onClick={() => openCodepitWorkspace(router, workspace)}
+                    >
+                      <ProjectMonogram
+                        text={identity.monogram}
+                        color={identity.color}
+                        className="size-6"
                       />
-                    ) : null}
-                  </CompactButton>
+                      {summary.pill ? (
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "absolute top-1 right-1 size-2 rounded-full ring-2 ring-sidebar",
+                            summary.pill.dotClass,
+                          )}
+                        />
+                      ) : null}
+                    </CompactButton>
+                  </CompactDragRow>
                   {active
                     ? workspace.tabs.map((tab) => (
-                        <CompactButton
-                          key={tab.id}
-                          label={tabTitle(tab, summary.shellByTabId.get(tab.id))}
-                          active={tab.id === props.routeTabId}
-                          onClick={() => openCodepitTab(router, workspace, tab)}
-                        >
-                          {tab.kind === "agent" ? (
-                            <BotIcon className="size-3.5" />
-                          ) : tab.kind === "database" ? (
-                            <DatabaseIcon className="size-3.5" />
-                          ) : (
-                            <SquareTerminalIcon className="size-3.5" />
-                          )}
-                        </CompactButton>
+                        <CompactDragRow key={tab.id} kind="tab" id={tab.id}>
+                          <CompactButton
+                            label={tabTitle(tab, summary.shellByTabId.get(tab.id))}
+                            active={tab.id === props.routeTabId}
+                            onClick={() => openCodepitTab(router, workspace, tab)}
+                          >
+                            {tab.kind === "agent" ? (
+                              <BotIcon className="size-3.5" />
+                            ) : tab.kind === "database" ? (
+                              <DatabaseIcon className="size-3.5" />
+                            ) : (
+                              <SquareTerminalIcon className="size-3.5" />
+                            )}
+                          </CompactButton>
+                        </CompactDragRow>
                       ))
                     : null}
                 </div>

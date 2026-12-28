@@ -1,6 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
 import { scopeThreadRef } from "@codepit/client-runtime/environment";
-import { ThreadId } from "@codepit/contracts/baseSchemas";
 import * as Schema from "effect/Schema";
 import { useEffect, useState } from "react";
 
@@ -12,7 +11,7 @@ import { terminalEnvironment } from "../state/terminal";
 import { useAtomCommand } from "../state/use-atom-command";
 import {
   readCodepitState,
-  workspaceTerminalOwnerId,
+  terminalOwnerId,
   type CodepitTerminalTab,
   type CodepitWorkspace,
 } from "./codepitStore";
@@ -32,7 +31,7 @@ export function WorkspaceTerminalPane(props: {
   );
   const openTerminal = useAtomCommand(terminalEnvironment.open, "terminal open");
   const writeTerminal = useAtomCommand(terminalEnvironment.write, "terminal write");
-  const ownerId = ThreadId.make(workspaceTerminalOwnerId(workspace.id));
+  const ownerId = terminalOwnerId(workspace, tab);
   const threadRef = scopeThreadRef(workspace.environmentId, ownerId);
   const [exited, setExited] = useState(false);
   const onAddTerminalContext = useCodepitTerminalContext(workspace);

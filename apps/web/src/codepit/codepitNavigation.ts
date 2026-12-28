@@ -8,6 +8,7 @@ import { randomUUID } from "../lib/utils";
 import { readThreadShell } from "../state/entities";
 import { buildThreadRouteParams } from "../threadRoutes";
 import {
+  findAgentTab,
   readCodepitState,
   type CodepitAgentTab,
   type CodepitTab,
@@ -85,15 +86,14 @@ export async function addAgentTab(
     prompt === undefined ? undefined : { prompt },
   );
   if (created === null) return false;
-  const current = readCodepitState().workspaces.find((candidate) => candidate.id === workspace.id);
-  // The project keeps one unsent draft, so a second "new agent" reopens the same one.
-  const existing = current?.tabs.find(
-    (tab) =>
-      tab.kind === "agent" &&
-      (tab.draftId === created.draftId || tab.threadId === created.threadId),
-  );
+  // The project keeps one unsent draft, so a second "new agent" reopens the same one. It comes
+  // along when it sits in another workspace: a chat in two of them has no workspace to open in.
+  const existing = findAgentTab(readCodepitState().workspaces, created);
   if (existing) {
-    readCodepitState().setActiveTab(workspace.id, existing.id);
+    if (existing.workspace.id !== workspace.id) {
+      readCodepitState().moveTab(existing.tab.id, workspace.id);
+    }
+    readCodepitState().setActiveTab(workspace.id, existing.tab.id);
     return true;
   }
   readCodepitState().addTab(workspace.id, {

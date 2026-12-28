@@ -51,6 +51,7 @@ import { CODEPIT_TEMPLATES, type CodepitTemplateId } from "./codepitTemplates";
 import { ExistingProjectPicker, useExistingProjectPicker } from "./ExistingProjectPicker";
 
 const NO_TOPIC = "__none__";
+const NEW_TOPIC = "__new__";
 
 /** What a workspace opens in. */
 interface WorkspaceProject {
@@ -87,6 +88,7 @@ export function NewWorkspaceDialog(props: {
   const [existingQuery, setExistingQuery] = useState("");
   const [name, setName] = useState("");
   const [topicId, setTopicId] = useState<string>(props.defaultTopicId ?? NO_TOPIC);
+  const [topicName, setTopicName] = useState("");
   const [template, setTemplate] = useState<CodepitTemplateId>("agent-terminal");
   const messages = useMessages();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
@@ -160,13 +162,22 @@ export function NewWorkspaceDialog(props: {
     setPicked(null);
     setProjectKey(null);
     setExistingQuery("");
+    setTopicId(NO_TOPIC);
+    setTopicName("");
   };
 
   /** Opens the workspace in `opened`, with the chosen template's tabs. */
   const openWorkspace = async (opened: WorkspaceProject) => {
+    const newTopicName = topicName.trim();
+    const chosenTopicId =
+      topicId === NEW_TOPIC && newTopicName !== ""
+        ? readCodepitState().addTopic(newTopicName)
+        : topics.some((topic) => topic.id === topicId)
+          ? topicId
+          : null;
     const workspaceId = readCodepitState().addWorkspace({
       name: name.trim() || opened.title,
-      topicId: topicId === NO_TOPIC ? null : topicId,
+      topicId: chosenTopicId,
       environmentId: opened.environmentId,
       projectId: opened.id,
       cwd: opened.workspaceRoot,
@@ -232,6 +243,7 @@ export function NewWorkspaceDialog(props: {
 
   const ready =
     !creating &&
+    (topicId !== NEW_TOPIC || topicName.trim() !== "") &&
     (mode === "new"
       ? canAddProjects && projectName.trim() !== "" && folder !== ""
       : existing !== null && (existing.kind === "project" || canAddProjects));
@@ -365,24 +377,40 @@ export function NewWorkspaceDialog(props: {
                 }}
               />
             </div>
-            <div className="flex flex-col gap-1.5">
-              <Label>Topic</Label>
-              <Select value={topicId} onValueChange={(value) => setTopicId(value ?? NO_TOPIC)}>
-                <SelectTrigger aria-label="Topic">
-                  <SelectValue>
-                    {topics.find((topic) => topic.id === topicId)?.name ?? "No topic"}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectPopup align="start" alignItemWithTrigger={false}>
-                  <SelectItem value={NO_TOPIC}>No topic</SelectItem>
-                  {topics.map((topic) => (
-                    <SelectItem key={topic.id} value={topic.id}>
-                      {topic.name}
-                    </SelectItem>
-                  ))}
-                </SelectPopup>
-              </Select>
-            </div>
+            {topics.length > 0 ? (
+              <div className="flex flex-col gap-1.5">
+                <Label>Topic</Label>
+                <Select value={topicId} onValueChange={(value) => setTopicId(value ?? NO_TOPIC)}>
+                  <SelectTrigger aria-label="Topic">
+                    <SelectValue>
+                      {topicId === NEW_TOPIC
+                        ? "New topic"
+                        : (topics.find((topic) => topic.id === topicId)?.name ?? "No topic")}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectPopup align="start" alignItemWithTrigger={false}>
+                    <SelectItem value={NO_TOPIC}>No topic</SelectItem>
+                    {topics.map((topic) => (
+                      <SelectItem key={topic.id} value={topic.id}>
+                        {topic.name}
+                      </SelectItem>
+                    ))}
+                    <SelectItem value={NEW_TOPIC}>New topic…</SelectItem>
+                  </SelectPopup>
+                </Select>
+                {topicId === NEW_TOPIC ? (
+                  <Input
+                    aria-label="New topic name"
+                    value={topicName}
+                    placeholder="Topic name"
+                    onChange={(event) => setTopicName(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" && ready) void create();
+                    }}
+                  />
+                ) : null}
+              </div>
+            ) : null}
             <div className="flex flex-col gap-1.5">
               <Label>Start with</Label>
               <Select

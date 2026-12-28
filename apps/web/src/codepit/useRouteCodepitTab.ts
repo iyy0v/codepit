@@ -23,9 +23,12 @@ export function useRouteCodepitTab(): RouteCodepitTab | null {
     params.draftId ? (state.getDraftSession(DraftId.make(params.draftId))?.threadId ?? null) : null,
   );
   if (params.workspaceId && params.tabId) {
-    const workspace = workspaces.find((candidate) => candidate.id === params.workspaceId);
-    const tab = workspace?.tabs.find((candidate) => candidate.id === params.tabId);
-    return workspace && tab ? { workspace, tab } : null;
+    // By the tab alone: one that moved keeps the address of the workspace it was opened in.
+    for (const workspace of workspaces) {
+      const tab = workspace.tabs.find((candidate) => candidate.id === params.tabId);
+      if (tab) return { workspace, tab };
+    }
+    return null;
   }
   return findAgentTab(workspaces, {
     threadId: params.threadId ?? draftThreadId,

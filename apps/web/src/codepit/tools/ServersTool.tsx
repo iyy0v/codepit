@@ -1,4 +1,3 @@
-import { ThreadId } from "@codepit/contracts/baseSchemas";
 import type { CodepitListPortsResult } from "@codepit/contracts/codepit";
 import { runAtomCommand } from "@codepit/client-runtime/state/runtime";
 import { ExternalLinkIcon } from "lucide-react";
@@ -11,7 +10,7 @@ import { codepitListPorts } from "../codepitRpc";
 import {
   readCodepitState,
   useCodepitStore,
-  workspaceTerminalOwnerId,
+  terminalOwnerId,
   type CodepitTerminalTab,
   type CodepitWorkspace,
 } from "../codepitStore";
@@ -155,13 +154,14 @@ function HostPorts({ workspace }: { readonly workspace: CodepitWorkspace }) {
 
 /** Servers of this workspace, what restarts on launch, and every port on the host. */
 export function ServersTool({ workspace }: { readonly workspace: CodepitWorkspace }) {
-  const owners = [
-    ThreadId.make(workspaceTerminalOwnerId(workspace.id)),
-    ...workspace.tabs.flatMap((tab) => (tab.kind === "agent" ? [tab.threadId] : [])),
-  ];
   const terminals = workspace.tabs.filter(
     (tab): tab is CodepitTerminalTab => tab.kind === "terminal",
   );
+  const owners = new Set([
+    terminalOwnerId(workspace),
+    ...terminals.map((tab) => terminalOwnerId(workspace, tab)),
+    ...workspace.tabs.flatMap((tab) => (tab.kind === "agent" ? [tab.threadId] : [])),
+  ]);
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3 py-2">
       <section className="flex flex-col gap-2">
@@ -169,7 +169,7 @@ export function ServersTool({ workspace }: { readonly workspace: CodepitWorkspac
         <p className="text-xs text-muted-foreground">
           Servers started from this workspace's terminals and agents show here while they run.
         </p>
-        {owners.map((threadId) => (
+        {[...owners].map((threadId) => (
           <ThreadServersPanel
             key={threadId}
             environmentId={workspace.environmentId}
