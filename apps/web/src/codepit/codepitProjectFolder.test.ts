@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { projectFolderName, projectFolderPath, typedFolderName } from "./codepitProjectFolder";
+import {
+  chosenFolderPath,
+  projectFolderName,
+  projectFolderPath,
+  typedFolderName,
+} from "./codepitProjectFolder";
 
 describe("projectFolderName", () => {
   it("turns spaces into dashes and trims", () => {
@@ -37,5 +42,29 @@ describe("typedFolderName", () => {
 
   it("drops refused characters as they are typed", () => {
     expect(typedFolderName("a/b:c")).toBe("abc");
+  });
+});
+
+describe("chosenFolderPath", () => {
+  const listed = {
+    canBrowse: true,
+    listedPath: "/home/me/Work",
+    exactEntryPath: null,
+    platform: "Linux",
+  };
+
+  it("opens the listed folder, with ~ resolved", () => {
+    expect(chosenFolderPath({ ...listed, query: "~/Work/" })).toBe("/home/me/Work");
+  });
+
+  it("opens nothing for a half-typed or missing folder", () => {
+    expect(chosenFolderPath({ ...listed, query: "/home/me/Work/sh" })).toBeNull();
+    expect(chosenFolderPath({ ...listed, query: "/nope/", listedPath: null })).toBeNull();
+  });
+
+  it("takes only a full path when folders can't be listed", () => {
+    const blind = { ...listed, canBrowse: false, listedPath: null };
+    expect(chosenFolderPath({ ...blind, query: "/srv/api" })).toBe("/srv/api");
+    expect(chosenFolderPath({ ...blind, query: "~/api" })).toBeNull();
   });
 });

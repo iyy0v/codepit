@@ -1,6 +1,10 @@
 import { thrownErrorMessage } from "@codepit/client-runtime/errors";
 import { getAddProjectInitialQuery } from "@codepit/client-runtime/operations/projects";
 import {
+  ensureBrowseDirectoryPath,
+  inferProjectTitleFromPath,
+} from "@codepit/client-runtime/state/projects";
+import {
   isAtomCommandInterrupted,
   runAtomCommand,
   squashAtomCommandFailure,
@@ -44,6 +48,7 @@ import { projectFolderName, projectFolderPath, typedFolderName } from "./codepit
 import { addAgentTab, addTerminalTab } from "./codepitNavigation";
 import { readCodepitState, useCodepitStore } from "./codepitStore";
 import { CODEPIT_TEMPLATES, type CodepitTemplateId } from "./codepitTemplates";
+import { ExistingProjectPicker, useExistingProjectPicker } from "./ExistingProjectPicker";
 
 const NO_TOPIC = "__none__";
 
@@ -79,6 +84,7 @@ export function NewWorkspaceDialog(props: {
   const projects = useProjects().filter((project) => !project.isScratch);
   const topics = useCodepitStore((state) => state.topics);
   const [projectKey, setProjectKey] = useState<string | null>(null);
+  const [existingQuery, setExistingQuery] = useState("");
   const [name, setName] = useState("");
   const [topicId, setTopicId] = useState<string>(props.defaultTopicId ?? NO_TOPIC);
   const [template, setTemplate] = useState<CodepitTemplateId>("agent-terminal");
@@ -92,17 +98,15 @@ export function NewWorkspaceDialog(props: {
   const [folderOverride, setFolderOverride] = useState<string | null>(null);
   const [locationOverride, setLocationOverride] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-  const location =
-    locationOverride ??
-    getAddProjectInitialQuery(
-      environments.find((each) => each.environmentId === primaryEnvironmentId)?.serverConfig
-        ?.settings.addProjectBaseDirectory,
-    );
-  // Once edited, the folder name stops following the project name; its ends are tidied here.
-  const folder = projectFolderName(folderOverride ?? projectName);
   const primaryEnvironment = environments.find(
     (each) => each.environmentId === primaryEnvironmentId,
   );
+  const baseFolder = getAddProjectInitialQuery(
+    primaryEnvironment?.serverConfig?.settings.addProjectBaseDirectory,
+  );
+  const location = locationOverride ?? baseFolder;
+  // Once edited, the folder name stops following the project name; its ends are tidied here.
+  const folder = projectFolderName(folderOverride ?? projectName);
   // The system's folder picker sees this machine, so it only helps when the projects live here.
   const canPickFolder =
     typeof window !== "undefined" &&
@@ -111,22 +115,42 @@ export function NewWorkspaceDialog(props: {
     (primaryEnvironment.entry.target._tag === "PrimaryConnectionTarget" ||
       isDesktopLocalConnectionTarget(primaryEnvironment.entry.target));
   const [pickingFolder, setPickingFolder] = useState(false);
-  const pickLocation = async () => {
+  /** The folder picked in the system's dialog; null when cancelled, undefined when it can't open. */
+  const pickFolder = async (start: string) => {
     setPickingFolder(true);
     // The picker can't read `~`; it starts at its own default then.
-    const start = location.trim();
     const picked = await readLocalApi()
       ?.dialogs.pickFolder(start.startsWith("/") ? { initialPath: start } : undefined)
-      .catch(() => null);
+      .catch(() => undefined);
     setPickingFolder(false);
+    return picked;
+  };
+  const pickLocation = async () => {
+    const picked = await pickFolder(location.trim());
     if (picked) setLocationOverride(picked);
+  };
+  const browseExisting = async () => {
+    const start = existingPicker.browsePath.directoryPath || baseFolder;
+    const picked = canPickFolder ? await pickFolder(start) : undefined;
+    if (picked === null) return;
+    setExistingQuery(ensureBrowseDirectoryPath(picked ?? start));
   };
   const newFolder = projectFolderPath(location, folder);
 
-  const project =
-    projects.find((candidate) => `${candidate.environmentId}:${candidate.id}` === projectKey) ??
-    projects[0] ??
-    null;
+  const existingPicker = useExistingProjectPicker({
+    environmentId: primaryEnvironmentId,
+    projects,
+    query: existingQuery,
+    projectKey,
+    enabled: props.open && mode === "existing",
+  });
+  const existing = existingPicker.choice;
+  const existingTitle =
+    existing === null
+      ? null
+      : existing.kind === "project"
+        ? existing.project.title
+        : inferProjectTitleFromPath(existing.path);
 
   const reset = () => {
     setName("");
@@ -134,6 +158,8 @@ export function NewWorkspaceDialog(props: {
     setFolderOverride(null);
     setLocationOverride(null);
     setPicked(null);
+    setProjectKey(null);
+    setExistingQuery("");
   };
 
   /** Opens the workspace in `opened`, with the chosen template's tabs. */
@@ -165,13 +191,16 @@ export function NewWorkspaceDialog(props: {
 
   const failed = (description: string) => {
     setCreating(false);
-    toastManager.add({ type: "error", title: "Could not create the project", description });
+    toastManager.add({ type: "error", title: "Could not add the project", description });
   };
 
-  /** Makes the folder, registers it as a project, then opens the workspace in it. */
-  const createProjectThenOpen = async () => {
-    const title = projectName.trim();
-    if (primaryEnvironmentId === null || title === "" || folder === "" || creating) return;
+  /** Registers a folder as a project, then opens the workspace in it. */
+  const addProjectThenOpen = async (added: {
+    readonly title: string;
+    readonly workspaceRoot: string;
+    readonly createWorkspaceRootIfMissing: boolean;
+  }) => {
+    if (primaryEnvironmentId === null) return;
     setCreating(true);
     const projectId = newProjectId();
     const created = await runAtomCommand(
@@ -182,9 +211,7 @@ export function NewWorkspaceDialog(props: {
         input: {
           projectId,
           commandId: CommandId.make(`codepit:new-project:${projectId}`),
-          title,
-          workspaceRoot: newFolder,
-          createWorkspaceRootIfMissing: true,
+          ...added,
           defaultModelSelection: null,
         },
       },
@@ -197,20 +224,35 @@ export function NewWorkspaceDialog(props: {
       );
     }
     const opened = await arrivedProject(primaryEnvironmentId, projectId);
-    if (opened === null) return failed("The project was made, but it did not show up in time.");
+    if (opened === null) return failed("The project was added, but it did not show up in time.");
     // Starting the project from a template will go here, once there are some.
     setCreating(false);
     await openWorkspace(opened);
   };
 
-  const create = () => {
-    if (mode === "new") return createProjectThenOpen();
-    if (project !== null) return openWorkspace(project);
-  };
   const ready =
-    mode === "new"
-      ? canAddProjects && projectName.trim() !== "" && folder !== "" && !creating
-      : project !== null;
+    !creating &&
+    (mode === "new"
+      ? canAddProjects && projectName.trim() !== "" && folder !== ""
+      : existing !== null && (existing.kind === "project" || canAddProjects));
+  const create = () => {
+    if (!ready) return;
+    if (mode === "new") {
+      return addProjectThenOpen({
+        title: projectName.trim(),
+        workspaceRoot: newFolder,
+        createWorkspaceRootIfMissing: true,
+      });
+    }
+    if (existing?.kind === "project") return openWorkspace(existing.project);
+    if (existing?.kind === "folder") {
+      return addProjectThenOpen({
+        title: inferProjectTitleFromPath(existing.path),
+        workspaceRoot: existing.path,
+        createWorkspaceRootIfMissing: false,
+      });
+    }
+  };
 
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
@@ -229,11 +271,7 @@ export function NewWorkspaceDialog(props: {
                 if (next === "existing" || next === "new") setPicked(next);
               }}
             >
-              <ToggleGroupItem
-                className="min-w-0 flex-1"
-                value="existing"
-                disabled={projects.length === 0}
-              >
+              <ToggleGroupItem className="min-w-0 flex-1" value="existing">
                 Existing project
               </ToggleGroupItem>
               <ToggleGroupItem className="min-w-0 flex-1" value="new">
@@ -300,97 +338,76 @@ export function NewWorkspaceDialog(props: {
                 <p className="text-sm text-muted-foreground">This connection can't add projects.</p>
               )
             ) : (
-              <>
-                <div className="flex flex-col gap-1.5">
-                  <Label>Project</Label>
-                  <Select
-                    value={project ? `${project.environmentId}:${project.id}` : ""}
-                    onValueChange={(value) => setProjectKey(value)}
-                  >
-                    <SelectTrigger aria-label="Project">
-                      <SelectValue>{project?.title ?? "Choose a project"}</SelectValue>
-                    </SelectTrigger>
-                    <SelectPopup align="start" alignItemWithTrigger={false}>
-                      {projects.map((candidate) => (
-                        <SelectItem
-                          key={`${candidate.environmentId}:${candidate.id}`}
-                          value={`${candidate.environmentId}:${candidate.id}`}
-                        >
-                          <span className="flex flex-col">
-                            <span>{candidate.title}</span>
-                            <span className="font-mono text-xs text-muted-foreground" dir="ltr">
-                              {candidate.workspaceRoot}
-                            </span>
-                          </span>
-                        </SelectItem>
-                      ))}
-                    </SelectPopup>
-                  </Select>
-                </div>
-              </>
+              <ExistingProjectPicker
+                picker={existingPicker}
+                query={existingQuery}
+                onQueryChange={setExistingQuery}
+                onProjectPick={setProjectKey}
+                hasProjects={projects.length > 0}
+                canAddProjects={canAddProjects}
+                browsing={pickingFolder}
+                onBrowse={() => void browseExisting()}
+                onSubmit={() => void create()}
+              />
             )}
-            {mode === "existing" && projects.length === 0 ? null : (
-              <>
-                <div className="flex flex-col gap-1.5">
-                  <Label>Name</Label>
-                  <Input
-                    value={name}
-                    placeholder={
-                      mode === "new"
-                        ? projectName.trim() || "Workspace"
-                        : (project?.title ?? "Workspace")
-                    }
-                    onChange={(event) => setName(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" && ready) void create();
-                    }}
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label>Topic</Label>
-                  <Select value={topicId} onValueChange={(value) => setTopicId(value ?? NO_TOPIC)}>
-                    <SelectTrigger aria-label="Topic">
-                      <SelectValue>
-                        {topics.find((topic) => topic.id === topicId)?.name ?? "No topic"}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectPopup align="start" alignItemWithTrigger={false}>
-                      <SelectItem value={NO_TOPIC}>No topic</SelectItem>
-                      {topics.map((topic) => (
-                        <SelectItem key={topic.id} value={topic.id}>
-                          {topic.name}
-                        </SelectItem>
-                      ))}
-                    </SelectPopup>
-                  </Select>
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label>Start with</Label>
-                  <Select
-                    value={template}
-                    onValueChange={(value) => setTemplate(value as CodepitTemplateId)}
-                  >
-                    <SelectTrigger aria-label="Start with">
-                      <SelectValue>
-                        {CODEPIT_TEMPLATES.find((candidate) => candidate.id === template)?.label}
-                      </SelectValue>
-                    </SelectTrigger>
-                    <SelectPopup align="start" alignItemWithTrigger={false}>
-                      {CODEPIT_TEMPLATES.map((candidate) => (
-                        <SelectItem key={candidate.id} value={candidate.id}>
-                          <span className="flex flex-col">
-                            <span>{candidate.label}</span>
-                            <span className="text-xs text-muted-foreground">
-                              {candidate.description}
-                            </span>
-                          </span>
-                        </SelectItem>
-                      ))}
-                    </SelectPopup>
-                  </Select>
-                </div>
-              </>
-            )}
+            <div className="flex flex-col gap-1.5">
+              <Label>Name</Label>
+              <Input
+                value={name}
+                placeholder={
+                  mode === "new"
+                    ? projectName.trim() || "Workspace"
+                    : (existingTitle ?? "Workspace")
+                }
+                onChange={(event) => setName(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && ready) void create();
+                }}
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>Topic</Label>
+              <Select value={topicId} onValueChange={(value) => setTopicId(value ?? NO_TOPIC)}>
+                <SelectTrigger aria-label="Topic">
+                  <SelectValue>
+                    {topics.find((topic) => topic.id === topicId)?.name ?? "No topic"}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectPopup align="start" alignItemWithTrigger={false}>
+                  <SelectItem value={NO_TOPIC}>No topic</SelectItem>
+                  {topics.map((topic) => (
+                    <SelectItem key={topic.id} value={topic.id}>
+                      {topic.name}
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Label>Start with</Label>
+              <Select
+                value={template}
+                onValueChange={(value) => setTemplate(value as CodepitTemplateId)}
+              >
+                <SelectTrigger aria-label="Start with">
+                  <SelectValue>
+                    {CODEPIT_TEMPLATES.find((candidate) => candidate.id === template)?.label}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectPopup align="start" alignItemWithTrigger={false}>
+                  {CODEPIT_TEMPLATES.map((candidate) => (
+                    <SelectItem key={candidate.id} value={candidate.id}>
+                      <span className="flex flex-col">
+                        <span>{candidate.label}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {candidate.description}
+                        </span>
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
+            </div>
           </div>
         </DialogPanel>
         <DialogFooter>
@@ -398,7 +415,7 @@ export function NewWorkspaceDialog(props: {
             Cancel
           </Button>
           <Button disabled={!ready} onClick={() => void create()}>
-            {creating ? "Creating…" : "Create"}
+            {creating ? "Opening…" : mode === "new" ? "Create" : "Open"}
           </Button>
         </DialogFooter>
       </DialogPopup>
