@@ -3,18 +3,19 @@ import type { DragEvent } from "react";
 import { create } from "zustand";
 
 import { cn } from "../lib/utils";
-import { canMoveTab } from "./codepitMoves";
+import { canMoveTab, type Beside } from "./codepitMoves";
 import { openCodepitTab } from "./codepitNavigation";
 import { readCodepitState } from "./codepitStore";
 
 /**
- * Dragging workspaces and tabs. The sidebar and the tab bar sit in different parts of the page, so
- * this uses the browser's own drag and drop: a tab picked up in one can land in the other.
+ * Dragging workspaces, tabs and the rail's tools. The sidebar and the tab bar sit in different
+ * parts of the page, so this uses the browser's own drag and drop: a tab picked up in one can land
+ * in the other.
  */
-type DragItem = { readonly kind: "workspace" | "tab"; readonly id: string };
+type DragItem = { readonly kind: "workspace" | "tab" | "tool"; readonly id: string };
 
 interface DropTarget {
-  readonly kind: "workspace" | "tab" | "topic";
+  readonly kind: "workspace" | "tab" | "topic" | "tool";
   /** Empty for the workspaces outside every topic. */
   readonly id: string;
   readonly place: "before" | "after" | "into";
@@ -76,6 +77,9 @@ function targetAt(
       ? event.clientY > rect.top + rect.height / 2
       : event.clientX > rect.left + rect.width / 2;
   const place = past ? "after" : "before";
+  if (item.kind === "tool" || kind === "tool") {
+    return item.kind === kind && id !== item.id ? { kind, id, place } : null;
+  }
   const { workspaces } = readCodepitState();
   const holderOf = (tabId: string) =>
     workspaces.find((workspace) => workspace.tabs.some((tab) => tab.id === tabId));
@@ -97,12 +101,23 @@ function targetAt(
   return from === to ? null : { kind, id, place: "into" };
 }
 
-/** Props for the container whose rows are dropped on. `shownTabId` is the tab on screen. */
-export function useDropArea(axis: "x" | "y", shownTabId: string | null) {
+/**
+ * Props for the container whose rows are dropped on. `shownTabId` is the tab on screen; `onTool`
+ * gets a dropped tool.
+ */
+export function useDropArea(
+  axis: "x" | "y",
+  shownTabId: string | null,
+  onTool?: (id: string, beside: Beside) => void,
+) {
   const router = useRouter();
   const drop = (item: DragItem, target: DropTarget) => {
     const state = readCodepitState();
     const beside = target.place === "into" ? null : { id: target.id, place: target.place };
+    if (item.kind === "tool") {
+      if (beside !== null) onTool?.(item.id, beside);
+      return;
+    }
     if (item.kind === "workspace") {
       const topicId =
         target.kind === "topic"

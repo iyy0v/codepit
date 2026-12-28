@@ -84,8 +84,8 @@ import { NewTable } from "../database/StructureView";
 const ROW =
   "flex h-7 w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-2 text-left text-xs text-sidebar-foreground/90 hover:bg-sidebar-row-hover [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground";
 
-/** Says when an agent waits for an answer, wherever the user is; true while one does. */
-export function useDatabaseRequestToast(environmentId: EnvironmentId | null): boolean {
+/** Says when an agent waits for an answer, wherever the user is. */
+export function useDatabaseRequestToast(environmentId: EnvironmentId | null) {
   const state = useDatabaseState(environmentId);
   const names = (state?.connections ?? [])
     .filter(({ requests }) => requests.length > 0)
@@ -107,7 +107,6 @@ export function useDatabaseRequestToast(environmentId: EnvironmentId | null): bo
     });
     return () => toastManager.close(id);
   }, [names]);
-  return names !== "";
 }
 
 const DOT = {

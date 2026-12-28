@@ -31,6 +31,15 @@ import {
   type CodepitToolId,
   type CodepitWorkspace,
 } from "../codepitStore";
+import {
+  dragSource,
+  DropLine,
+  dropZone,
+  useDropArea,
+  useDropPlace,
+  useIsDragged,
+} from "../codepitDrag";
+import { moveTool, orderedTools } from "../codepitMoves";
 import { CodepitSessionRestore } from "../CodepitSessionRestore";
 import { PaneResizeHandle } from "../PaneResizeHandle";
 import { useRouteCodepitTab } from "../useRouteCodepitTab";
@@ -43,6 +52,7 @@ import { ReposTool } from "./ReposTool";
 import { ServersTool } from "./ServersTool";
 import { ThemesTool } from "./ThemesTool";
 import { UsageTool } from "./UsageTool";
+import { useToolDots, type ToolDot } from "./useToolDots";
 import { useVpnLoginToast, VpnTool } from "./VpnTool";
 import { useCodepitDefaultTheme } from "../useCodepitDefaultTheme";
 
@@ -81,6 +91,47 @@ export function useCodepitToolsWidth(): number {
   const open = useCodepitStore((state) => state.activeTool !== null);
   const width = useCodepitStore((state) => state.toolPanelWidth);
   return CODEPIT_RAIL_WIDTH + (open ? width : 0);
+}
+
+const DOT_TONE: Record<ToolDot["tone"], string> = {
+  good: "bg-success",
+  busy: "bg-warning",
+  bad: "bg-destructive",
+  info: "bg-info",
+  quiet: "bg-muted-foreground/60",
+};
+
+/** One tool: opens its panel, shows its dot, and can be dragged up or down the rail. */
+function ToolButton(props: {
+  readonly tool: (typeof TOOLS)[number];
+  readonly active: boolean;
+  readonly dot: ToolDot | null;
+}) {
+  const { tool, dot } = props;
+  const place = useDropPlace("tool", tool.id);
+  const dragged = useIsDragged(tool.id);
+  return (
+    <div
+      {...dragSource("tool", tool.id)}
+      {...dropZone("tool", tool.id)}
+      className={cn("relative", dragged && "opacity-40")}
+    >
+      <DropLine axis="y" place={place} />
+      <RailButton
+        label={dot === null ? tool.label : `${tool.label}: ${dot.label}`}
+        active={props.active}
+        onClick={() => readCodepitState().toggleTool(tool.id)}
+      >
+        <tool.icon className="size-4" />
+        {dot === null ? null : (
+          <span
+            data-codepit-tool-dot={dot.tone}
+            className={cn("absolute top-1 right-1 size-2 rounded-full", DOT_TONE[dot.tone])}
+          />
+        )}
+      </RailButton>
+    </div>
+  );
 }
 
 function RailButton(props: {
@@ -224,8 +275,18 @@ export function CodepitToolRail() {
   const { workspace, tab } = useToolContext();
   const tool = TOOLS.find((candidate) => candidate.id === activeTool) ?? null;
   const primaryEnvironmentId = usePrimaryEnvironmentId();
-  const vpnAsks = useVpnLoginToast(workspace?.environmentId ?? primaryEnvironmentId);
-  const databaseAsks = useDatabaseRequestToast(workspace?.environmentId ?? primaryEnvironmentId);
+  const environmentId = workspace?.environmentId ?? primaryEnvironmentId;
+  useVpnLoginToast(environmentId);
+  useDatabaseRequestToast(environmentId);
+  const dots = useToolDots(environmentId, workspace);
+  const order = orderedTools(
+    TOOLS.map(({ id }) => id),
+    useCodepitStore((state) => state.toolOrder),
+  );
+  const dropArea = useDropArea("y", null, (id, beside) => {
+    const dropped = order.find((candidate) => candidate === id);
+    if (dropped) readCodepitState().setToolOrder(moveTool(order, dropped, beside));
+  });
   useCodepitDefaultTheme();
 
   return (
@@ -273,20 +334,19 @@ export function CodepitToolRail() {
         className="flex h-dvh shrink-0 flex-col items-center gap-1 border-l border-border bg-sidebar py-2"
         style={{ width: CODEPIT_RAIL_WIDTH }}
       >
-        {TOOLS.map((candidate) => (
-          <RailButton
-            key={candidate.id}
-            label={candidate.label}
-            active={candidate.id === activeTool}
-            onClick={() => readCodepitState().toggleTool(candidate.id)}
-          >
-            <candidate.icon className="size-4" />
-            {(candidate.id === "vpn" && vpnAsks) ||
-            (candidate.id === "databases" && databaseAsks) ? (
-              <span className="absolute top-1 right-1 size-2 rounded-full bg-warning" />
-            ) : null}
-          </RailButton>
-        ))}
+        <div className="flex flex-col gap-1" {...dropArea}>
+          {order.map((id) => {
+            const candidate = TOOLS.find((each) => each.id === id);
+            return candidate ? (
+              <ToolButton
+                key={id}
+                tool={candidate}
+                active={id === activeTool}
+                dot={dots[id] ?? null}
+              />
+            ) : null;
+          })}
+        </div>
         <div className="mt-auto" />
         <NotificationsButton />
         <RailButton label="Settings" onClick={() => void router.navigate({ to: "/settings" })}>

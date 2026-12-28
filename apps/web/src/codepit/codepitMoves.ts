@@ -1,4 +1,4 @@
-import type { CodepitTab, CodepitWorkspace } from "./codepitStore";
+import type { CodepitTab, CodepitToolId, CodepitWorkspace } from "./codepitStore";
 
 /** The row something lands next to. */
 export interface Beside {
@@ -15,6 +15,30 @@ function insertBeside<Item extends { readonly id: string }>(
   const index = beside === null ? -1 : items.findIndex((candidate) => candidate.id === beside.id);
   if (beside === null || index === -1) return [...items, item];
   return items.toSpliced(beside.place === "after" ? index + 1 : index, 0, item);
+}
+
+/** The rail's tools as the user arranged them; ones they never saw sit at their built-in place. */
+export function orderedTools(
+  all: ReadonlyArray<CodepitToolId>,
+  saved: ReadonlyArray<CodepitToolId>,
+): ReadonlyArray<CodepitToolId> {
+  const order = [...new Set(saved)].filter((id) => all.includes(id));
+  for (const [index, id] of all.entries()) {
+    if (order.includes(id)) continue;
+    const previous = all[index - 1];
+    order.splice(previous === undefined ? 0 : order.indexOf(previous) + 1, 0, id);
+  }
+  return order;
+}
+
+export function moveTool(
+  order: ReadonlyArray<CodepitToolId>,
+  tool: CodepitToolId,
+  beside: Beside,
+): ReadonlyArray<CodepitToolId> {
+  if (beside.id === tool) return order;
+  const rest = order.filter((id) => id !== tool).map((id) => ({ id }));
+  return insertBeside(rest, { id: tool }, beside).map(({ id }) => id);
 }
 
 /** The workspace without one tab; the tab that takes its place becomes the active one. */

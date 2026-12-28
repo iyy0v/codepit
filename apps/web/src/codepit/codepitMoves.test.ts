@@ -1,7 +1,7 @@
 import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
 import { describe, expect, it } from "vite-plus/test";
 
-import { moveTab, moveWorkspace } from "./codepitMoves";
+import { moveTab, moveWorkspace, orderedTools } from "./codepitMoves";
 import { terminalOwnerId, type CodepitTerminalTab, type CodepitWorkspace } from "./codepitStore";
 
 const terminal = (id: string): CodepitTerminalTab => ({
@@ -75,4 +75,15 @@ it("moves a workspace into the topic of the one it lands beside", () => {
     ["a", "t"],
     ["c", "t"],
   ]);
+});
+
+it("keeps the arranged rail when a tool is added to it or gone from it", () => {
+  const arranged = ["vpn", "files", "themes"] as const;
+  expect(orderedTools(["files", "git", "vpn", "usage"], arranged)).toEqual([
+    "vpn",
+    "usage",
+    "files",
+    "git",
+  ]);
+  expect(orderedTools(["files", "git"], [])).toEqual(["files", "git"]);
 });

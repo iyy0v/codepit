@@ -112,6 +112,8 @@ interface CodepitState {
   /** The tool shown in the right panel; null when the panel is closed. */
   readonly activeTool: CodepitToolId | null;
   readonly toolPanelWidth: number;
+  /** The rail as the user arranged it; empty until they do. */
+  readonly toolOrder: ReadonlyArray<CodepitToolId>;
   /** The herdr import runs by itself once; later runs come from the menu. */
   readonly herdrImportOffered: boolean;
   /** Notes shown in every workspace. */
@@ -177,6 +179,7 @@ interface CodepitState {
   readonly toggleTool: (tool: CodepitToolId) => void;
   readonly setActiveTool: (tool: CodepitToolId | null) => void;
   readonly setToolPanelWidth: (width: number) => void;
+  readonly setToolOrder: (order: ReadonlyArray<CodepitToolId>) => void;
   readonly setHerdrImportOffered: () => void;
   readonly setDefaultThemeApplied: () => void;
   readonly setSplitWidth: (width: number) => void;
@@ -203,6 +206,7 @@ export const useCodepitStore = create<CodepitState>()(
       activeWorkspaceId: null,
       activeTool: null,
       toolPanelWidth: 360,
+      toolOrder: [],
       herdrImportOffered: false,
       globalNotes: "",
       shareGlobalNotes: false,
@@ -355,6 +359,7 @@ export const useCodepitStore = create<CodepitState>()(
       setActiveTool: (tool) => set({ activeTool: tool }),
       setToolPanelWidth: (width) =>
         set({ toolPanelWidth: Math.round(Math.min(900, Math.max(260, width))) }),
+      setToolOrder: (toolOrder) => set({ toolOrder }),
       setHerdrImportOffered: () => set({ herdrImportOffered: true }),
       setDefaultThemeApplied: () => set({ defaultThemeApplied: true }),
       setSplitWidth: (width) =>

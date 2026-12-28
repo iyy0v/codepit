@@ -19,8 +19,9 @@ import { useEffect, useState } from "react";
 import { toastManager } from "../../components/ui/toast";
 import { cn } from "../../lib/utils";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
-import { codepitDockerAction, codepitDockerList, codepitDockerLogs } from "../codepitRpc";
+import { codepitDockerAction, codepitDockerLogs } from "../codepitRpc";
 import type { CodepitWorkspace } from "../codepitStore";
+import { isComposedIn, listContainers } from "./docker";
 
 const REFRESH_MS = 5000;
 const ICON_BUTTON =
@@ -31,16 +32,6 @@ function stateDot(state: string) {
   if (state === "restarting" || state === "paused") return "bg-warning";
   if (state === "dead") return "bg-destructive";
   return "bg-muted-foreground/40";
-}
-
-async function listContainers(environmentId: EnvironmentId) {
-  const result = await runAtomCommand(
-    appAtomRegistry,
-    codepitDockerList,
-    { environmentId, input: {} },
-    { reportFailure: false },
-  );
-  return result._tag === "Success" ? result.value : null;
 }
 
 function ContainerRow(props: {
@@ -261,14 +252,7 @@ export function DockerTool(props: {
     .map(([label, containers]) => ({
       label,
       containers,
-      highlighted:
-        cwd !== null &&
-        containers.some(
-          (container) =>
-            container.composeWorkingDir !== null &&
-            (container.composeWorkingDir === cwd ||
-              container.composeWorkingDir.startsWith(`${cwd}/`)),
-        ),
+      highlighted: cwd !== null && containers.some((container) => isComposedIn(container, cwd)),
     }))
     .toSorted(
       (a, b) => Number(b.highlighted) - Number(a.highlighted) || a.label.localeCompare(b.label),

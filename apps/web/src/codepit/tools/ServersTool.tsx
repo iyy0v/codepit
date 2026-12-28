@@ -14,16 +14,10 @@ import {
   type CodepitTerminalTab,
   type CodepitWorkspace,
 } from "../codepitStore";
+import { inside } from "../folders";
 
 const REFRESH_MS = 5000;
 const SECTION_TITLE = "text-2xs font-medium tracking-wide text-muted-foreground uppercase";
-
-/** The home folder and the root contain every project; they only own processes started right in them. */
-const isBroadFolder = (folder: string) => /^\/(?:(?:home|Users)\/[^/]+|root)?\/?$/.test(folder);
-
-const inside = (path: string, folder: string) =>
-  path === folder ||
-  (!isBroadFolder(folder) && path.startsWith(folder.endsWith("/") ? folder : `${folder}/`));
 
 /** Claude Code listens on random ports for its IDE bridge; its process is named after its version. */
 const isAgentInternal = (command: string | null) =>

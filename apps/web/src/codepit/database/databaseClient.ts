@@ -45,12 +45,13 @@ export function useDatabaseState(environmentId: EnvironmentId | null): DatabaseS
 }
 
 /** A worktree lies outside its project, but works with the same databases. */
-function useWorkspaceFolders(workspace: CodepitWorkspace): ReadonlyArray<string> {
+export function useWorkspaceFolders(workspace: CodepitWorkspace | null): ReadonlyArray<string> {
   const project = useProject(
-    workspace.projectId === null
+    workspace === null || workspace.projectId === null
       ? null
       : scopeProjectRef(workspace.environmentId, workspace.projectId),
   );
+  if (workspace === null) return [];
   return project === null || project.workspaceRoot === workspace.cwd
     ? [workspace.cwd]
     : [project.workspaceRoot, workspace.cwd];

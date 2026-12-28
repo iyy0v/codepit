@@ -94,8 +94,8 @@ async function install(environmentId: EnvironmentId) {
   if (result._tag === "Failure") reportFailure("Could not install it", result.cause);
 }
 
-/** Says when a VPN waits for a login, wherever the user is; true while one does. */
-export function useVpnLoginToast(environmentId: EnvironmentId | null): boolean {
+/** Says when a VPN waits for a login, wherever the user is. */
+export function useVpnLoginToast(environmentId: EnvironmentId | null) {
   const state = useEnvironmentQueryData(
     environmentId === null ? null : codepitVpnLive({ environmentId, input: {} }),
   );
@@ -118,7 +118,6 @@ export function useVpnLoginToast(environmentId: EnvironmentId | null): boolean {
     });
     return () => toastManager.close(id);
   }, [names]);
-  return names !== "";
 }
 
 function LoginForm(props: {
