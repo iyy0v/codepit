@@ -40,6 +40,7 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.codepitVpnAct]: AuthTerminalOperateScope,
   [WS_METHODS.codepitVpnLogin]: AuthTerminalOperateScope,
   [WS_METHODS.codepitVpnAssign]: AuthTerminalOperateScope,
+  [WS_METHODS.codepitVpnSetHosts]: AuthTerminalOperateScope,
   // Codepit: a database is reached with the owner's own passwords.
   [WS_METHODS.codepitDatabaseDiscover]: AuthTerminalOperateScope,
   [WS_METHODS.codepitDatabaseSave]: AuthTerminalOperateScope,

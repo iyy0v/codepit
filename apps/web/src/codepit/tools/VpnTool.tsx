@@ -4,6 +4,7 @@ import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
 import {
   type CodepitVpnActInput,
   type CodepitVpnAssignInput,
+  type CodepitVpnHost,
   codepitVpnChoice,
   type CodepitVpnLogin as VpnLogin,
   type CodepitVpnProfile,
@@ -36,8 +37,10 @@ import {
   codepitVpnInstall,
   codepitVpnLive,
   codepitVpnLogin,
+  codepitVpnSetHosts,
 } from "../codepitRpc";
 import { readCodepitState, type CodepitWorkspace } from "../codepitStore";
+import { VpnHosts } from "./VpnHosts";
 
 const INHERIT = "inherit";
 const NONE = "none";
@@ -71,6 +74,21 @@ async function assign(environmentId: EnvironmentId, input: CodepitVpnAssignInput
     { reportFailure: false },
   );
   if (result._tag === "Failure") reportFailure("Could not choose the VPN", result.cause);
+}
+
+async function saveHosts(
+  environmentId: EnvironmentId,
+  id: string,
+  hosts: ReadonlyArray<CodepitVpnHost>,
+) {
+  const result = await runAtomCommand(
+    appAtomRegistry,
+    codepitVpnSetHosts,
+    { environmentId, input: { id, hosts } },
+    { reportFailure: false },
+  );
+  if (result._tag === "Failure") reportFailure("Could not save the hosts", result.cause);
+  return result._tag === "Success";
 }
 
 async function importFile(environmentId: EnvironmentId, file: File) {
@@ -283,6 +301,7 @@ function ProfileRow(props: {
       {profile.detail ? (
         <p className="pb-1.5 text-xs break-words text-muted-foreground">{profile.detail}</p>
       ) : null}
+      <VpnHosts profile={profile} onSave={(hosts) => saveHosts(environmentId, profile.id, hosts)} />
       {profile.loginSaved ? (
         <div className="flex items-center justify-between pb-1.5 text-xs text-muted-foreground">
           Username and password saved

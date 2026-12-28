@@ -7,8 +7,11 @@ import {
   type CodepitVpnImportInput,
   type CodepitVpnLoginInput,
   type CodepitVpnProfile,
+  type CodepitVpnSetHostsInput,
   type CodepitVpnState,
   codepitVpnChoice,
+  CodepitVpnHost,
+  codepitVpnHostProblem,
 } from "@codepit/contracts/codepit";
 import { writeFileStringAtomically } from "@codepit/shared/atomicWrite";
 import * as HostProcess from "@codepit/shared/HostProcess";
@@ -55,7 +58,13 @@ import * as VpnNetwork from "./vpnNetwork.ts";
 import { packageInstall, type VpnPackage } from "./vpnPackages.ts";
 
 const Stored = Schema.Struct({
-  profiles: Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String })),
+  profiles: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      name: Schema.String,
+      hosts: Schema.optionalKey(Schema.Array(CodepitVpnHost)),
+    }),
+  ),
   defaultProfileId: Schema.NullOr(Schema.String),
   folders: Schema.Array(
     Schema.Struct({ path: Schema.String, profileId: Schema.NullOr(Schema.String) }),
@@ -71,7 +80,7 @@ const AccountJson = Schema.fromJsonString(Account);
 const decodeAccount = Schema.decodeEffect(AccountJson);
 const encodeAccount = Schema.encodeEffect(AccountJson);
 
-type Live = Omit<CodepitVpnProfile, "id" | "name" | "loginSaved">;
+type Live = Omit<CodepitVpnProfile, "id" | "name" | "loginSaved" | "hosts">;
 /** How long a push or pull waits for its VPN. */
 const CONNECT_PATIENCE = "20 seconds";
 
@@ -130,6 +139,9 @@ export class Vpn extends Context.Service<
     ) => Effect.Effect<CodepitVpnState, CodepitHostError>;
     readonly assign: (
       input: CodepitVpnAssignInput,
+    ) => Effect.Effect<CodepitVpnState, CodepitHostError>;
+    readonly setHosts: (
+      input: CodepitVpnSetHostsInput,
     ) => Effect.Effect<CodepitVpnState, CodepitHostError>;
     readonly network: AgentNetworkShape;
   }
@@ -355,8 +367,21 @@ const make = Effect.gen(function* () {
     })
     .pipe(Scope.provide(layerScope), Effect.cached);
 
-  const makeFolder = Effect.fn("Vpn.makeFolder")(function* (parent: string) {
+  /** Written over, never replaced: what runs on the VPN has this very file mounted. */
+  const writeHosts = Effect.fn("Vpn.writeHosts")(function* (id: string, folder: string) {
+    const { profiles } = yield* SubscriptionRef.get(settings);
+    const hosts = profiles.find((profile) => profile.id === id)?.hosts ?? [];
+    const machine = yield* fileSystem
+      .readFileString("/etc/hosts")
+      .pipe(Effect.orElseSucceed(() => ""));
+    // The first line that has a name wins, so the VPN's own come before the machine's.
+    const own = hosts.map(({ address, names }) => `${address} ${names.join(" ")}\n`).join("");
+    yield* fileSystem.writeFileString(path.join(folder, "hosts"), `${own}${machine}`);
+  });
+
+  const makeFolder = Effect.fn("Vpn.makeFolder")(function* (id: string, parent: string) {
     const folder = yield* fileSystem.makeTempDirectoryScoped({ directory: parent });
+    yield* writeHosts(id, folder);
     for (const view of ["resolve", "outside"]) {
       yield* fileSystem.makeDirectory(path.join(folder, view));
       for (const name of ["resolv.conf", "stub-resolv.conf"]) {
@@ -391,9 +416,12 @@ const make = Effect.gen(function* () {
     );
   });
 
-  const startNetwork = Effect.fn("Vpn.startNetwork")(function* (found: VpnNetwork.VpnTools) {
+  const startNetwork = Effect.fn("Vpn.startNetwork")(function* (
+    id: string,
+    found: VpnNetwork.VpnTools,
+  ) {
     const parent = yield* runtimeFolder;
-    const folder = yield* makeFolder(parent);
+    const folder = yield* makeFolder(id, parent);
     const holder = yield* spawn(
       VpnNetwork.holdNetwork(found, folder, [parent, secretsFolder(config)]),
     );
@@ -437,7 +465,7 @@ const make = Effect.gen(function* () {
         const running = networks.get(id);
         if (running !== undefined) return running;
         const scope = yield* Scope.fork(layerScope);
-        const started = yield* startNetwork(found).pipe(
+        const started = yield* startNetwork(id, found).pipe(
           Scope.provide(scope),
           Effect.onError((cause) => Scope.close(scope, Exit.failCause(cause))),
         );
@@ -499,6 +527,8 @@ const make = Effect.gen(function* () {
     const profilePath = path.join(folder, "profile.ovpn");
     yield* fileSystem.writeFile(profilePath, profile.value, { mode: 0o600 });
     yield* fileSystem.remove(path.join(folder, "control"), { force: true });
+    // The machine's own hosts may have changed since the network was made.
+    yield* writeHosts(id, folder);
 
     const child = yield* spawn(VpnNetwork.runOpenVpn(found, pid, folder, parent));
     yield* Effect.addFinalizer(() =>
@@ -759,6 +789,7 @@ const make = Effect.gen(function* () {
         ? { packages: found.missing, command: asTyped(found.install), running }
         : null,
     profiles: profiles.map((profile) => ({
+      hosts: [],
       ...profile,
       ...(states.get(profile.id) ?? OFF),
       loginSaved: logins.has(profile.id),
@@ -913,6 +944,26 @@ const make = Effect.gen(function* () {
     Effect.mapError(problem("choose the VPN")),
   );
 
+  const setHosts: Vpn["Service"]["setHosts"] = Effect.fn("Vpn.setHosts")(
+    function* ({ id, hosts }) {
+      yield* known("save the hosts", id);
+      for (const index of hosts.keys()) {
+        const wrong = codepitVpnHostProblem(hosts, index);
+        if (wrong !== null) return yield* failWith("save the hosts", wrong);
+      }
+      yield* save((before) => ({
+        ...before,
+        profiles: before.profiles.map((profile) =>
+          profile.id === id ? { ...profile, hosts } : profile,
+        ),
+      }));
+      const network = networks.get(id);
+      if (network !== undefined) yield* writeHosts(id, network.folder);
+      return yield* read;
+    },
+    Effect.mapError(problem("save the hosts")),
+  );
+
   const watch = Stream.unwrap(
     Effect.as(
       tools,
@@ -933,6 +984,7 @@ const make = Effect.gen(function* () {
     act,
     login,
     assign,
+    setHosts,
     network: { enter, reach, networkOf: profileFor },
   });
 });

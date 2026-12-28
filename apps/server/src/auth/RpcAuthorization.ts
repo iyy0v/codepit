@@ -233,6 +233,7 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.codepitVpnAct]: AuthTerminalOperateScope,
   [WS_METHODS.codepitVpnLogin]: AuthTerminalOperateScope,
   [WS_METHODS.codepitVpnAssign]: AuthTerminalOperateScope,
+  [WS_METHODS.codepitVpnSetHosts]: AuthTerminalOperateScope,
   [WS_METHODS.codepitDatabaseSubscribe]: AuthTerminalReadScope,
   [WS_METHODS.codepitDatabaseDiscover]: AuthTerminalOperateScope,
   [WS_METHODS.codepitDatabaseSave]: AuthTerminalOperateScope,

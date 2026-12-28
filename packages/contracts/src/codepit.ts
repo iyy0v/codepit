@@ -200,6 +200,13 @@ export const CodepitVpnLogin = Schema.Struct({
 });
 export type CodepitVpnLogin = typeof CodepitVpnLogin.Type;
 
+/** One line of a hosts file: names that lead to an address without asking DNS. */
+export const CodepitVpnHost = Schema.Struct({
+  address: Schema.String.check(Schema.isMaxLength(64)),
+  names: Schema.Array(Schema.String.check(Schema.isMaxLength(253))).check(Schema.isMaxLength(50)),
+});
+export type CodepitVpnHost = typeof CodepitVpnHost.Type;
+
 export const CodepitVpnProfile = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
@@ -210,6 +217,8 @@ export const CodepitVpnProfile = Schema.Struct({
   address: Schema.NullOr(Schema.String),
   /** Its username and password are saved on the host. */
   loginSaved: Schema.Boolean,
+  /** Seen only by what runs on this VPN; left out by older servers. */
+  hosts: Schema.optionalKey(Schema.Array(CodepitVpnHost)),
 });
 export type CodepitVpnProfile = typeof CodepitVpnProfile.Type;
 
@@ -264,6 +273,13 @@ export const CodepitVpnLoginInput = Schema.Struct({
 });
 export type CodepitVpnLoginInput = typeof CodepitVpnLoginInput.Type;
 
+export const CodepitVpnSetHostsInput = Schema.Struct({
+  id: Schema.String,
+  /** Replaces the ones it had. */
+  hosts: Schema.Array(CodepitVpnHost).check(Schema.isMaxLength(500)),
+});
+export type CodepitVpnSetHostsInput = typeof CodepitVpnSetHostsInput.Type;
+
 export const CodepitVpnAssignInput = Schema.Struct({
   /** Null sets the default. */
   folder: Schema.NullOr(Schema.String),
@@ -275,6 +291,54 @@ export const CodepitVpnAssignInput = Schema.Struct({
   ]),
 });
 export type CodepitVpnAssignInput = typeof CodepitVpnAssignInput.Type;
+
+const IPV4 = /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?!$)|$)){4}$/;
+const isIpv6 = (text: string) => {
+  if (!/^[\da-f:.]+$/i.test(text) || !text.includes(":")) return false;
+  try {
+    return new URL(`http://[${text}]/`).hostname !== "";
+  } catch {
+    return false;
+  }
+};
+const HOST_NAME =
+  /^(?=.{1,253}$)[a-z\d_](?:[a-z\d_-]*[a-z\d_])?(?:\.[a-z\d_](?:[a-z\d_-]*[a-z\d_])?)*$/i;
+
+/** What is wrong with one of these hosts, if anything. */
+export function codepitVpnHostProblem(
+  hosts: ReadonlyArray<CodepitVpnHost>,
+  index: number,
+): string | null {
+  const host = hosts[index];
+  if (host === undefined) return null;
+  const isV6 = isIpv6(host.address);
+  if (!isV6 && !IPV4.test(host.address)) {
+    return host.address === "" ? "Enter an IP address." : `"${host.address}" isn't an IP address.`;
+  }
+  if (host.names.length === 0) return "Enter a host name.";
+  for (const [at, name] of host.names.entries()) {
+    if (!HOST_NAME.test(name)) {
+      return name.includes("*")
+        ? "A hosts file can't hold wildcards. Add each name."
+        : `"${name}" isn't a host name.`;
+    }
+    // Only the first line that has a name counts, so a second one would do nothing.
+    const same = (other: string) => other.toLowerCase() === name.toLowerCase();
+    const earlier = hosts.slice(0, index).some((other) => {
+      return isIpv6(other.address) === isV6 && other.names.some(same);
+    });
+    if (earlier || host.names.slice(0, at).some(same)) return `"${name}" is already in the list.`;
+  }
+  return null;
+}
+
+/** Reads lines copied from a hosts file; comments and lines without an address are skipped. */
+export function parseCodepitVpnHosts(text: string): ReadonlyArray<CodepitVpnHost> {
+  return text.split(/\r?\n/).flatMap((line) => {
+    const [address = "", ...names] = line.replace(/#.*/, "").trim().split(/\s+/);
+    return names.length > 0 && (IPV4.test(address) || isIpv6(address)) ? [{ address, names }] : [];
+  });
+}
 
 /** The nearest choice made for an absolute POSIX folder or one above it, if any. */
 export function codepitVpnChoice(

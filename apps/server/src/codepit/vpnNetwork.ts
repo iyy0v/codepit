@@ -38,12 +38,19 @@ case "$target" in
   *) [ ! -e "$target" ] || mount --bind "$1/resolv.conf" "$target" ;;
 esac`;
 
+/** Where the file really is, for a mount or its undoing. */
+const HOSTS_FILE = "$(readlink -f /etc/hosts)";
+
 // Joined commands run in a user namespace below this one, where these mounts can't be undone.
+// Avahi looks up .local names on the host's own network, and its "no such name" would end the
+// search before the hosts file is read.
 // ssh refuses system config that root doesn't own, and in here root's files look like nobody's.
 const HOLD = `set -e
 ip link set lo up
 for name in all default; do echo 0 > /proc/sys/net/ipv4/conf/$name/rp_filter; done
 [ ! -d "$2" ] || mount --bind "$2" /etc/ssh
+[ ! -f /etc/hosts ] || mount --bind "\${1%/*}/hosts" "${HOSTS_FILE}"
+[ ! -d /run/avahi-daemon ] || mount -t tmpfs -o ro,size=4k,mode=555 codepit /run/avahi-daemon
 ${USE_RESOLVER}
 shift 2
 for secret; do mount -t tmpfs -o ro,size=4k,mode=555 codepit "$secret"; done
@@ -62,8 +69,10 @@ ip route replace default via ${GATEWAY} dev ${DEVICE} table ${OUTSIDE_TABLE}
 ip rule add fwmark ${FIREWALL_MARK} lookup ${OUTSIDE_TABLE} priority 100
 ${CLOSE}`;
 
+// The hosts are for what the VPN leads to; OpenVPN finds its own server without them.
 const RUN_OPENVPN = `umount "$1" || exit 1
 shift
+umount "${HOSTS_FILE}" 2>/dev/null
 ${USE_RESOLVER}
 shift
 exec "$@"`;

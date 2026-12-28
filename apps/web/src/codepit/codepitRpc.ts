@@ -105,3 +105,8 @@ export const codepitVpnAssign = createEnvironmentRpcCommand(connectionAtomRuntim
   label: "environment-data:codepit:vpn-assign",
   tag: WS_METHODS.codepitVpnAssign,
 });
+
+export const codepitVpnSetHosts = createEnvironmentRpcCommand(connectionAtomRuntime, {
+  label: "environment-data:codepit:vpn-set-hosts",
+  tag: WS_METHODS.codepitVpnSetHosts,
+});

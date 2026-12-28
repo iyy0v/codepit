@@ -155,6 +155,7 @@ import {
   CodepitPlanRunSubscribeInput,
   CodepitVpnActInput,
   CodepitVpnAssignInput,
+  CodepitVpnSetHostsInput,
   CodepitVpnImportInput,
   CodepitVpnInstallInput,
   CodepitVpnLoginInput,
@@ -619,6 +620,7 @@ export const WS_METHODS = {
   codepitVpnAct: "codepit.vpnAct",
   codepitVpnLogin: "codepit.vpnLogin",
   codepitVpnAssign: "codepit.vpnAssign",
+  codepitVpnSetHosts: "codepit.vpnSetHosts",
   codepitDatabaseSubscribe: "codepit.databaseSubscribe",
   codepitDatabaseDiscover: "codepit.databaseDiscover",
   codepitDatabaseSave: "codepit.databaseSave",
@@ -2126,6 +2128,12 @@ const WsCodepitVpnAssignRpc = Rpc.make(WS_METHODS.codepitVpnAssign, {
   error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
 });
 
+const WsCodepitVpnSetHostsRpc = Rpc.make(WS_METHODS.codepitVpnSetHosts, {
+  payload: CodepitVpnSetHostsInput,
+  success: CodepitVpnState,
+  error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
+});
+
 const WsCodepitDatabaseSubscribeRpc = Rpc.make(WS_METHODS.codepitDatabaseSubscribe, {
   payload: DatabaseSubscribeInput,
   success: DatabaseState,
@@ -3180,6 +3188,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsCodepitVpnActRpc,
   WsCodepitVpnLoginRpc,
   WsCodepitVpnAssignRpc,
+  WsCodepitVpnSetHostsRpc,
   WsCodepitDatabaseSubscribeRpc,
   WsCodepitDatabaseDiscoverRpc,
   WsCodepitDatabaseSaveRpc,

@@ -247,6 +247,7 @@ const RPC_AGGREGATES = {
   [WS_METHODS.codepitVpnAct]: "workspace",
   [WS_METHODS.codepitVpnLogin]: "workspace",
   [WS_METHODS.codepitVpnAssign]: "workspace",
+  [WS_METHODS.codepitVpnSetHosts]: "workspace",
   [WS_METHODS.codepitDatabaseSubscribe]: "workspace",
   [WS_METHODS.codepitDatabaseDiscover]: "workspace",
   [WS_METHODS.codepitDatabaseSave]: "workspace",
