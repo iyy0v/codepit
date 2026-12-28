@@ -200,7 +200,7 @@ function ToolBody(props: {
         <VpnTool environmentId={workspace?.environmentId ?? environmentId} workspace={workspace} />
       ) : null;
     case "usage":
-      return <UsageTool environmentId={environmentId} />;
+      return <UsageTool environmentId={workspace?.environmentId ?? environmentId} tab={tab} />;
     case "repos":
       return <ReposTool workspace={workspace} />;
     case "themes":

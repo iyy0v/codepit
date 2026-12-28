@@ -283,7 +283,7 @@ import * as TerminalManager from "./terminal/Manager.ts";
 import { makePrepareTerminalLaunch } from "./workspace/restoreMissingWorktree.ts";
 import { readHerdrSession } from "./codepit/HerdrSession.ts";
 import { listDockerContainers, readDockerLogs, runDockerAction } from "./codepit/Docker.ts";
-import { readFolderUsage } from "./codepit/FolderUsage.ts";
+import { readUsageChat, readUsageOverview } from "./codepit/UsageDetail.ts";
 import { listListeningPorts } from "./codepit/Ports.ts";
 import * as PlanRunner from "./codepit/PlanRunner.ts";
 import * as Databases from "./codepit/Databases.ts";
@@ -1342,7 +1342,8 @@ const CODEPIT_WS_RPC_TAGS = [
   WS_METHODS.codepitDockerAction,
   WS_METHODS.codepitDockerLogs,
   WS_METHODS.codepitListPorts,
-  WS_METHODS.codepitFolderUsage,
+  WS_METHODS.codepitUsageOverview,
+  WS_METHODS.codepitUsageChat,
   WS_METHODS.codepitPlanRunSubscribe,
   WS_METHODS.codepitPlanRunStart,
   WS_METHODS.codepitPlanRunAct,
@@ -3393,6 +3394,8 @@ export const layerCodepitWsRpc = CodepitWsRpcGroup.toLayer(
     const planRunner = yield* PlanRunner.PlanRunner;
     const vpn = yield* Vpn.Vpn;
     const databases = yield* Databases.Databases;
+    const { priceRecords } = yield* UsageService.UsageService;
+    const withSql = Effect.provideService(SqlClient.SqlClient, yield* SqlClient.SqlClient);
     const withRunner = Effect.provideService(ProcessRunner.ProcessRunner, processRunner);
     return CodepitWsRpcGroup.of({
       [WS_METHODS.codepitReadHerdrSession]: () =>
@@ -3408,7 +3411,9 @@ export const layerCodepitWsRpc = CodepitWsRpcGroup.toLayer(
           withRunner,
           Effect.provideService(FileSystem.FileSystem, fileSystem),
         ),
-      [WS_METHODS.codepitFolderUsage]: (input) => readFolderUsage(input),
+      [WS_METHODS.codepitUsageOverview]: (input) =>
+        readUsageOverview(input, priceRecords).pipe(withSql),
+      [WS_METHODS.codepitUsageChat]: (input) => readUsageChat(input, priceRecords).pipe(withSql),
       [WS_METHODS.codepitPlanRunSubscribe]: (input) => planRunner.watch(input.planPath),
       [WS_METHODS.codepitPlanRunStart]: (input) => planRunner.start(input),
       [WS_METHODS.codepitPlanRunAct]: (input) => planRunner.act(input),

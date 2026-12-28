@@ -99,36 +99,81 @@ export const CodepitListPortsResult = Schema.Struct({
 export type CodepitListPortsResult = typeof CodepitListPortsResult.Type;
 
 export const CodepitUsageTotals = Schema.Struct({
+  /** Input sent for the first time; cache reads and writes are counted apart. */
   inputTokens: Schema.Number,
-  outputTokens: Schema.Number,
   cacheReadTokens: Schema.Number,
   cacheWriteTokens: Schema.Number,
-  /** Time with agent activity, counting gaps of up to five minutes between messages. */
+  /** Includes thinking. */
+  outputTokens: Schema.Number,
+  thinkingTokens: Schema.Number,
+  /** Estimate at API prices, over the tokens whose model has a known price. */
+  costUsd: Schema.Number,
+  unpricedTokens: Schema.Number,
+  /** Time the agent worked, without waits for the user. */
   activeMs: Schema.Number,
-  sessions: Schema.Int,
 });
 export type CodepitUsageTotals = typeof CodepitUsageTotals.Type;
 
-export const CodepitFolderUsageInput = Schema.Struct({
+export const CodepitUsageOverviewInput = Schema.Struct({
   folders: Schema.Array(Schema.String).check(Schema.isMaxLength(200)),
-  /** Start of the longer window, in epoch milliseconds. */
+  /** Start of the window, in epoch milliseconds. */
   sinceMs: Schema.Number,
-  /** Start of today in the user's time zone, in epoch milliseconds. */
-  dayStartMs: Schema.Number,
 });
-export type CodepitFolderUsageInput = typeof CodepitFolderUsageInput.Type;
+export type CodepitUsageOverviewInput = typeof CodepitUsageOverviewInput.Type;
 
-export const CodepitFolderUsage = Schema.Struct({
-  folder: Schema.String,
-  today: CodepitUsageTotals,
-  window: CodepitUsageTotals,
+export const CodepitUsageChat = Schema.Struct({
+  /** `thread:<id>` for a Codepit chat, `session:<id>` for a Claude session outside Codepit. */
+  id: Schema.String,
+  /** The given folder it ran in; null when it ran in none of them. */
+  folder: Schema.NullOr(Schema.String),
+  title: Schema.String,
+  lastMs: Schema.Number,
+  messages: Schema.Int,
+  totals: CodepitUsageTotals,
 });
-export type CodepitFolderUsage = typeof CodepitFolderUsage.Type;
+export type CodepitUsageChat = typeof CodepitUsageChat.Type;
 
-export const CodepitFolderUsageResult = Schema.Struct({
-  folders: Schema.Array(CodepitFolderUsage),
+export const CodepitUsageOverview = Schema.Struct({ chats: Schema.Array(CodepitUsageChat) });
+export type CodepitUsageOverview = typeof CodepitUsageOverview.Type;
+
+export const CodepitUsageChatInput = Schema.Struct({
+  chatId: Schema.String,
+  sinceMs: Schema.Number,
+  /** Only the messages sent in this span, with their steps. */
+  span: Schema.optional(Schema.Struct({ fromMs: Schema.Number, toMs: Schema.Number })),
 });
-export type CodepitFolderUsageResult = typeof CodepitFolderUsageResult.Type;
+export type CodepitUsageChatInput = typeof CodepitUsageChatInput.Type;
+
+export const CodepitUsageStep = Schema.Struct({
+  ms: Schema.Number,
+  /** Set when a subagent took the step. */
+  subagent: Schema.NullOr(Schema.Struct({ id: Schema.String, name: Schema.String })),
+  model: Schema.String,
+  /**
+   * The step's tokens by the tools it ran. Providers bill the step as a whole, so with several
+   * tools (`shared`) each one's part is estimated from the size of its results.
+   */
+  tools: Schema.Array(
+    Schema.Struct({ name: Schema.String, tokens: Schema.Number, shared: Schema.Boolean }),
+  ),
+  totals: CodepitUsageTotals,
+});
+export type CodepitUsageStep = typeof CodepitUsageStep.Type;
+
+export const CodepitUsageMessage = Schema.Struct({
+  title: Schema.String,
+  startMs: Schema.Number,
+  model: Schema.String,
+  totals: CodepitUsageTotals,
+  /** Empty unless a span was asked for, and for agents that only report whole messages. */
+  steps: Schema.Array(CodepitUsageStep),
+});
+export type CodepitUsageMessage = typeof CodepitUsageMessage.Type;
+
+export const CodepitUsageChatResult = Schema.Struct({
+  messages: Schema.Array(CodepitUsageMessage),
+});
+export type CodepitUsageChatResult = typeof CodepitUsageChatResult.Type;
 
 export const CodepitPlanJobStatus = Schema.Literals([
   "queued",

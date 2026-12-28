@@ -66,6 +66,8 @@ import {
   createOverrideRateTable,
   isUnlistedModel,
   parseRateTable,
+  type PricedRecord,
+  priceUsageWithCacheSavings,
   type RateTable,
   sameRateTable,
 } from "./usagePricing.ts";
@@ -345,6 +347,10 @@ export class UsageService extends Context.Service<
   {
     readonly readSummary: (input: UsageSummaryInput) => Effect.Effect<UsageSummary, UsageReadError>;
     readonly refreshRates: Effect.Effect<UsagePricing>;
+    /** Dollars at API prices for each record, by the user's price settings; null without a price. */
+    readonly priceRecords: (
+      records: ReadonlyArray<PricedRecord>,
+    ) => Effect.Effect<ReadonlyArray<number | null>, UsageReadError>;
   }
 >()("codepit/usage/UsageService") {}
 
@@ -2791,7 +2797,27 @@ export const make = Effect.gen(function* () {
     return summary;
   });
 
-  return { readSummary, refreshRates, awaitPersisted } as const;
+  const priceRecords = Effect.fn("UsageService.priceRecords")(function* (
+    records: ReadonlyArray<PricedRecord>,
+  ) {
+    const settings = yield* readSettings;
+    const overrides = createOverrideRateTable(settings.usagePriceOverrides);
+    const aliases = resolveModelAliases(settings.usageModelAliases);
+    const named = records.map((record) => ({
+      ...record,
+      model: aliases.get(record.model) ?? record.model,
+    }));
+    yield* ensureRates(false);
+    yield* refreshForUnlistedModels(
+      new Set(named.flatMap(({ model }) => (overrides.has(model.trim()) ? [] : [model]))),
+    );
+    return named.map((record) => {
+      const priced = priceUsageWithCacheSavings(rates, record, overrides);
+      return priced.costSource === "unpriced" ? null : priced.costUsd;
+    });
+  });
+
+  return { readSummary, refreshRates, priceRecords, awaitPersisted } as const;
 });
 
 const encodeRevisionPayload = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));

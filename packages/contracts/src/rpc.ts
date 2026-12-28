@@ -145,8 +145,10 @@ import {
   CodepitDockerListInput,
   CodepitDockerListResult,
   CodepitDockerLogsInput,
-  CodepitFolderUsageInput,
-  CodepitFolderUsageResult,
+  CodepitUsageChatInput,
+  CodepitUsageChatResult,
+  CodepitUsageOverview,
+  CodepitUsageOverviewInput,
   CodepitListPortsInput,
   CodepitListPortsResult,
   CodepitPlanRun,
@@ -626,7 +628,8 @@ export const WS_METHODS = {
   codepitDatabaseSave: "codepit.databaseSave",
   codepitDatabaseAct: "codepit.databaseAct",
   codepitDatabaseCall: "codepit.databaseCall",
-  codepitFolderUsage: "codepit.folderUsage",
+  codepitUsageOverview: "codepit.usageOverview",
+  codepitUsageChat: "codepit.usageChat",
   assetsCreateUrl: "assets.createUrl",
   assetsPersistChatAttachments: "assets.persistChatAttachments",
   attachmentsCreateUploadUrl: "attachments.createUploadUrl",
@@ -2165,9 +2168,15 @@ const WsCodepitDatabaseCallRpc = Rpc.make(WS_METHODS.codepitDatabaseCall, {
   error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
 });
 
-const WsCodepitFolderUsageRpc = Rpc.make(WS_METHODS.codepitFolderUsage, {
-  payload: CodepitFolderUsageInput,
-  success: CodepitFolderUsageResult,
+const WsCodepitUsageOverviewRpc = Rpc.make(WS_METHODS.codepitUsageOverview, {
+  payload: CodepitUsageOverviewInput,
+  success: CodepitUsageOverview,
+  error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
+});
+
+const WsCodepitUsageChatRpc = Rpc.make(WS_METHODS.codepitUsageChat, {
+  payload: CodepitUsageChatInput,
+  success: CodepitUsageChatResult,
   error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
 });
 
@@ -3178,7 +3187,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsCodepitDockerActionRpc,
   WsCodepitDockerLogsRpc,
   WsCodepitListPortsRpc,
-  WsCodepitFolderUsageRpc,
+  WsCodepitUsageOverviewRpc,
+  WsCodepitUsageChatRpc,
   WsCodepitPlanRunSubscribeRpc,
   WsCodepitPlanRunStartRpc,
   WsCodepitPlanRunActRpc,

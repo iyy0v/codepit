@@ -31,9 +31,14 @@ export const codepitListPorts = createEnvironmentRpcCommand(connectionAtomRuntim
   tag: WS_METHODS.codepitListPorts,
 });
 
-export const codepitFolderUsage = createEnvironmentRpcCommand(connectionAtomRuntime, {
-  label: "environment-data:codepit:folder-usage",
-  tag: WS_METHODS.codepitFolderUsage,
+export const codepitUsageOverview = createEnvironmentRpcCommand(connectionAtomRuntime, {
+  label: "environment-data:codepit:usage-overview",
+  tag: WS_METHODS.codepitUsageOverview,
+});
+
+export const codepitUsageChat = createEnvironmentRpcCommand(connectionAtomRuntime, {
+  label: "environment-data:codepit:usage-chat",
+  tag: WS_METHODS.codepitUsageChat,
 });
 
 export const codepitPlanRunLive = createEnvironmentRpcSubscriptionAtomFamily(
