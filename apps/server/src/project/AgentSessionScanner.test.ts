@@ -2124,6 +2124,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
             record({ type: "user", message: { role: "user", content: "First prompt" } }),
             record({
               type: "assistant",
+              effort: "low",
               message: { role: "assistant", model: "claude-opus-5-5", content: "First reply" },
             }),
             ...Array.from({ length: 200 }, () => commandOutput),
@@ -2140,6 +2141,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
             }),
             record({
               type: "assistant",
+              effort: "high",
               message: {
                 role: "assistant",
                 model: "claude-sonnet-5-5",
@@ -2164,6 +2166,7 @@ it.layer(NodeServices.layer)("AgentSessionScanner", (it) => {
             providerSessionId: "latest-session",
             title: "Renamed conversation",
             model: "claude-sonnet-5-5",
+            effort: "high",
             messages: [
               { role: "user", text: "First prompt" },
               { role: "assistant", text: "First reply" },

@@ -137,6 +137,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
    */
   effortColumn?: ReactNode;
   footer?: ReactNode;
+  /** Sits under the model list of a docked picker that holds one model. */
+  listFooter?: ReactNode;
 }) {
   const composerFloatingLayerProps = useComposerMenuProps();
   const [uncontrolledIsMenuOpen, setUncontrolledIsMenuOpen] = useState(false);
@@ -356,7 +358,14 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
             onFocusEffort: () => void focusEffort("any"),
             // Inside the fixed height, so switching to or from a ChatGPT plan never resizes it.
             ...(props.selectedModels === undefined
-              ? { listFooter: <ChatGptSharingControl provider={activeEntry?.snapshot ?? null} /> }
+              ? {
+                  listFooter: (
+                    <>
+                      <ChatGptSharingControl provider={activeEntry?.snapshot ?? null} />
+                      {props.listFooter}
+                    </>
+                  ),
+                }
               : {}),
           }
         : {})}

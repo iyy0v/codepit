@@ -25,6 +25,7 @@ import {
   DEFAULT_RUNTIME_MODE,
   isRuntimeModeAbove,
 } from "@codepit/contracts/providerPolicy";
+import { createModelSelection } from "@codepit/shared/model";
 import { normalizeProjectPathForComparison } from "@codepit/shared/path";
 import { resolveProjectSettings } from "@codepit/shared/projectSettings";
 import * as Context from "effect/Context";
@@ -418,6 +419,9 @@ const make = Effect.gen(function* () {
           }
 
           const model = thread.model ?? DEFAULT_MODEL_BY_PROVIDER[driver] ?? DEFAULT_MODEL;
+          // A deleted thread keeps its row, so one that is rebuilt keeps what was picked for it,
+          // also when the server stopped in between.
+          const picked = Option.getOrUndefined(existing)?.thread.modelSelection;
           const providerThreadId = idAllocator.derive.providerThread({
             driver,
             providerInstanceId: thread.providerInstanceId,
@@ -432,7 +436,14 @@ const make = Effect.gen(function* () {
             projectId: input.projectId,
             title: thread.title.trim() === "" ? "Untitled thread" : thread.title,
             providerInstanceId: thread.providerInstanceId,
-            modelSelection: { instanceId: thread.providerInstanceId, model },
+            modelSelection:
+              picked?.instanceId === thread.providerInstanceId
+                ? picked
+                : createModelSelection(
+                    thread.providerInstanceId,
+                    model,
+                    thread.effort === null ? null : [{ id: "effort", value: thread.effort }],
+                  ),
             runtimeMode,
             interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
             branch: outcome.worktree?.branch ?? null,

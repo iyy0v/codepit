@@ -93,6 +93,7 @@ function candidate(
       providerSessionId,
       title: "Imported thread",
       model: modelSelection.model,
+      effort: null as string | null,
       createdAt: timestamp,
       updatedAt: timestamp,
       omittedMessageCount: 0,
@@ -815,11 +816,28 @@ it.effect("re-import rebuilds a Claude thread continued both here and elsewhere"
       "1d2e3f4a-5b6c-4d7e-8f9a-0b1c2d3e4f5a",
       "claudeAgent",
     );
+    first.thread.effort = "low";
     const threadId = importId(first);
     yield* (yield* makeImporter([first])).run;
     const { thread } = yield* projections.getThreadRecords(threadId, []);
+    expect(thread.modelSelection).toEqual({
+      ...CLAUDE_MODEL_SELECTION,
+      options: [{ id: "effort", value: "low" }],
+    });
+    const picked = {
+      ...CLAUDE_MODEL_SELECTION,
+      model: "claude-haiku-5-5",
+      options: [{ id: "effort", value: "high" }],
+    };
     yield* sink.write({
       events: [
+        {
+          id: EventId.make(`${threadId}:picked`),
+          type: "thread.metadata-updated",
+          threadId,
+          occurredAt: now,
+          payload: { ...thread, modelSelection: picked },
+        },
         {
           id: EventId.make(`${threadId}:run`),
           type: "run.updated",
@@ -872,6 +890,7 @@ it.effect("re-import rebuilds a Claude thread continued both here and elsewhere"
     expect({
       results,
       deletedAt: rebuilt.thread.deletedAt,
+      modelSelection: rebuilt.thread.modelSelection,
       runs: rebuilt.runs.length,
       messages: rebuilt.messages.map((message) => message.text),
     }).toEqual({
@@ -882,6 +901,7 @@ it.effect("re-import rebuilds a Claude thread continued both here and elsewhere"
         { importedCount: 0, skippedCount: 0 },
       ],
       deletedAt: null,
+      modelSelection: picked,
       runs: 0,
       messages: [
         "Fix it",
