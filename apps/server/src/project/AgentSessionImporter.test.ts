@@ -806,6 +806,95 @@ it.effect("re-import leaves an import thread that has runs at its stored message
   }).pipe(Effect.scoped, Effect.provide(persistence)),
 );
 
+it.effect("re-import rebuilds a Claude thread continued both here and elsewhere", () =>
+  Effect.gen(function* () {
+    const projections = yield* ProjectionStore.ProjectionStoreV2;
+    const sink = yield* EventSink.EventSinkV2;
+    const first = candidate(
+      CLAUDE_MODEL_SELECTION,
+      "1d2e3f4a-5b6c-4d7e-8f9a-0b1c2d3e4f5a",
+      "claudeAgent",
+    );
+    const threadId = importId(first);
+    yield* (yield* makeImporter([first])).run;
+    const { thread } = yield* projections.getThreadRecords(threadId, []);
+    yield* sink.write({
+      events: [
+        {
+          id: EventId.make(`${threadId}:run`),
+          type: "run.updated",
+          threadId,
+          occurredAt: now,
+          payload: {
+            id: RunId.make(`${threadId}:run`),
+            threadId,
+            ordinal: 1,
+            providerInstanceId: thread.providerInstanceId,
+            modelSelection: thread.modelSelection,
+            providerThreadId: null,
+            userMessageId: MessageId.make(`${threadId}:prompt`),
+            rootNodeId: null,
+            activeAttemptId: null,
+            status: "completed",
+            requestedAt: now,
+            startedAt: null,
+            completedAt: now,
+            checkpointId: null,
+            contextHandoffId: null,
+          },
+        },
+      ],
+    });
+    // Claude's transcript holds the turn run here, then what was said in a terminal.
+    const continued = candidate(
+      CLAUDE_MODEL_SELECTION,
+      first.source.providerSessionId,
+      "claudeAgent",
+    );
+    continued.source.size = 300;
+    continued.source.mtimeMs = 4;
+    continued.thread.messages.push(
+      { role: "user", text: "Continue here", createdAt: timestamp },
+      { role: "assistant", text: "Continued here", createdAt: timestamp },
+      { role: "user", text: "From the terminal", createdAt: timestamp },
+      { role: "assistant", text: "Done in the terminal", createdAt: timestamp },
+    );
+
+    const sql = yield* SqlClient.SqlClient;
+    const results = [yield* (yield* makeImporter([continued])).run];
+    // The effect worker runs the deletion's cleanups; until then the thread can't come back.
+    results.push(yield* (yield* makeImporter([continued])).run);
+    yield* sql`UPDATE orchestration_v2_effect_outbox SET status = 'succeeded', completed_at = updated_at
+      WHERE thread_id = ${threadId} AND effect_type <> 'thread-content.purge'`;
+    results.push(yield* (yield* makeImporter([continued])).run);
+    results.push(yield* (yield* makeImporter([continued])).run);
+    const rebuilt = yield* projections.getThreadRecords(threadId, ["messages", "runs"]);
+    expect({
+      results,
+      deletedAt: rebuilt.thread.deletedAt,
+      runs: rebuilt.runs.length,
+      messages: rebuilt.messages.map((message) => message.text),
+    }).toEqual({
+      results: [
+        { importedCount: 0, skippedCount: 1 },
+        { importedCount: 0, skippedCount: 1 },
+        { importedCount: 1, skippedCount: 0 },
+        { importedCount: 0, skippedCount: 0 },
+      ],
+      deletedAt: null,
+      runs: 0,
+      messages: [
+        "Fix it",
+        "Fixed",
+        "Continue here",
+        "Continued here",
+        "From the terminal",
+        "Done in the terminal",
+      ],
+    });
+  }).pipe(Effect.scoped, Effect.provide(persistence)),
+);
+
 it.effect(
   "copies native session history into the imported thread once, retrying a failed read",
   () =>

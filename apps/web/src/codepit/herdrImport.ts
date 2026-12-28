@@ -42,6 +42,8 @@ export interface HerdrImportReport {
   readonly workspaces: number;
   readonly agents: number;
   readonly terminals: number;
+  /** Folders of already imported spaces whose Claude history was read again. */
+  readonly refreshedFolders?: number;
   readonly problems: ReadonlyArray<string>;
 }
 
@@ -118,7 +120,8 @@ const importedThreadId = (instanceId: string, sessionId: string) =>
 
 /**
  * Brings herdr's spaces in as workspaces: each pane becomes a tab, and each Claude pane
- * becomes an agent tab on its imported conversation. Spaces imported before are skipped.
+ * becomes an agent tab on its imported conversation. Spaces imported before aren't added
+ * again, but their Claude conversations are read again so they show what was said since.
  */
 export async function importHerdrSession(environmentId: EnvironmentId): Promise<HerdrImportReport> {
   const problems: string[] = [];
@@ -222,6 +225,24 @@ export async function importHerdrSession(environmentId: EnvironmentId): Promise<
     return ok;
   };
 
+  // A Claude thread continued both here and elsewhere is rebuilt from its transcript: the
+  // first read deletes it, and it comes back once the deletion's cleanups finish, so read
+  // the folder again a few times while sessions are still left out.
+  const refreshHistory = async (cwd: string): Promise<void> => {
+    const projectId = await ensureProject(cwd);
+    if (projectId === null) return;
+    for (let attempt = 0; attempt < 4; attempt += 1) {
+      if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 1500));
+      const result = await runAtomCommand(
+        appAtomRegistry,
+        agentSessionImport,
+        { environmentId, input: { projectId, expectedWorkspaceRoot: cwd } },
+        { reportFailure: false },
+      );
+      if (result._tag !== "Success" || result.value.skippedCount === 0) return;
+    }
+  };
+
   let agents = 0;
   let terminals = 0;
   for (const space of pending) {
@@ -281,5 +302,26 @@ export async function importHerdrSession(environmentId: EnvironmentId): Promise<
     readCodepitState().importWorkspace(workspace);
   }
 
-  return { found: true, workspaces: pending.length, agents, terminals, problems };
+  // A conversation keeps going in Claude after its import, so read the already imported
+  // spaces' history again; the server only adds what changed.
+  const refreshed = new Set<string>();
+  if (claude !== undefined) {
+    for (const space of spaces) {
+      if (!imported.has(`herdr:${space.id}`)) continue;
+      for (const pane of space.tabs.flatMap((tab) => tab.panes)) {
+        if (pane.claudeSessionId === null || refreshed.has(pane.cwd)) continue;
+        refreshed.add(pane.cwd);
+        await refreshHistory(pane.cwd);
+      }
+    }
+  }
+
+  return {
+    found: true,
+    workspaces: pending.length,
+    agents,
+    terminals,
+    refreshedFolders: refreshed.size,
+    problems,
+  };
 }

@@ -6,7 +6,13 @@ import {
   type AgentSessionImportInput,
   type AgentSessionImportResult,
 } from "@codepit/contracts/agentSessions";
-import { EventId, ProjectId, ThreadId, TurnItemId } from "@codepit/contracts/baseSchemas";
+import {
+  CommandId,
+  EventId,
+  ProjectId,
+  ThreadId,
+  TurnItemId,
+} from "@codepit/contracts/baseSchemas";
 import { DEFAULT_MODEL, DEFAULT_MODEL_BY_PROVIDER } from "@codepit/contracts/model";
 import type {
   OrchestrationV2AppThread,
@@ -40,6 +46,7 @@ import * as ProviderSessionRuntime from "../persistence/ProviderSessionRuntime.t
 import * as ServerSettings from "../serverSettings.ts";
 import * as AgentSessionScanner from "./AgentSessionScanner.ts";
 import * as ProjectService from "./ProjectService.ts";
+import { isTerminalRunStatus } from "../orchestration-v2/ThreadManagementService.ts";
 
 const IMPORT_EVENT_PREFIX = "agent-session-import:v2";
 // Keeps each IN (?) query below SQLite's 32,766 bound-parameter limit.
@@ -47,7 +54,13 @@ const THREAD_METADATA_BATCH_SIZE = 10_000;
 const CLAUDE_SESSION_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-type ImportOutcome = "imported" | "existing" | "thread-diverged" | "thread-deleting" | "failed";
+type ImportOutcome =
+  | "imported"
+  | "existing"
+  | "thread-diverged"
+  | "thread-deleting"
+  | "thread-rebuilding"
+  | "failed";
 type ImportSkipReason =
   | AgentSessionScanner.AgentSessionSkipReason
   | Exclude<ImportOutcome, "imported" | "existing">;
@@ -350,7 +363,15 @@ const make = Effect.gen(function* () {
                     unmatched.set(key, left - 1);
                     return left > 0;
                   });
-                  return holdsAll ? ("existing" as const) : ("thread-diverged" as const);
+                  if (holdsAll) return "existing" as const;
+                  // Claude resumes the same session for the turns run here, so its transcript
+                  // holds them too, along with what was said since outside the codepit. The
+                  // thread's turns can't be put back in between, so rebuild it from the transcript.
+                  // A turn still running writes to the transcript first, so it isn't a reason.
+                  return thread.source === "claudeAgent" &&
+                    runs.every((run) => isTerminalRunStatus(run.status))
+                    ? ("rebuild" as const)
+                    : ("thread-diverged" as const);
                 }
                 if (stored.length > thread.messages.length) return "thread-diverged" as const;
                 const events = [
@@ -379,6 +400,18 @@ const make = Effect.gen(function* () {
                 return "imported" as const;
               }),
             );
+            if (current === "rebuild") {
+              // Deleting purges the thread in the background; the next import then creates it
+              // again from the transcript, under the same id, so its tabs keep pointing at it.
+              yield* orchestrator.dispatch({
+                type: "thread.delete",
+                commandId: CommandId.make(
+                  `${IMPORT_EVENT_PREFIX}:rebuild:${threadId}:${source.size}:${source.mtimeMs}`,
+                ),
+                threadId,
+              });
+              return "thread-rebuilding" as const;
+            }
             if (current !== "imported") return current;
             importedThreadIds.add(threadId);
             return "existing" as const;

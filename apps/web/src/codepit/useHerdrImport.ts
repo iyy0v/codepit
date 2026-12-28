@@ -33,7 +33,11 @@ export async function runHerdrImport(
     toastManager.add({
       type: report.problems.length > 0 ? "warning" : "success",
       title: report.workspaces > 0 ? "Imported from herdr" : "herdr is already imported",
-      description: [report.workspaces > 0 ? counts : null, ...report.problems]
+      description: [
+        report.workspaces > 0 ? counts : null,
+        (report.refreshedFolders ?? 0) > 0 ? "Its Claude conversations are up to date." : null,
+        ...report.problems,
+      ]
         .filter(Boolean)
         .join(" "),
     });
