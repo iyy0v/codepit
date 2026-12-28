@@ -18,6 +18,11 @@ const said = ({ detail }: CodepitHostError) => invalid(detail);
 
 /** The databases of the calling thread's project that the user lets agents use. */
 const visible = Effect.fn("mcp.database.visible")(function* () {
+  return (yield* visibleHere()).connections;
+});
+
+/** The visible databases, and the one the user works with on the caller's branch, first. */
+const visibleHere = Effect.fn("mcp.database.visibleHere")(function* () {
   const { caller } = yield* loadCaller();
   if (caller === undefined) return yield* unavailable();
   const projects = yield* ProjectService.ProjectService;
@@ -30,7 +35,18 @@ const visible = Effect.fn("mcp.database.visible")(function* () {
     }),
   ];
   const databases = yield* Databases.Databases;
-  return databasesOfFolders(yield* databases.agents.connections, folders);
+  const connections = databasesOfFolders(yield* databases.agents.connections, folders);
+  const forBranch = yield* databases.agents.forBranch(connections, folders);
+  return {
+    forBranch,
+    connections:
+      forBranch === null
+        ? connections
+        : [
+            ...connections.filter(({ id }) => id === forBranch),
+            ...connections.filter(({ id }) => id !== forBranch),
+          ],
+  };
 });
 const connectionOf = Effect.fn("mcp.database.connection")(function* (id: string) {
   const found = (yield* visible()).find((connection) => connection.id === id);
@@ -42,8 +58,12 @@ const connectionOf = Effect.fn("mcp.database.connection")(function* (id: string)
   );
 });
 
-const describe = ({ agents, id, label, name, target }: DatabaseConnection) => ({
+const describe = (
+  { agents, id, label, name, target }: DatabaseConnection,
+  forBranch: string | null,
+) => ({
   connectionId: id,
+  forThisBranch: id === forBranch,
   name,
   engine: target.engine,
   database: target.database,
@@ -65,7 +85,10 @@ const answered = (answer: Databases.AgentAnswer) => {
 export const layer = McpToolAccess.toLayer(DatabaseToolkit, {
   codepit_database_read: McpToolAccess.readsAsCaller(({ connectionId, table }) =>
     Effect.gen(function* () {
-      if (connectionId === undefined) return { connections: (yield* visible()).map(describe) };
+      if (connectionId === undefined) {
+        const { connections, forBranch } = yield* visibleHere();
+        return { connections: connections.map((each) => describe(each, forBranch)) };
+      }
       const { id } = yield* connectionOf(connectionId);
       const { agents } = yield* Databases.Databases;
       const found = yield* agents

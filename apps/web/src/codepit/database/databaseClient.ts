@@ -8,7 +8,8 @@ import {
   type DatabaseCall,
   type DatabaseCatalog,
   type DatabaseConnection,
-  databasesOfFolders,
+  globalDatabases,
+  projectDatabases,
   type DatabaseState,
 } from "@codepit/contracts/codepitDatabase";
 import { scopeProjectRef } from "@codepit/client-runtime/environment";
@@ -55,13 +56,20 @@ function useWorkspaceFolders(workspace: CodepitWorkspace): ReadonlyArray<string>
     : [project.workspaceRoot, workspace.cwd];
 }
 
+/**
+ * A workspace's databases. `folder` is its project's root, where links and new ones are saved;
+ * `project` holds the project's own connections and `global` the ones every project shares.
+ */
 export function useWorkspaceDatabases(workspace: CodepitWorkspace) {
   const state = useDatabaseState(workspace.environmentId);
   const folders = useWorkspaceFolders(workspace);
   return {
+    state,
     folder: folders[0]!,
+    folders,
     queries: state?.queries ?? [],
-    connections: state === null ? null : databasesOfFolders(state.connections, folders),
+    project: state === null ? null : projectDatabases(state.connections, folders),
+    global: state === null ? null : globalDatabases(state.connections),
   };
 }
 

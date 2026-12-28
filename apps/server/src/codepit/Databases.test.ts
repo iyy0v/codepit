@@ -187,4 +187,54 @@ it.layer(layerTest)("Databases", (it) => {
       assert.include(yield* problem(databases.agents.result("nope", "thread")), "no such request");
     }),
   );
+
+  it.effect("works with each branch's database, else the project default", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const databases = yield* Databases.Databases;
+        const fileSystem = yield* FileSystem.FileSystem;
+        const repo = yield* fileSystem.makeTempDirectoryScoped({ prefix: "codepit-branch-" });
+        yield* Effect.flatMap(ProcessRunner.ProcessRunner, (runner) =>
+          runner.run({ command: "git", args: ["init", "-q", "-b", "dev", repo] }),
+        ).pipe(Effect.provide(ProcessRunner.layer));
+        const dev = yield* databases.save(input({ name: "Dev", folder: repo }));
+        const main = yield* databases.save(input({ name: "Main", folder: repo }));
+        const chosen = Effect.gen(function* () {
+          const { connections } = yield* state;
+          return yield* databases.agents.forBranch(
+            connections.filter((each) => each.folder === repo),
+            [repo],
+          );
+        });
+
+        assert.isNull(yield* chosen);
+        yield* databases.act({ kind: "set-default", id: main.id, folder: repo });
+        assert.equal(yield* chosen, main.id);
+        yield* databases.act({ kind: "link", id: dev.id, folder: repo, branch: "dev" });
+        assert.equal(yield* chosen, dev.id);
+
+        // A second link for the branch replaces the first.
+        yield* databases.act({ kind: "link", id: main.id, folder: repo, branch: "dev" });
+        assert.deepEqual(
+          (yield* state).links.filter((link) => link.folder === repo),
+          [{ folder: repo, branch: "dev", connectionId: main.id }],
+        );
+        yield* databases.act({ kind: "link", id: dev.id, folder: repo, branch: "dev" });
+
+        yield* databases.act({ kind: "unlink", folder: repo, branch: "dev" });
+        assert.equal(yield* chosen, main.id);
+        yield* databases.act({ kind: "clear-default", folder: repo });
+        assert.isNull(yield* chosen);
+
+        // Removing a connection takes its links and default with it.
+        yield* databases.act({ kind: "link", id: dev.id, folder: repo, branch: "dev" });
+        yield* databases.act({ kind: "set-default", id: dev.id, folder: repo });
+        yield* databases.act({ kind: "remove", id: dev.id });
+        const after = yield* state;
+        assert.isFalse(after.links.some((link) => link.connectionId === dev.id));
+        assert.isFalse(after.defaults.some((each) => each.connectionId === dev.id));
+        yield* databases.act({ kind: "remove", id: main.id });
+      }),
+    ),
+  );
 });

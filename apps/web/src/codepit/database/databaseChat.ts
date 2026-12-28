@@ -49,12 +49,13 @@ async function addToChat(
   });
 }
 
+/** Null without a workspace: there is no chat to add to. */
 export function useAddToWorkspaceChat(
-  workspace: CodepitWorkspace,
+  workspace: CodepitWorkspace | null,
   connection: DatabaseConnection | undefined,
 ): AddToChat | null {
   const router = useRouter();
-  if (connection === undefined) return null;
+  if (workspace === null || connection === undefined) return null;
   return (picked) => void addToChat(router, workspace, connection, picked);
 }
 

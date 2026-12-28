@@ -117,6 +117,8 @@ interface CodepitState {
   readonly shareGlobalNotes: boolean;
   /** The notes tab last picked. */
   readonly notesScope: CodepitNotesScope;
+  /** The databases tab last picked: the workspace's project, or every project's. */
+  readonly databasesScope: CodepitNotesScope;
   /** Codepit applied its default theme once; later choices are the user's own. */
   readonly defaultThemeApplied: boolean;
   readonly splitWidth: number;
@@ -152,6 +154,7 @@ interface CodepitState {
   readonly setGlobalNotes: (notes: string) => void;
   readonly setShareGlobalNotes: (share: boolean) => void;
   readonly setNotesScope: (scope: CodepitNotesScope) => void;
+  readonly setDatabasesScope: (scope: CodepitNotesScope) => void;
   readonly setShareNotes: (workspaceId: string, shareNotes: boolean) => void;
 
   readonly addTab: (workspaceId: string, tab: CodepitTab, options?: { activate?: boolean }) => void;
@@ -195,6 +198,7 @@ export const useCodepitStore = create<CodepitState>()(
       globalNotes: "",
       shareGlobalNotes: false,
       notesScope: "workspace",
+      databasesScope: "workspace",
       defaultThemeApplied: false,
       splitWidth: 560,
       phaseRailCollapsed: false,
@@ -288,6 +292,7 @@ export const useCodepitStore = create<CodepitState>()(
       setGlobalNotes: (globalNotes) => set({ globalNotes }),
       setShareGlobalNotes: (shareGlobalNotes) => set({ shareGlobalNotes }),
       setNotesScope: (notesScope) => set({ notesScope }),
+      setDatabasesScope: (databasesScope) => set({ databasesScope }),
 
       setShareNotes: (workspaceId, shareNotes) =>
         set((state) => ({

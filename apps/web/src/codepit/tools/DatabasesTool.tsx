@@ -7,6 +7,7 @@ import type {
   DatabaseConnection,
   DatabaseSavedQuery,
 } from "@codepit/contracts/codepitDatabase";
+import { databaseForBranch, globalDatabases } from "@codepit/contracts/codepitDatabase";
 import { useRouter } from "@tanstack/react-router";
 import {
   ActivityIcon,
@@ -16,6 +17,7 @@ import {
   EllipsisIcon,
   EyeIcon,
   FileCodeIcon,
+  GitBranchIcon,
   GitCompareIcon,
   KeyRoundIcon,
   LockIcon,
@@ -26,8 +28,9 @@ import {
   WorkflowIcon,
   XIcon,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import {
   Dialog,
@@ -39,12 +42,21 @@ import {
 } from "../../components/ui/dialog";
 import { Input } from "../../components/ui/input";
 import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "../../components/ui/menu";
+import { ToggleGroup, ToggleGroupItem } from "../../components/ui/toggle-group";
 import { toastManager } from "../../components/ui/toast";
 import { cn } from "../../lib/utils";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
+import { useEnvironmentQuery } from "../../state/query";
+import { vcsEnvironment } from "../../state/vcs";
 import { openDatabaseTab } from "../codepitNavigation";
 import { databaseAct, databaseDiscover } from "../codepitRpc";
-import { readCodepitState, type CodepitWorkspace, type DatabaseView } from "../codepitStore";
+import {
+  readCodepitState,
+  useCodepitStore,
+  type CodepitNotesScope,
+  type CodepitWorkspace,
+  type DatabaseView,
+} from "../codepitStore";
 import { ConnectionDialog, saveConnection } from "../database/ConnectionDialog";
 import {
   actOnDatabase,
@@ -378,14 +390,29 @@ function Contents(props: {
   );
 }
 
+/** Why a row is the one to work with on this branch, if it is. */
+type BranchRole = "branch" | "default" | null;
+
+/** What a row can do with the workspace's branch; null outside the Workspace tab. */
+interface BranchActions {
+  readonly folder: string;
+  readonly branch: string | null;
+  readonly role: BranchRole;
+  readonly linkedHere: boolean;
+  readonly isDefault: boolean;
+}
+
+const ROLE_TEXT = { branch: "This branch", default: "Default" } as const;
+
 function ConnectionRow(props: {
-  readonly workspace: CodepitWorkspace;
+  readonly environmentId: EnvironmentId;
+  readonly workspace: CodepitWorkspace | null;
   readonly connection: DatabaseConnection;
   readonly queries: ReadonlyArray<DatabaseSavedQuery>;
-  readonly folder: string;
+  readonly folder: string | null;
+  readonly branch: BranchActions | null;
 }) {
-  const { connection, workspace } = props;
-  const { environmentId } = workspace;
+  const { connection, environmentId, workspace } = props;
   const router = useRouter();
   const writable = useWritable(connection);
   const mayAct = useAtomValue(databaseAct.permissionAtom(environmentId));
@@ -396,6 +423,8 @@ function ConnectionRow(props: {
   const add = useAddToWorkspaceChat(workspace, connection);
   const act = (kind: "connect" | "disconnect" | "remove" | "lock") =>
     void actOnDatabase(environmentId, { kind, id: connection.id });
+  const branch = props.branch;
+  const role = branch?.role ?? null;
   return (
     <li className="flex list-none flex-col">
       <div className="flex items-center gap-1 rounded-md pr-1 hover:bg-sidebar-row-hover/50">
@@ -421,6 +450,11 @@ function ConnectionRow(props: {
             </span>
           </span>
         </button>
+        {role === null ? null : (
+          <Badge size="sm" variant={role === "branch" ? "info" : "outline"}>
+            {ROLE_TEXT[role]}
+          </Badge>
+        )}
         {connection.label === "development" ? null : (
           <>
             <LabelBadge label={connection.label} />
@@ -465,6 +499,61 @@ function ConnectionRow(props: {
               <MenuItem onClick={() => act("connect")}>Connect</MenuItem>
             )}
             <MenuItem onClick={() => setEditing(true)}>Edit</MenuItem>
+            {branch === null ? null : (
+              <>
+                <MenuSeparator />
+                {branch.branch === null ? null : branch.linkedHere ? (
+                  <MenuItem
+                    onClick={() =>
+                      void actOnDatabase(environmentId, {
+                        kind: "unlink",
+                        folder: branch.folder,
+                        branch: branch.branch!,
+                      })
+                    }
+                  >
+                    Stop using on {branch.branch}
+                  </MenuItem>
+                ) : (
+                  <MenuItem
+                    onClick={() =>
+                      void actOnDatabase(environmentId, {
+                        kind: "link",
+                        id: connection.id,
+                        folder: branch.folder,
+                        branch: branch.branch!,
+                      })
+                    }
+                  >
+                    Use on branch {branch.branch}
+                  </MenuItem>
+                )}
+                {branch.isDefault ? (
+                  <MenuItem
+                    onClick={() =>
+                      void actOnDatabase(environmentId, {
+                        kind: "clear-default",
+                        folder: branch.folder,
+                      })
+                    }
+                  >
+                    Clear the project default
+                  </MenuItem>
+                ) : (
+                  <MenuItem
+                    onClick={() =>
+                      void actOnDatabase(environmentId, {
+                        kind: "set-default",
+                        id: connection.id,
+                        folder: branch.folder,
+                      })
+                    }
+                  >
+                    Make the project default
+                  </MenuItem>
+                )}
+              </>
+            )}
             <MenuSeparator />
             <MenuItem variant="destructive" onClick={() => setRemoving(true)}>
               Remove
@@ -481,14 +570,22 @@ function ConnectionRow(props: {
             environmentId={environmentId}
             connection={connection}
             queries={props.queries}
-            onOpen={(title, view, text) =>
+            onOpen={(title, view, text) => {
+              if (workspace === null) {
+                toastManager.add({
+                  type: "info",
+                  title: "Open a workspace first",
+                  description: "Tables and queries open as tabs of a workspace.",
+                });
+                return;
+              }
               openDatabaseTab(router, workspace, {
                 connectionId: connection.id,
                 title,
                 view,
                 ...(text === undefined ? {} : { text }),
-              })
-            }
+              });
+            }}
           />
         </AddToChatContext>
       ) : null}
@@ -508,8 +605,8 @@ function ConnectionRow(props: {
             </DialogHeader>
             <DialogPanel>
               <p className="text-sm text-muted-foreground">
-                Codepit forgets the connection with its saved queries and history. The database
-                itself and its backups stay.
+                Codepit forgets the connection with its saved queries, history and branch links. The
+                database itself and its backups stay.
               </p>
             </DialogPanel>
             <DialogFooter>
@@ -530,14 +627,18 @@ function ConnectionRow(props: {
 const sameSource = (candidate: DatabaseCandidate, connection: DatabaseConnection) =>
   JSON.stringify(candidate.source) === JSON.stringify(connection.source);
 
+/**
+ * Databases found by looking in `folder`. The project's own ones are offered for the
+ * Workspace tab; the other containers on this machine for the Global tab, saved for every project.
+ */
 function Found(props: {
   readonly environmentId: EnvironmentId;
   readonly folder: string;
   readonly connections: ReadonlyArray<DatabaseConnection>;
+  readonly scope: CodepitNotesScope;
 }) {
-  const { environmentId, folder } = props;
+  const { environmentId, folder, scope } = props;
   const mayDiscover = useAtomValue(databaseDiscover.permissionAtom(environmentId));
-  const [others, setOthers] = useState(false);
   const { data: found, reload } = useLoaded(
     `${environmentId} ${folder} ${mayDiscover}`,
     async () => {
@@ -554,11 +655,11 @@ function Found(props: {
     },
   );
 
-  const left = (found ?? []).filter(
-    (candidate) => !props.connections.some((connection) => sameSource(candidate, connection)),
+  const shown = (found ?? []).filter(
+    (candidate) =>
+      candidate.here === (scope === "workspace") &&
+      !props.connections.some((connection) => sameSource(candidate, connection)),
   );
-  const here = left.filter((candidate) => candidate.here);
-  const elsewhere = left.filter((candidate) => !candidate.here);
   const row = (candidate: DatabaseCandidate) => (
     <li
       key={JSON.stringify(candidate.source)}
@@ -581,7 +682,7 @@ function Found(props: {
           void saveConnection(environmentId, {
             id: null,
             name: candidate.name.slice(0, 100),
-            folder,
+            folder: scope === "workspace" ? folder : null,
             label: candidate.label,
             target: candidate.target,
             source: candidate.source,
@@ -597,87 +698,289 @@ function Found(props: {
   return (
     <section className="flex flex-col gap-0.5">
       <div className="flex items-center justify-between px-2">
-        <h3 className="text-xs font-medium text-muted-foreground">Found in this project</h3>
+        <h3 className="text-xs font-medium text-muted-foreground">
+          {scope === "workspace" ? "Found in this project" : "Other containers on this machine"}
+        </h3>
         <Button size="icon-xs" variant="ghost-muted" aria-label="Look again" onClick={reload}>
           <RefreshCwIcon />
         </Button>
       </div>
-      {found !== null && here.length === 0 ? (
+      {found !== null && shown.length === 0 ? (
         <p className="px-2 py-1 text-xs text-muted-foreground">
-          {props.connections.length > 0
-            ? "Nothing else in its .env files or containers."
-            : "No database in its .env files or containers."}
+          {scope === "global"
+            ? "No other database container is running."
+            : props.connections.length > 0
+              ? "Nothing else in its .env files or containers."
+              : "No database in its .env files or containers."}
         </p>
       ) : null}
-      {here.map(row)}
-      {elsewhere.length > 0 ? (
-        <>
-          <Button
-            size="xs"
-            variant="ghost"
-            className="self-start"
-            aria-expanded={others}
-            onClick={() => setOthers(!others)}
-          >
-            {others ? "Hide" : "Show"} {elsewhere.length} other{" "}
-            {elsewhere.length === 1 ? "container" : "containers"} on this machine
-          </Button>
-          {others ? elsewhere.map(row) : null}
-        </>
-      ) : null}
+      {shown.map(row)}
     </section>
   );
 }
 
-export function DatabasesTool({ workspace }: { readonly workspace: CodepitWorkspace }) {
-  const { connections, folder, queries } = useWorkspaceDatabases(workspace);
-  const everything = useDatabaseState(workspace.environmentId);
-  const [adding, setAdding] = useState(false);
-  if (connections === null) {
-    return <p className="px-3 py-2 text-xs text-muted-foreground">Loading…</p>;
-  }
+function ConnectionList(props: {
+  readonly environmentId: EnvironmentId;
+  readonly workspace: CodepitWorkspace | null;
+  readonly connections: ReadonlyArray<DatabaseConnection>;
+  readonly queries: ReadonlyArray<DatabaseSavedQuery>;
+  readonly folder: string | null;
+  readonly branchOf?: (connection: DatabaseConnection) => BranchActions;
+}) {
+  if (props.connections.length === 0) return null;
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-2">
-      {(everything?.connections ?? []).flatMap((connection) =>
-        connection.requests.map((request) => (
-          <AgentRequest
-            key={request.id}
-            environmentId={workspace.environmentId}
-            connection={connection}
-            request={request}
-          />
-        )),
-      )}
-      {connections.length > 0 ? (
-        <ul className="flex flex-col gap-0.5">
-          {connections.map((connection) => (
-            <ConnectionRow
-              key={connection.id}
-              workspace={workspace}
-              connection={connection}
-              folder={folder}
-              queries={queries.filter(({ connectionId }) => connectionId === connection.id)}
-            />
-          ))}
-        </ul>
-      ) : null}
-      <Found
-        key={folder}
-        environmentId={workspace.environmentId}
-        folder={folder}
-        connections={connections}
-      />
+    <ul className="flex flex-col gap-0.5">
+      {props.connections.map((connection) => (
+        <ConnectionRow
+          key={connection.id}
+          environmentId={props.environmentId}
+          workspace={props.workspace}
+          connection={connection}
+          folder={props.folder}
+          branch={props.branchOf?.(connection) ?? null}
+          queries={props.queries.filter(({ connectionId }) => connectionId === connection.id)}
+        />
+      ))}
+    </ul>
+  );
+}
+
+function AddByHand(props: {
+  readonly environmentId: EnvironmentId;
+  readonly folder: string | null;
+}) {
+  const [adding, setAdding] = useState(false);
+  return (
+    <>
       <Button size="sm" variant="outline" className="self-start" onClick={() => setAdding(true)}>
         <PlusIcon /> Add by hand
       </Button>
       {adding ? (
         <ConnectionDialog
-          environmentId={workspace.environmentId}
-          folder={folder}
+          environmentId={props.environmentId}
+          folder={props.folder}
           connection={null}
           onClose={() => setAdding(false)}
         />
       ) : null}
+    </>
+  );
+}
+
+/** The workspace's project: its own connections, which one this branch uses, and its links. */
+function WorkspaceDatabases({ workspace }: { readonly workspace: CodepitWorkspace }) {
+  const { environmentId } = workspace;
+  const { folder, folders, project, queries, state } = useWorkspaceDatabases(workspace);
+  const status = useEnvironmentQuery(
+    vcsEnvironment.status({
+      environmentId,
+      input: { cwd: workspace.cwd, omitWorkingTreeFiles: true },
+    }),
+  );
+  const branch = status.data?.refName ?? null;
+  const connections = project ?? [];
+  const choice = state === null ? null : databaseForBranch(state, connections, folders, branch);
+  const chosen = choice?.connection ?? null;
+  const links = (state?.links ?? []).filter((link) => link.folder === folder);
+  const projectDefault = (state?.defaults ?? []).find((each) => each.folder === folder) ?? null;
+
+  // Connect the branch's database when the branch changes, once: a later disconnect stays.
+  const connected = useRef<string | null>(null);
+  const chosenId = chosen?.id ?? null;
+  const chosenOff = chosen?.status === "off";
+  // oxlint-disable-next-line codepit/no-unreasoned-state-sync -- checking out another branch happens outside Codepit; its database follows it
+  useEffect(() => {
+    if (chosenId === null) return;
+    const key = `${branch ?? ""} ${chosenId}`;
+    if (connected.current === key) return;
+    connected.current = key;
+    if (chosenOff) void actOnDatabase(environmentId, { kind: "connect", id: chosenId });
+  }, [branch, chosenId, chosenOff, environmentId]);
+
+  if (project === null) {
+    return <p className="px-1 text-xs text-muted-foreground">Loading…</p>;
+  }
+  const ordered =
+    chosen === null ? connections : [chosen, ...connections.filter(({ id }) => id !== chosen.id)];
+  const nameOf = (id: string) => connections.find((each) => each.id === id)?.name;
+  return (
+    <>
+      {connections.length > 0 ? (
+        <p className="flex min-w-0 items-center gap-1.5 px-2 text-xs text-muted-foreground">
+          <GitBranchIcon className="size-3.5 shrink-0" />
+          {branch === null ? (
+            <span className="truncate">
+              {chosen === null ? (
+                "No branch checked out"
+              ) : (
+                <>
+                  Default: <strong>{chosen.name}</strong>
+                </>
+              )}
+            </span>
+          ) : chosen === null ? (
+            <span className="truncate">
+              No database linked to <code className="font-mono">{branch}</code>
+            </span>
+          ) : (
+            <span className="truncate">
+              <code className="font-mono">{branch}</code> uses <strong>{chosen.name}</strong>
+              {choice?.reason === "default" ? ", the project default" : ""}
+            </span>
+          )}
+        </p>
+      ) : null}
+      <ConnectionList
+        environmentId={environmentId}
+        workspace={workspace}
+        connections={ordered}
+        queries={queries}
+        folder={folder}
+        branchOf={(connection) => ({
+          folder,
+          branch,
+          role: connection.id === chosen?.id ? (choice?.reason ?? null) : null,
+          linkedHere: links.some(
+            (link) => link.branch === branch && link.connectionId === connection.id,
+          ),
+          isDefault: projectDefault?.connectionId === connection.id,
+        })}
+      />
+      {links.length > 0 ? (
+        <section className="flex flex-col gap-0.5">
+          <h3 className="px-2 text-xs font-medium text-muted-foreground">Branch links</h3>
+          {links.map((link) => (
+            <div
+              key={link.branch}
+              className="flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs hover:bg-sidebar-row-hover/50"
+            >
+              <GitBranchIcon className="size-3.5 shrink-0 text-muted-foreground" />
+              <code
+                className={cn(
+                  "min-w-0 truncate font-mono",
+                  link.branch === branch && "font-semibold",
+                )}
+              >
+                {link.branch}
+              </code>
+              <span className="text-muted-foreground">→</span>
+              <span className="min-w-0 flex-1 truncate">
+                {nameOf(link.connectionId) ?? "a removed connection"}
+              </span>
+              <Button
+                size="icon-micro"
+                variant="ghost-destructive"
+                aria-label={`Stop using ${nameOf(link.connectionId) ?? "it"} on ${link.branch}`}
+                onClick={() =>
+                  void actOnDatabase(environmentId, {
+                    kind: "unlink",
+                    folder,
+                    branch: link.branch,
+                  })
+                }
+              >
+                <XIcon />
+              </Button>
+            </div>
+          ))}
+        </section>
+      ) : null}
+      <Found
+        key={folder}
+        environmentId={environmentId}
+        folder={folder}
+        connections={connections}
+        scope="workspace"
+      />
+      <AddByHand environmentId={environmentId} folder={folder} />
+    </>
+  );
+}
+
+/** Connections saved for every project, usable from any workspace. */
+function GlobalDatabases(props: {
+  readonly environmentId: EnvironmentId;
+  readonly workspace: CodepitWorkspace | null;
+}) {
+  const { environmentId, workspace } = props;
+  const state = useDatabaseState(environmentId);
+  if (state === null) return <p className="px-1 text-xs text-muted-foreground">Loading…</p>;
+  const connections = globalDatabases(state.connections);
+  return (
+    <>
+      {connections.length === 0 ? (
+        <p className="px-2 text-xs text-muted-foreground">
+          Databases added here are there in every workspace, apart from each project's own.
+        </p>
+      ) : null}
+      <ConnectionList
+        environmentId={environmentId}
+        workspace={workspace}
+        connections={connections}
+        queries={state.queries}
+        folder={null}
+      />
+      {workspace === null ? null : (
+        <Found
+          key={workspace.cwd}
+          environmentId={environmentId}
+          folder={workspace.cwd}
+          connections={state.connections}
+          scope="global"
+        />
+      )}
+      <AddByHand environmentId={environmentId} folder={null} />
+    </>
+  );
+}
+
+export function DatabasesTool(props: {
+  readonly workspace: CodepitWorkspace | null;
+  readonly environmentId: EnvironmentId;
+}) {
+  const { workspace } = props;
+  const environmentId = workspace?.environmentId ?? props.environmentId;
+  const everything = useDatabaseState(environmentId);
+  const picked = useCodepitStore((state) => state.databasesScope);
+  // Without a workspace there are only the global databases; the pick is kept for later.
+  const scope = workspace ? picked : "global";
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-2">
+      <ToggleGroup
+        aria-label="Databases shown"
+        className="w-full shrink-0"
+        value={[scope]}
+        onValueChange={(value) => {
+          const next = value[0];
+          if (next === "global" || next === "workspace") {
+            readCodepitState().setDatabasesScope(next);
+          }
+        }}
+      >
+        <ToggleGroupItem className="min-w-0 flex-1" value="global">
+          Global
+        </ToggleGroupItem>
+        <ToggleGroupItem className="min-w-0 flex-1" value="workspace" disabled={!workspace}>
+          <span className="truncate" dir="auto">
+            {workspace?.name ?? "Workspace"}
+          </span>
+        </ToggleGroupItem>
+      </ToggleGroup>
+      {(everything?.connections ?? []).flatMap((connection) =>
+        connection.requests.map((request) => (
+          <AgentRequest
+            key={request.id}
+            environmentId={environmentId}
+            connection={connection}
+            request={request}
+          />
+        )),
+      )}
+      {scope === "workspace" && workspace ? (
+        <WorkspaceDatabases workspace={workspace} />
+      ) : (
+        <GlobalDatabases environmentId={environmentId} workspace={workspace} />
+      )}
       <DatabaseQuestion />
     </div>
   );

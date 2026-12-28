@@ -71,7 +71,8 @@ alter role codepit_reader set default_transaction_read_only = on;`;
 
 export function ConnectionDialog(props: {
   readonly environmentId: EnvironmentId;
-  readonly folder: string;
+  /** Where a new one is saved: a project's folder, or null for every project. */
+  readonly folder: string | null;
   /** Null adds one. */
   readonly connection: DatabaseConnection | null;
   readonly onClose: () => void;
@@ -81,7 +82,6 @@ export function ConnectionDialog(props: {
   const [name, setName] = useState(connection?.name ?? "");
   const [label, setLabel] = useState(connection?.label ?? "development");
   const [agents, setAgents] = useState(connection?.agents ?? "off");
-  const [everywhere, setEverywhere] = useState(connection?.folder === null);
   const [target, setTarget] = useState(connection?.target ?? EMPTY);
   const [port, setPort] = useState(String(target.port));
   const [password, setPassword] = useState("");
@@ -106,7 +106,8 @@ export function ConnectionDialog(props: {
     const saved = await saveConnection(props.environmentId, {
       id: connection?.id ?? null,
       name: name.trim() || target.database || target.host,
-      folder: everywhere ? null : (connection?.folder ?? props.folder),
+      // Editing keeps where it was saved; the Databases tab it was added in decided that.
+      folder: connection === null ? props.folder : connection.folder,
       label,
       agents,
       target: {
@@ -344,13 +345,6 @@ export function ConnectionDialog(props: {
                   </details>
                 ) : null}
               </div>
-              <Label>
-                <Checkbox
-                  checked={everywhere}
-                  onCheckedChange={(checked) => setEverywhere(checked)}
-                />
-                Show in every workspace
-              </Label>
             </div>
           </DialogPanel>
           <DialogFooter>

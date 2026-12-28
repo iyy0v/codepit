@@ -17,8 +17,11 @@ import {
   databaseConfirmName,
   type DatabaseDiscoverInput,
   type DatabaseDiscoverResult,
+  DatabaseBranchLink,
+  databaseForBranch,
   DatabaseHistoryEntry,
   DatabaseLabel,
+  DatabaseProjectDefault,
   DatabaseSavedQuery,
   type DatabaseSaveInput,
   type DatabaseSaveResult,
@@ -81,6 +84,11 @@ type StoredConnection = typeof StoredConnection.Type;
 const Stored = Schema.Struct({
   connections: Schema.Array(StoredConnection),
   queries: Schema.Array(DatabaseSavedQuery),
+  // Stores written before branch links have neither.
+  links: Schema.Array(DatabaseBranchLink).pipe(Schema.withDecodingDefault(Effect.succeed([]))),
+  defaults: Schema.Array(DatabaseProjectDefault).pipe(
+    Schema.withDecodingDefault(Effect.succeed([])),
+  ),
 });
 type Stored = typeof Stored.Type;
 const StoredJson = Schema.fromJsonString(Stored);
@@ -147,6 +155,14 @@ export class Databases extends Context.Service<
     /** For agents: only connections that let them in, and writes only once the user agrees. */
     readonly agents: {
       readonly connections: Effect.Effect<ReadonlyArray<DatabaseConnection>>;
+      /**
+       * The id of the one among `connections` the user works with in these folders, on the
+       * branch checked out in the first: its branch link, else the project's default.
+       */
+      readonly forBranch: (
+        connections: ReadonlyArray<DatabaseConnection>,
+        folders: ReadonlyArray<string>,
+      ) => Effect.Effect<string | null>;
       readonly call: (input: {
         readonly id: string;
         readonly call: DatabaseCall;
@@ -212,6 +228,8 @@ const make = Effect.gen(function* () {
     yield* readFile<Stored, Schema.SchemaError>(storePath, decodeStored, {
       connections: [],
       queries: [],
+      links: [],
+      defaults: [],
     }),
   );
   const live = yield* SubscriptionRef.make<ReadonlyMap<string, Live>>(new Map());
@@ -256,9 +274,14 @@ const make = Effect.gen(function* () {
     };
   };
   const read = Effect.gen(function* () {
-    const { connections, queries } = yield* SubscriptionRef.get(settings);
+    const { connections, defaults, links, queries } = yield* SubscriptionRef.get(settings);
     const all = yield* SubscriptionRef.get(live);
-    return { queries, connections: connections.map((each) => forClient(each, all)) };
+    return {
+      queries,
+      links,
+      defaults,
+      connections: connections.map((each) => forClient(each, all)),
+    };
   });
   const watch = Stream.merge(
     SubscriptionRef.changes(settings).pipe(Stream.as(undefined)),
@@ -274,6 +297,20 @@ const make = Effect.gen(function* () {
       outputMode: "truncate",
     });
   /** The running ones. Without Docker there are none. */
+  /** The branch checked out in the folder; null when detached, outside Git or on any failure. */
+  const branchOf = (cwd: string) =>
+    runner
+      .run({
+        command: "git",
+        args: ["-C", cwd, "symbolic-ref", "--short", "-q", "HEAD"],
+        timeout: "5 seconds",
+        maxOutputBytes: 4096,
+        outputMode: "truncate",
+      })
+      .pipe(
+        Effect.map(({ stdout }) => stdout.trim() || null),
+        Effect.orElseSucceed(() => null),
+      );
   const containers: Effect.Effect<ReadonlyArray<DatabaseContainer>> = Effect.gen(function* () {
     const ids = (yield* docker(["ps", "-q"])).stdout.split("\n").filter((id) => id !== "");
     if (ids.length === 0) return [];
@@ -715,6 +752,23 @@ const make = Effect.gen(function* () {
 
   const act: Databases["Service"]["act"] = Effect.fn("Databases.act")(
     function* (input) {
+      // These two name a branch or a project, not a connection.
+      if (input.kind === "unlink") {
+        yield* update((before) => ({
+          ...before,
+          links: before.links.filter(
+            (each) => each.folder !== input.folder || each.branch !== input.branch,
+          ),
+        }));
+        return {};
+      }
+      if (input.kind === "clear-default") {
+        yield* update((before) => ({
+          ...before,
+          defaults: before.defaults.filter((each) => each.folder !== input.folder),
+        }));
+        return {};
+      }
       const { id } = input;
       const stored = yield* known(id);
       switch (input.kind) {
@@ -726,9 +780,11 @@ const make = Effect.gen(function* () {
           break;
         case "remove":
           yield* disconnect(id);
-          yield* update(({ connections, queries }) => ({
+          yield* update(({ connections, defaults, links, queries }) => ({
             connections: connections.filter((each) => each.id !== id),
             queries: queries.filter(({ connectionId }) => connectionId !== id),
+            links: links.filter(({ connectionId }) => connectionId !== id),
+            defaults: defaults.filter(({ connectionId }) => connectionId !== id),
           }));
           yield* secrets.remove(secretName(id));
           history.delete(id);
@@ -769,6 +825,29 @@ const make = Effect.gen(function* () {
             ...before,
             queries: before.queries.filter((each) => each.id !== input.queryId),
           }));
+          break;
+        case "link": {
+          const branch = input.branch.trim();
+          if (branch === "") return yield* failWith("link the branch", "The branch has no name.");
+          yield* update((before) => ({
+            ...before,
+            links: [
+              ...before.links.filter(
+                (each) => each.folder !== input.folder || each.branch !== branch,
+              ),
+              { folder: input.folder, branch, connectionId: id },
+            ],
+          }));
+          break;
+        }
+        case "set-default":
+          yield* update((before) => ({
+            ...before,
+            defaults: [
+              ...before.defaults.filter((each) => each.folder !== input.folder),
+              { folder: input.folder, connectionId: id },
+            ],
+          }));
       }
       return {};
     },
@@ -807,6 +886,12 @@ const make = Effect.gen(function* () {
     connections: read.pipe(
       Effect.map(({ connections }) => connections.filter((each) => each.agents !== "off")),
     ),
+    forBranch: Effect.fn("Databases.agents.forBranch")(function* (connections, folders) {
+      const cwd = folders[0];
+      const branch = cwd === undefined ? null : yield* branchOf(cwd);
+      const choices = yield* SubscriptionRef.get(settings);
+      return databaseForBranch(choices, connections, folders, branch)?.connection.id ?? null;
+    }),
     call: Effect.fn("Databases.agents.call")(
       function* ({ id, call: asked, mayAsk, owner = "", reason }) {
         const stored = yield* forAgents(id);

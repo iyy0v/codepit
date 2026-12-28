@@ -1,6 +1,7 @@
 import type { DatabaseFilter, DatabaseRelation } from "@codepit/contracts/codepitDatabase";
 import { useRouter } from "@tanstack/react-router";
 import { LockIcon, LockOpenIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { Button } from "../../components/ui/button";
 import { cn } from "../../lib/utils";
@@ -9,7 +10,17 @@ import { useCodepitStore, type CodepitDatabaseTab, type CodepitWorkspace } from 
 import { ActivityView } from "./ActivityView";
 import { BackupsView } from "./BackupsView";
 import { CompareView } from "./CompareView";
-import { actOnDatabase, unlockWrites, useDatabaseState, useWritable } from "./databaseClient";
+import { databaseForBranch } from "@codepit/contracts/codepitDatabase";
+
+import { useEnvironmentQuery } from "../../state/query";
+import { vcsEnvironment } from "../../state/vcs";
+import {
+  actOnDatabase,
+  unlockWrites,
+  useDatabaseState,
+  useWorkspaceDatabases,
+  useWritable,
+} from "./databaseClient";
 import { ENGINES } from "./databaseNames";
 import { LabelBadge, Loading } from "./DatabaseParts";
 import { AddToChatContext, useAddToWorkspaceChat } from "./databaseChat";
@@ -93,14 +104,43 @@ export default function DatabaseTab(props: {
   };
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <ConnectionBar {...shared} />
+      <ConnectionBar
+        {...shared}
+        otherBranch={<OtherBranch workspace={workspace} id={connection.id} />}
+      />
       <AddToChatContext value={add}>{body()}</AddToChatContext>
       {panelOpen ? null : <DatabaseQuestion />}
     </div>
   );
 }
 
-function ConnectionBar(props: Parameters<typeof ActivityView>[0]) {
+/** Says so when the workspace's branch works with another database than this tab's. */
+function OtherBranch(props: { readonly workspace: CodepitWorkspace; readonly id: string }) {
+  const { workspace } = props;
+  const { folders, project, state } = useWorkspaceDatabases(workspace);
+  const status = useEnvironmentQuery(
+    vcsEnvironment.status({
+      environmentId: workspace.environmentId,
+      input: { cwd: workspace.cwd, omitWorkingTreeFiles: true },
+    }),
+  );
+  const branch = status.data?.refName ?? null;
+  if (state === null || project === null) return null;
+  const choice = databaseForBranch(state, project, folders, branch);
+  if (choice === null || choice.connection.id === props.id) return null;
+  return (
+    <span
+      className="shrink-0 text-muted-foreground"
+      title={`It works with ${choice.connection.name}`}
+    >
+      · not {branch === null ? "the default" : `${branch}'s`} database
+    </span>
+  );
+}
+
+function ConnectionBar(
+  props: Parameters<typeof ActivityView>[0] & { readonly otherBranch: ReactNode },
+) {
   const { connection, environmentId } = props;
   const writable = useWritable(connection);
   const { label, target } = connection;
@@ -121,6 +161,7 @@ function ConnectionBar(props: Parameters<typeof ActivityView>[0]) {
         {connection.viaVpn ? " · through the VPN" : ""}
         {target.ssh === null ? "" : ` · through ${target.ssh}`}
       </span>
+      {props.otherBranch}
       {label === "development" ? null : (
         <Button
           size="xs"

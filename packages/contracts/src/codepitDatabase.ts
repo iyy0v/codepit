@@ -80,9 +80,26 @@ export const DatabaseSavedQuery = Schema.Struct({
 });
 export type DatabaseSavedQuery = typeof DatabaseSavedQuery.Type;
 
+/** The connection a project works with on one branch. `folder` is the project's root. */
+export const DatabaseBranchLink = Schema.Struct({
+  folder: Schema.String,
+  branch: Schema.String,
+  connectionId: Schema.String,
+});
+export type DatabaseBranchLink = typeof DatabaseBranchLink.Type;
+
+/** The connection a project works with on a branch that has no link of its own. */
+export const DatabaseProjectDefault = Schema.Struct({
+  folder: Schema.String,
+  connectionId: Schema.String,
+});
+export type DatabaseProjectDefault = typeof DatabaseProjectDefault.Type;
+
 export const DatabaseState = Schema.Struct({
   connections: Schema.Array(DatabaseConnection),
   queries: Schema.Array(DatabaseSavedQuery),
+  links: Schema.Array(DatabaseBranchLink),
+  defaults: Schema.Array(DatabaseProjectDefault),
 });
 export type DatabaseState = typeof DatabaseState.Type;
 
@@ -149,6 +166,16 @@ export const DatabaseActInput = Schema.Union([
     id: Schema.String,
     queryId: Schema.String,
   }),
+  /** Works with this connection on the branch; replaces the branch's earlier link. */
+  Schema.Struct({
+    kind: Schema.Literal("link"),
+    id: Schema.String,
+    folder: Schema.String,
+    branch: Schema.String,
+  }),
+  Schema.Struct({ kind: Schema.Literal("unlink"), folder: Schema.String, branch: Schema.String }),
+  Schema.Struct({ kind: Schema.Literal("set-default"), id: Schema.String, folder: Schema.String }),
+  Schema.Struct({ kind: Schema.Literal("clear-default"), folder: Schema.String }),
 ]);
 export type DatabaseActInput = typeof DatabaseActInput.Type;
 export const DatabaseActResult = Schema.Struct({});
@@ -509,17 +536,62 @@ export const DATABASE_LOCKED = "This connection only allows reading. Allow write
 /** How long writes stay allowed after unlocking. */
 export const DATABASE_UNLOCK_MINUTES = 15;
 
-/** The connections these folders see, their own before the shared ones. */
-export function databasesOfFolders(
-  connections: ReadonlyArray<DatabaseConnection>,
+const withinAny = (folders: ReadonlyArray<string>, parent: string) =>
+  folders.some(
+    (folder) => folder === parent || folder.startsWith(`${parent.replace(/\/+$/, "")}/`),
+  );
+
+/** The connections that belong to these folders: saved in one of them or a parent. */
+export function projectDatabases<T extends { readonly folder: string | null }>(
+  connections: ReadonlyArray<T>,
   folders: ReadonlyArray<string>,
-): ReadonlyArray<DatabaseConnection> {
-  const within = (parent: string) =>
-    folders.some(
-      (folder) => folder === parent || folder.startsWith(`${parent.replace(/\/+$/, "")}/`),
+): ReadonlyArray<T> {
+  return connections.filter((each) => each.folder !== null && withinAny(folders, each.folder));
+}
+
+/** The connections saved for every project. */
+export function globalDatabases<T extends { readonly folder: string | null }>(
+  connections: ReadonlyArray<T>,
+): ReadonlyArray<T> {
+  return connections.filter((each) => each.folder === null);
+}
+
+/** The connections these folders see, their own before the global ones. */
+export function databasesOfFolders<T extends { readonly folder: string | null }>(
+  connections: ReadonlyArray<T>,
+  folders: ReadonlyArray<string>,
+): ReadonlyArray<T> {
+  return [...projectDatabases(connections, folders), ...globalDatabases(connections)];
+}
+
+/** Why a connection is the one to work with: linked to the branch, or the project's default. */
+export type DatabaseBranchChoice<T> = {
+  readonly connection: T;
+  readonly reason: "branch" | "default";
+};
+
+/**
+ * The connection these folders work with on `branch`: its link, else the project's default.
+ * Links and defaults count only when their folder is one of `folders` or a parent of one.
+ */
+export function databaseForBranch<T extends { readonly id: string }>(
+  state: {
+    readonly links: ReadonlyArray<DatabaseBranchLink>;
+    readonly defaults: ReadonlyArray<DatabaseProjectDefault>;
+  },
+  connections: ReadonlyArray<T>,
+  folders: ReadonlyArray<string>,
+  branch: string | null,
+): DatabaseBranchChoice<T> | null {
+  const find = (id: string) => connections.find((connection) => connection.id === id);
+  if (branch !== null) {
+    const link = state.links.find(
+      (each) => each.branch === branch && withinAny(folders, each.folder),
     );
-  return [
-    ...connections.filter((each) => each.folder !== null && within(each.folder)),
-    ...connections.filter((each) => each.folder === null),
-  ];
+    const linked = link === undefined ? undefined : find(link.connectionId);
+    if (linked !== undefined) return { connection: linked, reason: "branch" };
+  }
+  const fallback = state.defaults.find((each) => withinAny(folders, each.folder));
+  const chosen = fallback === undefined ? undefined : find(fallback.connectionId);
+  return chosen === undefined ? null : { connection: chosen, reason: "default" };
 }

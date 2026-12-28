@@ -23,7 +23,7 @@ const shared = {
 const DatabaseReadTool = Tool.make("codepit_database_read", {
   ...shared,
   description:
-    "List this project's databases the user lets agents use. With `connectionId`: its tables. With `table` too: that table's definition, indexes and size.",
+    "List this project's databases the user lets agents use. The one marked `forThisBranch` is the one the user works with on the current branch: use it unless told otherwise. With `connectionId`: its tables. With `table` too: that table's definition, indexes and size.",
   parameters: Schema.Struct({
     connectionId: Schema.optionalKey(Schema.String),
     table: Schema.optionalKey(
@@ -35,6 +35,7 @@ const DatabaseReadTool = Tool.make("codepit_database_read", {
       Schema.Array(
         Schema.Struct({
           connectionId: Schema.String,
+          forThisBranch: Schema.Boolean,
           name: Schema.String,
           engine: Schema.String,
           database: Schema.String,

@@ -138,11 +138,12 @@ function ToolBody(props: {
         />
       ) : null;
     case "databases":
-      return workspace ? (
-        <DatabasesTool workspace={workspace} />
-      ) : (
-        <NeedsWorkspace label="databases" />
-      );
+      return environmentId || workspace ? (
+        <DatabasesTool
+          workspace={workspace}
+          environmentId={workspace?.environmentId ?? environmentId!}
+        />
+      ) : null;
     case "vpn":
       return environmentId ? (
         <VpnTool environmentId={workspace?.environmentId ?? environmentId} workspace={workspace} />
