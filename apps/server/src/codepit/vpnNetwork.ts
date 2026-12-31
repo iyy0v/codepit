@@ -275,6 +275,16 @@ export const joinNetwork = (
   args: ["-c", JOIN, "codepit-vpn", tools.nsenter, String(pid), tools.unshare, command, ...args],
 });
 
+/** Runs above what joined, so it can tell their processes. */
+export const inspectNetwork = (
+  tools: VpnTools,
+  pid: number,
+  { command, args }: NetworkedCommand,
+): NetworkedCommand => ({
+  command: tools.nsenter,
+  args: [`--target=${pid}`, "--user", "--net", "--preserve-credentials", "--", command, ...args],
+});
+
 /** Stands in for a command that must not run on the wrong network. */
 export const refuseCommand = (shell: string, message: string): NetworkedCommand => ({
   command: shell,

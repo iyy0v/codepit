@@ -32,6 +32,7 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
 
 import * as BackgroundPolicy from "../background/BackgroundPolicy.ts";
+import { AgentNetwork } from "../process/agentNetwork.ts";
 import * as MacProcessEnvironment from "../process/macProcessEnvironment.ts";
 import * as ProcessLauncher from "../process/ProcessLauncher.ts";
 import * as WindowsProcessEnvironment from "../process/windowsProcessEnvironment.ts";
@@ -711,6 +712,7 @@ export const make = Effect.gen(function* PortDiscoveryMake() {
   const httpClient = (yield* HttpClient.HttpClient).pipe(HttpClient.withScope);
   const backgroundPolicy = yield* BackgroundPolicy.BackgroundPolicy;
   const processLauncher = yield* ProcessLauncher.ProcessLauncher;
+  const network = yield* AgentNetwork;
   const stateRef = yield* Ref.make<ScannerState>({
     listeners: new Map(),
     terminalProcesses: new Map(),
@@ -1112,7 +1114,14 @@ export const make = Effect.gen(function* PortDiscoveryMake() {
       )
     )
       return null;
-    const listeners = readable.flatMap(parseProcNetTcp);
+    const insideTables = yield* Effect.forEach(
+      (yield* network.insiders).flatMap((pid) => [`/proc/${pid}/net/tcp`, `/proc/${pid}/net/tcp6`]),
+      (path) => fileSystem.readFileString(path).pipe(Effect.orElseSucceed(() => "")),
+    );
+    const inside = insideTables.flatMap(parseProcNetTcp);
+    const insideInodes = new Set(inside.map(({ inode }) => inode));
+    // First, so a server on a project's VPN is found before what forwards its port to this machine.
+    const listeners = [...inside, ...readable.flatMap(parseProcNetTcp)];
     const known = yield* Ref.get(socketOwnersRef);
     const knownMisses = yield* Ref.get(socketOwnerMissesRef);
     const inodes = new Set(listeners.map((listener) => listener.inode));
@@ -1135,8 +1144,14 @@ export const make = Effect.gen(function* PortDiscoveryMake() {
       ...new Set([...owners.values()].map(({ pid }) => pid)),
     ]);
     const seen = new Map<number, DiscoveredLocalServer>();
+    const insidePorts = new Set<number>();
     for (const { port, inode } of listeners) {
       const socketOwner = owners.get(inode) ?? null;
+      const forwards = socketOwner === null || /^pasta(\.|$)/.test(socketOwner.processName ?? "");
+      if (insideInodes.has(inode)) {
+        if (forwards) continue;
+        insidePorts.add(port);
+      } else if (forwards && insidePorts.has(port)) continue;
       const owner = socketOwner === null ? undefined : serverOwners.get(socketOwner.pid);
       const existing = seen.get(port);
       if (existing && (existing.pid !== null || socketOwner === null)) {

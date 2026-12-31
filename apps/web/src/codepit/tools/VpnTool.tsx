@@ -2,7 +2,6 @@ import { useAtomValue } from "@effect/atom-react";
 import { runAtomCommand } from "@codepit/client-runtime/state/runtime";
 import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
 import {
-  type CodepitVpnActInput,
   type CodepitVpnAssignInput,
   type CodepitVpnHost,
   codepitVpnChoice,
@@ -10,7 +9,6 @@ import {
   type CodepitVpnProfile,
   type CodepitVpnState,
 } from "@codepit/contracts/codepit";
-import * as Cause from "effect/Cause";
 import * as Redacted from "effect/Redacted";
 import { PlusIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
@@ -30,9 +28,8 @@ import { toastManager } from "../../components/ui/toast";
 import { cn } from "../../lib/utils";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { useEnvironmentQueryData } from "../../state/query";
+import { useKnownTerminalSessions } from "../../state/terminalSessions";
 import {
-  codepitVpnAct,
-  codepitVpnAssign,
   codepitVpnImport,
   codepitVpnInstall,
   codepitVpnLive,
@@ -40,41 +37,12 @@ import {
   codepitVpnSetHosts,
 } from "../codepitRpc";
 import { readCodepitState, type CodepitWorkspace } from "../codepitStore";
+import { inside } from "../folders";
+import { actOnVpn, chooseVpn, networkName, reportVpnFailure, vpnOf } from "../vpnUse";
 import { VpnHosts } from "./VpnHosts";
 
 const INHERIT = "inherit";
 const NONE = "none";
-
-function reportFailure(title: string, cause: Cause.Cause<unknown>) {
-  const error = Cause.squash(cause);
-  const detail =
-    typeof error === "object" && error !== null && "detail" in error ? error.detail : null;
-  toastManager.add({
-    type: "error",
-    title,
-    ...(typeof detail === "string" ? { description: detail } : {}),
-  });
-}
-
-async function act(environmentId: EnvironmentId, input: CodepitVpnActInput) {
-  const result = await runAtomCommand(
-    appAtomRegistry,
-    codepitVpnAct,
-    { environmentId, input },
-    { reportFailure: false },
-  );
-  if (result._tag === "Failure") reportFailure("Could not change the VPN", result.cause);
-}
-
-async function assign(environmentId: EnvironmentId, input: CodepitVpnAssignInput) {
-  const result = await runAtomCommand(
-    appAtomRegistry,
-    codepitVpnAssign,
-    { environmentId, input },
-    { reportFailure: false },
-  );
-  if (result._tag === "Failure") reportFailure("Could not choose the VPN", result.cause);
-}
 
 async function saveHosts(
   environmentId: EnvironmentId,
@@ -87,7 +55,7 @@ async function saveHosts(
     { environmentId, input: { id, hosts } },
     { reportFailure: false },
   );
-  if (result._tag === "Failure") reportFailure("Could not save the hosts", result.cause);
+  if (result._tag === "Failure") reportVpnFailure("Could not save the hosts", result.cause);
   return result._tag === "Success";
 }
 
@@ -99,7 +67,7 @@ async function importFile(environmentId: EnvironmentId, file: File) {
     { environmentId, input: { name, profile: Redacted.make(await file.text()) } },
     { reportFailure: false },
   );
-  if (result._tag === "Failure") reportFailure(`Could not import ${file.name}`, result.cause);
+  if (result._tag === "Failure") reportVpnFailure(`Could not import ${file.name}`, result.cause);
 }
 
 async function install(environmentId: EnvironmentId) {
@@ -109,7 +77,7 @@ async function install(environmentId: EnvironmentId) {
     { environmentId, input: {} },
     { reportFailure: false },
   );
-  if (result._tag === "Failure") reportFailure("Could not install it", result.cause);
+  if (result._tag === "Failure") reportVpnFailure("Could not install it", result.cause);
 }
 
 /** Says when a VPN waits for a login, wherever the user is. */
@@ -172,7 +140,7 @@ function LoginForm(props: {
       { reportFailure: false },
     );
     setBusy(false);
-    if (result._tag === "Failure") reportFailure("Could not log in to the VPN", result.cause);
+    if (result._tag === "Failure") reportVpnFailure("Could not log in to the VPN", result.cause);
   };
 
   return (
@@ -257,8 +225,12 @@ function ProfileRow(props: {
   readonly environmentId: EnvironmentId;
   readonly profile: CodepitVpnProfile;
   readonly canConnect: boolean;
+  /** Whether any folder uses it; connecting it does nothing otherwise. */
+  readonly isUsed: boolean;
+  /** Has the shown workspace use it; left out when it already does. */
+  readonly onUse?: () => void;
 }) {
-  const { environmentId, profile } = props;
+  const { environmentId, profile, onUse } = props;
   const [removing, setRemoving] = useState(false);
   const status = STATUS[profile.status];
   const idle = profile.status === "off" || profile.status === "failed";
@@ -277,18 +249,29 @@ function ProfileRow(props: {
           <span className="text-2xs text-muted-foreground">
             {status.label}
             {profile.address ? ` · ${profile.address}` : ""}
+            {onUse ? " · not used by this workspace" : ""}
           </span>
         </div>
-        <Button
-          size="xs"
-          variant="outline"
-          disabled={idle && !props.canConnect}
-          onClick={() =>
-            void act(environmentId, { id: profile.id, action: idle ? "connect" : "disconnect" })
-          }
-        >
-          {idle ? "Connect" : "Disconnect"}
-        </Button>
+        {onUse ? (
+          <Button size="xs" disabled={!props.canConnect} onClick={onUse}>
+            Use here
+          </Button>
+        ) : null}
+        {idle && !props.isUsed ? null : (
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={idle && !props.canConnect}
+            onClick={() =>
+              void actOnVpn(environmentId, {
+                id: profile.id,
+                action: idle ? "connect" : "disconnect",
+              })
+            }
+          >
+            {idle ? "Connect" : "Disconnect"}
+          </Button>
+        )}
         <Button
           size="icon-xs"
           variant="ghost-destructive"
@@ -308,7 +291,7 @@ function ProfileRow(props: {
           <Button
             size="xs"
             variant="ghost"
-            onClick={() => void act(environmentId, { id: profile.id, action: "forget-login" })}
+            onClick={() => void actOnVpn(environmentId, { id: profile.id, action: "forget-login" })}
           >
             Forget
           </Button>
@@ -324,7 +307,7 @@ function ProfileRow(props: {
             <Button
               size="xs"
               variant="destructive"
-              onClick={() => void act(environmentId, { id: profile.id, action: "remove" })}
+              onClick={() => void actOnVpn(environmentId, { id: profile.id, action: "remove" })}
             >
               Remove
             </Button>
@@ -418,6 +401,36 @@ function Unavailable(props: {
   );
 }
 
+/** Open terminals keep the network they started with, so they are counted until restarted. */
+function OutdatedTerminals(props: {
+  readonly state: CodepitVpnState;
+  readonly workspace: CodepitWorkspace;
+}) {
+  const { state, workspace } = props;
+  const sessions = useKnownTerminalSessions({
+    environmentId: workspace.environmentId,
+    threadId: null,
+  });
+  const outdated = (sessions ?? []).flatMap(({ state: { summary } }) =>
+    summary?.status === "running" &&
+    summary.network !== undefined &&
+    inside(summary.cwd, workspace.cwd) &&
+    summary.network !== vpnOf(state, summary.cwd, workspace.cwd)
+      ? [summary.network]
+      : [],
+  );
+  if (outdated.length === 0) return null;
+  const from = new Set(outdated).size === 1 ? networkName(state, outdated[0]!) : "another network";
+  return (
+    <p className="text-xs text-foreground">
+      {outdated.length === 1
+        ? `1 open terminal still uses ${from}. Restart it from its tab.`
+        : `${outdated.length} open terminals still use ${from}. Restart them from their tabs.`}{" "}
+      Chats switch with your next message.
+    </p>
+  );
+}
+
 /** Codepit: which VPN each workspace uses, and the VPNs' connections and logins. */
 export function VpnTool(props: {
   readonly environmentId: EnvironmentId;
@@ -442,6 +455,7 @@ export function VpnTool(props: {
       )
     : undefined;
   const inherited = above === undefined ? state.defaultProfileId : above.profileId;
+  const usedHere = workspace ? vpnOf(state, workspace.cwd, workspace.cwd) : state.defaultProfileId;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-3">
@@ -460,20 +474,21 @@ export function VpnTool(props: {
               value={own === undefined ? INHERIT : (own.profileId ?? NONE)}
               profiles={state.profiles}
               inherited={nameOf(inherited)}
-              onPick={(use) => void assign(environmentId, { folder: workspace.cwd, use })}
+              onPick={(use) => void chooseVpn(environmentId, { folder: workspace.cwd, use })}
             />
           ) : null}
           <VpnPicker
             label="Default for everything else"
             value={state.defaultProfileId ?? NONE}
             profiles={state.profiles}
-            onPick={(use) => void assign(environmentId, { folder: null, use })}
+            onPick={(use) => void chooseVpn(environmentId, { folder: null, use })}
           />
           <p className="text-xs text-muted-foreground">
-            Applies to terminals, Claude sessions and previews opened from now on, and to Git
-            actions. They are offline while their VPN is. Other agents and Docker still use this
-            machine's own network.
+            {usedHere === null
+              ? "Everything here uses this machine's own network."
+              : `Everything here goes through ${nameOf(usedHere)}: terminals, chats, Git, databases and browser tabs. While it's off, they have no network. Docker containers still use this machine's own network.`}
           </p>
+          {workspace ? <OutdatedTerminals state={state} workspace={workspace} /> : null}
         </section>
       ) : null}
       <section className="flex flex-col gap-1">
@@ -509,6 +524,19 @@ export function VpnTool(props: {
                 environmentId={environmentId}
                 profile={profile}
                 canConnect={state.unavailable === null}
+                isUsed={
+                  profile.id === state.defaultProfileId ||
+                  state.folders.some(({ profileId }) => profileId === profile.id)
+                }
+                {...(workspace && profile.id !== usedHere
+                  ? {
+                      onUse: () =>
+                        void chooseVpn(environmentId, {
+                          folder: workspace.cwd,
+                          use: { kind: "profile", id: profile.id },
+                        }),
+                    }
+                  : {})}
               />
             ))}
           </ul>

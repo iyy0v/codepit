@@ -391,6 +391,8 @@ export const TerminalSummary = Schema.Struct({
   hasRunningSubprocess: Schema.Boolean,
   label: Schema.String.check(Schema.isMaxLength(128)),
   updatedAt: Schema.String,
+  /** Codepit: the VPN profile its shell started on, or null for the host's own network. */
+  network: Schema.optionalKey(Schema.NullOr(Schema.String)),
 });
 export type TerminalSummary = typeof TerminalSummary.Type;
 

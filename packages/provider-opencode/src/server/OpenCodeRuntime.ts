@@ -341,6 +341,8 @@ export class OpenCodeRuntime extends Context.Service<
     readonly startOpenCodeServerProcess: (input: {
       readonly binaryPath: string;
       readonly directory: string;
+      /** The folder whose VPN the server runs on; left out, it uses the host's network. */
+      readonly networkDirectory?: string;
       readonly serverPassword?: string;
       readonly environment?: NodeJS.ProcessEnv;
       readonly port?: number;
@@ -351,6 +353,7 @@ export class OpenCodeRuntime extends Context.Service<
     readonly connectToOpenCodeServer: (input: {
       readonly binaryPath: string;
       readonly directory: string;
+      readonly networkDirectory?: string;
       readonly serverUrl?: string | null;
       readonly serverPassword?: string;
       readonly environment?: NodeJS.ProcessEnv;
@@ -652,6 +655,7 @@ const makeOpenCodeRuntime = Effect.gen(function* () {
       command: input.binaryPath,
       args,
       name: "opencode",
+      cwd: input.networkDirectory,
       env: input.environment,
       shared: true,
     });
@@ -887,6 +891,7 @@ const makeOpenCodeRuntime = Effect.gen(function* () {
     return startOpenCodeServerProcess({
       binaryPath: input.binaryPath,
       directory: input.directory,
+      ...(input.networkDirectory !== undefined ? { networkDirectory: input.networkDirectory } : {}),
       ...(input.serverPassword !== undefined ? { serverPassword: input.serverPassword } : {}),
       ...(input.environment !== undefined ? { environment: input.environment } : {}),
       ...(input.port !== undefined ? { port: input.port } : {}),

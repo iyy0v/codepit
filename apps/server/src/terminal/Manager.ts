@@ -348,6 +348,8 @@ interface TerminalSessionState {
   threadId: string;
   terminalId: string;
   cwd: string;
+  /** The VPN its shell runs on, null for the host's network; unset before a shell starts. */
+  network?: string | null;
   worktreePath: string | null;
   status: TerminalSessionStatus;
   pid: number | null;
@@ -604,6 +606,7 @@ function summary(session: TerminalSessionState): TerminalSummary {
     hasRunningSubprocess: session.hasRunningSubprocess,
     label: terminalWireLabel(session),
     updatedAt: session.updatedAt,
+    ...(session.network === undefined ? {} : { network: session.network }),
   };
 }
 
@@ -3572,6 +3575,7 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
       );
     }
 
+    session.network = yield* agentScope.networkOf(session.cwd);
     const launch = yield* agentScope
       .wrap({
         command: lookup.success,

@@ -17,6 +17,7 @@ import { compareSemverVersions, parseSemver } from "@codepit/shared/semver";
 
 import { resolveAttachmentPath } from "../attachmentStore.ts";
 import * as ServerConfig from "../config.ts";
+import { AgentNetwork } from "../process/agentNetwork.ts";
 import { expandHomePath } from "@codepit/provider-core/server/pathExpansion";
 import {
   codexExecLaunchArgs,
@@ -106,6 +107,7 @@ export const makeCodexTextGeneration = Effect.fn("makeCodexTextGeneration")(func
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const commandSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const network = yield* AgentNetwork;
   const serverConfig = yield* Effect.service(ServerConfig.ServerConfig);
   const resolvedEnvironment = environment ?? process.env;
 
@@ -393,7 +395,12 @@ export const makeCodexTextGeneration = Effect.fn("makeCodexTextGeneration")(func
         ],
         { env: effectiveEnvironment },
       );
-      const command = ChildProcess.make(spawnCommand.command, spawnCommand.args, {
+      const launch = yield* network
+        .reach(cwd, spawnCommand, { connect: true })
+        .pipe(
+          Effect.mapError((cause) => normalizeCliError("codex", operation, cause, cause.detail)),
+        );
+      const command = ChildProcess.make(launch.command, launch.args, {
         env,
         cwd,
         shell: spawnCommand.shell,

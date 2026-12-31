@@ -29,6 +29,8 @@ export interface AgentScopeShape {
     /** Serves several threads, so none of them can force-stop it or be charged its memory. */
     readonly shared?: boolean | undefined;
   }) => Effect.Effect<AgentScopeCommand>;
+  /** Codepit: identifies the VPN `wrap` puts a folder's commands on; null is the host's network. */
+  readonly networkOf: (cwd: string) => Effect.Effect<string | null>;
   readonly oomKilled: (threadId: string) => Effect.Effect<boolean>;
   /**
    * Reaps processes left after the owning agent exits, including setsid
@@ -147,6 +149,7 @@ export interface AgentScopeCommand {
 export const AgentScope = Context.Reference<AgentScopeShape>("@codepit/shared/AgentScope", {
   defaultValue: () => ({
     wrap: ({ command, args }) => Effect.succeed({ command, args }),
+    networkOf: () => Effect.succeed(null),
     oomKilled: () => Effect.succeed(false),
     stop: () => Effect.void,
     hold: () => Effect.void,

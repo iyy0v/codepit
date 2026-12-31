@@ -2,6 +2,7 @@ import { CodepitHostError, type CodepitListeningPort } from "@codepit/contracts/
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 
+import type { NetworkedCommand } from "../process/agentNetwork.ts";
 import * as ProcessRunner from "../processRunner.ts";
 
 interface ParsedSocket {
@@ -33,22 +34,43 @@ export function parseSsListening(stdout: string): ReadonlyArray<ParsedSocket> {
   });
 }
 
-export const listListeningPorts = Effect.fn("Codepit.listListeningPorts")(function* () {
+/** What carries ports between a VPN's network and the host; its vector builds have a suffix. */
+const isRelay = ({ command }: ParsedSocket) => command !== null && /^pasta(\.|$)/.test(command);
+
+export const listListeningPorts = Effect.fn("Codepit.listListeningPorts")(function* (
+  insideEach: (command: NetworkedCommand) => Effect.Effect<ReadonlyArray<NetworkedCommand>>,
+) {
   const runner = yield* ProcessRunner.ProcessRunner;
   const fileSystem = yield* FileSystem.FileSystem;
-  const output = yield* runner
-    .run({
-      command: "ss",
-      args: ["-H", "-ltnp"],
+  const list = { command: "ss", args: ["-H", "-ltnp"] };
+  const run = (command: NetworkedCommand) =>
+    runner.run({
+      ...command,
       timeout: "10 seconds",
       maxOutputBytes: 1024 * 1024,
       outputMode: "truncate",
-    })
-    .pipe(
-      Effect.mapError(
-        (error) => new CodepitHostError({ operation: "list ports", detail: error.message }),
+    });
+  const [output, inside] = yield* Effect.all(
+    [
+      run(list).pipe(
+        Effect.mapError(
+          (error) => new CodepitHostError({ operation: "list ports", detail: error.message }),
+        ),
       ),
-    );
+      Effect.flatMap(insideEach(list), (commands) =>
+        Effect.forEach(
+          commands,
+          (command) =>
+            run(command).pipe(
+              Effect.map(({ stdout }) => stdout),
+              Effect.orElseSucceed(() => ""),
+            ),
+          { concurrency: "unbounded" },
+        ),
+      ),
+    ],
+    { concurrency: 2 },
+  );
   if (output.code !== 0) {
     return {
       available: false,
@@ -57,7 +79,10 @@ export const listListeningPorts = Effect.fn("Codepit.listListeningPorts")(functi
     };
   }
   const ports: CodepitListeningPort[] = [];
-  for (const socket of parseSsListening(output.stdout)) {
+  const sockets = [output.stdout, ...inside]
+    .flatMap(parseSsListening)
+    .filter((socket) => !isRelay(socket));
+  for (const socket of sockets) {
     const cwd =
       socket.pid === null
         ? null

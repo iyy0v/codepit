@@ -294,6 +294,7 @@ describe("CursorAgentSdkProcessRunner", () => {
             Effect.provideService(AgentScope, {
               wrap: ({ command, args, name }) =>
                 Effect.succeed({ command, args, unit: `unit-${name}` }),
+              networkOf: () => Effect.succeed(null),
               oomKilled: () => Effect.succeed(false),
               stop: (unit) =>
                 Effect.sync(() => {

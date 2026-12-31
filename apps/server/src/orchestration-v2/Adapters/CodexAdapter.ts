@@ -2157,6 +2157,8 @@ export const makeCodexAppServerSpawnCommand = Effect.fn(
   readonly command: string;
   readonly args: ReadonlyArray<string>;
   readonly cwd?: string | undefined;
+  /** The folder whose VPN it runs on. One app-server serves only threads that share a VPN. */
+  readonly networkCwd?: string | undefined;
   readonly env?: NodeJS.ProcessEnv | undefined;
   readonly extendEnv?: boolean | undefined;
   readonly threadId?: string | undefined;
@@ -2166,6 +2168,7 @@ export const makeCodexAppServerSpawnCommand = Effect.fn(
     args: input.args,
     name: "codex",
     threadId: input.threadId,
+    cwd: input.networkCwd,
     env: input.env,
     shared: true,
   });
@@ -2455,6 +2458,7 @@ export const openCodexAppServerClient: (
   const { command, unit } = yield* makeCodexAppServerSpawnCommand({
     command: binaryPath,
     args,
+    networkCwd: input.runtimePolicy.cwd ?? undefined,
     env: environment,
     threadId: input.threadId,
   }).pipe(Effect.provideService(AgentScope, agentScope));
