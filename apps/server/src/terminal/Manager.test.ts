@@ -897,6 +897,22 @@ it.layer(
     }),
   );
 
+  // On a DA2 reply of "1;", ble.sh leaves modifyOtherKeys on for the programs it starts, so nano never
+  // sees Ctrl+X.
+  it.effect("does not identify as VTE to the shell", () =>
+    Effect.gen(function* () {
+      const { manager, ptyAdapter } = yield* createManager();
+      const input = openInput();
+      yield* manager.open(input);
+      yield* manager.write({
+        threadId: input.threadId,
+        terminalId: input.terminalId,
+        data: "\x1b[?62;22c\x1b[>1;0;0c",
+      });
+      expect(ptyAdapter.processes[0]!.writes).toEqual(["\x1b[?62;22c\x1b[>0;276;0c"]);
+    }),
+  );
+
   it.effect.each(["complete", "abort", "timeout", "close"] as const)(
     "releases pending terminal input after paste %s",
     (interruption) =>

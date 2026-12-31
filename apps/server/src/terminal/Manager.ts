@@ -1507,6 +1507,11 @@ function executedCsiControls(input: string, contentStart: number, cursor: number
   return input.slice(contentStart, cursor).replace(/[^\x00-\x0f]+/g, "");
 }
 
+// ble.sh takes a DA2 reply of "1;" for VTE and stops resetting modifyOtherKeys, which leaves Ctrl
+// keys as CSI 27 sequences in every program it starts. TERM is xterm-256color, so answer as xterm.js.
+const GHOSTTY_DA2_REPLY = "\x1b[>1;0;0c";
+const XTERM_JS_DA2_REPLY = "\x1b[>0;276;0c";
+
 function shouldStripCsiSequence(body: string, finalByte: string): boolean {
   if (finalByte === "n") {
     return true;
@@ -4776,7 +4781,9 @@ export const makeWithOptions = Effect.fn("TerminalManager.makeWithOptions")(func
       Effect.try({
         try: () => {
           session.inputCount += 1;
-          process.write(PtyAdapter.ptyInput(data, binary));
+          process.write(
+            PtyAdapter.ptyInput(data.replaceAll(GHOSTTY_DA2_REPLY, XTERM_JS_DA2_REPLY), binary),
+          );
         },
         catch: writeError,
       });
