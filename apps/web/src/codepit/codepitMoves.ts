@@ -41,18 +41,56 @@ export function moveTool(
   return insertBeside(rest, { id: tool }, beside).map(({ id }) => id);
 }
 
-export function moveTopic(
-  topics: ReadonlyArray<CodepitTopic>,
-  topicId: string,
-  beside: Beside,
-): ReadonlyArray<CodepitTopic> {
-  const topic = topics.find((candidate) => candidate.id === topicId);
-  if (!topic || beside.id === topicId) return topics;
+/** What the sidebar lists: topics and loose workspaces share one order, `sidebarOrder`. */
+export interface SidebarLayout {
+  readonly topics: ReadonlyArray<CodepitTopic>;
+  readonly workspaces: ReadonlyArray<CodepitWorkspace>;
+  readonly sidebarOrder: ReadonlyArray<string>;
+}
+
+/** Ids of the topics and loose workspaces from top to bottom; ones never arranged come last. */
+export function sidebarRows(layout: SidebarLayout): ReadonlyArray<string> {
+  const all = new Set([
+    ...layout.workspaces.filter(({ topicId }) => topicId === null).map(({ id }) => id),
+    ...layout.topics.map(({ id }) => id),
+  ]);
+  return [...new Set([...layout.sidebarOrder.filter((id) => all.has(id)), ...all])];
+}
+
+function placeRow(layout: SidebarLayout, id: string, beside: Beside | null) {
+  const rest = sidebarRows(layout).filter((row) => row !== id);
   return insertBeside(
-    topics.filter((candidate) => candidate !== topic),
-    topic,
+    rest.map((row) => ({ id: row })),
+    { id },
     beside,
-  );
+  ).map((row) => row.id);
+}
+
+export function moveTopic(layout: SidebarLayout, topicId: string, beside: Beside): SidebarLayout {
+  if (beside.id === topicId || !layout.topics.some(({ id }) => id === topicId)) return layout;
+  const sidebarOrder = placeRow(layout, topicId, beside);
+  return {
+    workspaces: layout.workspaces,
+    // Menus list the topics in this order.
+    topics: layout.topics.toSorted(
+      (a, b) => sidebarOrder.indexOf(a.id) - sidebarOrder.indexOf(b.id),
+    ),
+    sidebarOrder,
+  };
+}
+
+/** Removes a topic; its workspaces take its place in the sidebar. */
+export function withoutTopic(layout: SidebarLayout, topicId: string): SidebarLayout {
+  const members = layout.workspaces.filter((workspace) => workspace.topicId === topicId);
+  return {
+    topics: layout.topics.filter((topic) => topic.id !== topicId),
+    workspaces: layout.workspaces.map((workspace) =>
+      workspace.topicId === topicId ? { ...workspace, topicId: null } : workspace,
+    ),
+    sidebarOrder: sidebarRows(layout).flatMap((id) =>
+      id === topicId ? members.map((workspace) => workspace.id) : [id],
+    ),
+  };
 }
 
 /** The workspace without one tab; the tab that takes its place becomes the active one. */
@@ -79,21 +117,34 @@ export function canMoveTab(tab: CodepitTab, from: CodepitWorkspace, to: CodepitW
   return tab.kind === "agent" || from.environmentId === to.environmentId;
 }
 
-/** Topics show their workspaces in list order, so one list holds the order of every topic. */
+/**
+ * Topics show their workspaces in list order. Outside every topic, the workspace goes in the
+ * sidebar's own order, where `beside` can be a topic too.
+ */
 export function moveWorkspace(
-  workspaces: ReadonlyArray<CodepitWorkspace>,
+  layout: SidebarLayout,
   workspaceId: string,
   topicId: string | null,
   beside: Beside | null,
-): ReadonlyArray<CodepitWorkspace> {
+): SidebarLayout {
+  const { topics, workspaces } = layout;
   const workspace = workspaces.find((candidate) => candidate.id === workspaceId);
-  if (!workspace || beside?.id === workspaceId) return workspaces;
-  if (beside === null && workspace.topicId === topicId) return workspaces;
-  return insertBeside(
-    workspaces.filter((candidate) => candidate !== workspace),
-    { ...workspace, topicId },
-    beside,
-  );
+  if (!workspace || beside?.id === workspaceId) return layout;
+  if (beside === null && workspace.topicId === topicId) return layout;
+  const moved = { ...workspace, topicId };
+  if (topicId === null) {
+    return {
+      topics,
+      workspaces: workspaces.map((candidate) => (candidate === workspace ? moved : candidate)),
+      sidebarOrder: placeRow(layout, workspaceId, beside),
+    };
+  }
+  const rest = workspaces.filter((candidate) => candidate !== workspace);
+  return {
+    topics,
+    workspaces: insertBeside(rest, moved, beside),
+    sidebarOrder: sidebarRows(layout).filter((id) => id !== workspaceId),
+  };
 }
 
 export function moveTab(

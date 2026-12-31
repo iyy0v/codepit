@@ -5,7 +5,14 @@ import { createJSONStorage, persist } from "zustand/middleware";
 
 import { resolveStorage } from "../lib/storage";
 import { randomUUID } from "../lib/utils";
-import { moveTab, moveTopic, moveWorkspace, withoutTab, type Beside } from "./codepitMoves";
+import {
+  moveTab,
+  moveTopic,
+  moveWorkspace,
+  withoutTab,
+  withoutTopic,
+  type Beside,
+} from "./codepitMoves";
 
 /**
  * Codepit: topics hold workspaces, and a workspace holds tabs. An agent tab is an ordinary
@@ -116,6 +123,8 @@ export interface CodepitTopic {
 interface CodepitState {
   readonly topics: ReadonlyArray<CodepitTopic>;
   readonly workspaces: ReadonlyArray<CodepitWorkspace>;
+  /** Topics and loose workspaces as the user arranged them; empty until they do. */
+  readonly sidebarOrder: ReadonlyArray<string>;
   readonly activeWorkspaceId: string | null;
   /** The tool shown in the right panel; null when the panel is closed. */
   readonly activeTool: CodepitToolId | null;
@@ -161,7 +170,7 @@ interface CodepitState {
   /** Adds a whole workspace at once (imports), without making it active. */
   readonly importWorkspace: (workspace: CodepitWorkspace) => void;
   readonly renameWorkspace: (workspaceId: string, name: string) => void;
-  /** Puts the workspace in a topic, next to another workspace or last. */
+  /** Puts the workspace in a topic, or outside them all; next to another row or last. */
   readonly moveWorkspace: (
     workspaceId: string,
     topicId: string | null,
@@ -214,6 +223,7 @@ export const useCodepitStore = create<CodepitState>()(
     (set) => ({
       topics: [],
       workspaces: [],
+      sidebarOrder: [],
       activeWorkspaceId: null,
       activeTool: null,
       toolPanelWidth: 360,
@@ -240,22 +250,14 @@ export const useCodepitStore = create<CodepitState>()(
         set((state) => ({
           topics: state.topics.map((topic) => (topic.id === topicId ? { ...topic, name } : topic)),
         })),
-      removeTopic: (topicId) =>
-        set((state) => ({
-          topics: state.topics.filter((topic) => topic.id !== topicId),
-          // Workspaces stay; they move to the ungrouped list.
-          workspaces: state.workspaces.map((workspace) =>
-            workspace.topicId === topicId ? { ...workspace, topicId: null } : workspace,
-          ),
-        })),
+      removeTopic: (topicId) => set((state) => withoutTopic(state, topicId)),
       toggleTopic: (topicId) =>
         set((state) => ({
           topics: state.topics.map((topic) =>
             topic.id === topicId ? { ...topic, collapsed: !topic.collapsed } : topic,
           ),
         })),
-      moveTopic: (topicId, beside) =>
-        set((state) => ({ topics: moveTopic(state.topics, topicId, beside) })),
+      moveTopic: (topicId, beside) => set((state) => moveTopic(state, topicId, beside)),
 
       addWorkspace: (input) => {
         const id = randomUUID();
@@ -286,9 +288,7 @@ export const useCodepitStore = create<CodepitState>()(
           })),
         })),
       moveWorkspace: (workspaceId, topicId, beside = null) =>
-        set((state) => ({
-          workspaces: moveWorkspace(state.workspaces, workspaceId, topicId, beside),
-        })),
+        set((state) => moveWorkspace(state, workspaceId, topicId, beside)),
       removeWorkspace: (workspaceId) =>
         set((state) => ({
           workspaces: state.workspaces.filter((workspace) => workspace.id !== workspaceId),

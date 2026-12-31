@@ -1,8 +1,20 @@
 import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
 import { describe, expect, it } from "vite-plus/test";
 
-import { moveTab, moveWorkspace, orderedTools } from "./codepitMoves";
-import { terminalOwnerId, type CodepitTerminalTab, type CodepitWorkspace } from "./codepitStore";
+import {
+  moveTab,
+  moveTopic,
+  moveWorkspace,
+  orderedTools,
+  sidebarRows,
+  withoutTopic,
+} from "./codepitMoves";
+import {
+  terminalOwnerId,
+  type CodepitTerminalTab,
+  type CodepitTopic,
+  type CodepitWorkspace,
+} from "./codepitStore";
 
 const terminal = (id: string): CodepitTerminalTab => ({
   id,
@@ -29,6 +41,8 @@ const workspace = (
   createdAt: "",
   ...patch,
 });
+
+const topic = (id: string): CodepitTopic => ({ id, name: id, collapsed: false });
 
 describe("moveTab", () => {
   it("keeps a moved terminal on its running shell and folder, however often it moves", () => {
@@ -69,12 +83,31 @@ it("moves a workspace into the topic of the one it lands beside", () => {
     workspace("b", [], { topicId: "t" }),
     workspace("c", [], { topicId: "t" }),
   ];
-  const moved = moveWorkspace(start, "a", "t", { id: "b", place: "after" });
-  expect(moved.map((each) => [each.id, each.topicId])).toEqual([
+  const layout = { topics: [topic("t")], workspaces: start, sidebarOrder: [] };
+  const moved = moveWorkspace(layout, "a", "t", { id: "b", place: "after" });
+  expect(moved.workspaces.map((each) => [each.id, each.topicId])).toEqual([
     ["b", "t"],
     ["a", "t"],
     ["c", "t"],
   ]);
+});
+
+it("lists topics and loose workspaces in one order", () => {
+  const start = {
+    topics: [topic("t"), topic("u")],
+    workspaces: [workspace("a"), workspace("b"), workspace("c", [], { topicId: "t" })],
+    sidebarOrder: [],
+  };
+  expect(sidebarRows(start)).toEqual(["a", "b", "t", "u"]);
+  const between = moveTopic(start, "t", { id: "a", place: "after" });
+  expect(sidebarRows(between)).toEqual(["a", "t", "b", "u"]);
+  const last = moveWorkspace(between, "a", null, { id: "u", place: "after" });
+  expect(sidebarRows(last)).toEqual(["t", "b", "u", "a"]);
+  const out = moveWorkspace(last, "c", null, { id: "t", place: "before" });
+  expect(sidebarRows(out)).toEqual(["c", "t", "b", "u", "a"]);
+  expect(sidebarRows(withoutTopic(last, "t"))).toEqual(["c", "b", "u", "a"]);
+  const added = { ...last, workspaces: [...last.workspaces, workspace("new")] };
+  expect(sidebarRows(added)).toEqual(["t", "b", "u", "a", "new"]);
 });
 
 it("keeps the arranged rail when a tool is added to it or gone from it", () => {

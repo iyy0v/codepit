@@ -3,7 +3,7 @@ import type { DragEvent } from "react";
 import { create } from "zustand";
 
 import { cn } from "../lib/utils";
-import { canMoveTab, type Beside } from "./codepitMoves";
+import { canMoveTab, sidebarRows, type Beside } from "./codepitMoves";
 import { openCodepitTab } from "./codepitNavigation";
 import { readCodepitState } from "./codepitStore";
 
@@ -19,7 +19,6 @@ type DragItem = {
 
 interface DropTarget {
   readonly kind: "workspace" | "tab" | "topic" | "tool";
-  /** Empty for the workspaces outside every topic. */
   readonly id: string;
   readonly place: "before" | "after" | "into";
 }
@@ -55,39 +54,49 @@ export function dragSource(kind: DragItem["kind"], id: string, enabled = true) {
   };
 }
 
+/** "end" is the space below the sidebar's last row. */
+type DropZoneKind = DropTarget["kind"] | "end";
+
 /** Marks an element as a place to drop on. */
-export const dropZone = (kind: DropTarget["kind"], id: string) => ({
+export const dropZone = (kind: DropZoneKind, id: string) => ({
   "data-codepit-drop": kind,
   "data-codepit-drop-id": id,
 });
 
+/** Whether a topic shows workspaces under its heading. */
+function isTopicOpen(topicId: string) {
+  const { topics, workspaces } = readCodepitState();
+  return (
+    topics.some((topic) => topic.id === topicId && !topic.collapsed) &&
+    workspaces.some((workspace) => workspace.topicId === topicId && !workspace.archivedAt)
+  );
+}
+
+/** Below the last topic or loose workspace on screen. */
+function endTarget(): DropTarget | null {
+  const state = readCodepitState();
+  const shown = sidebarRows(state).filter(
+    (id) => !state.workspaces.some((workspace) => workspace.id === id && workspace.archivedAt),
+  );
+  const id = shown.at(-1);
+  if (id === undefined) return null;
+  const kind = state.topics.some((topic) => topic.id === id) ? "topic" : "workspace";
+  return { kind, id, place: "after" };
+}
+
 /** Where a dragged topic lands: a topic's rows all count as that topic, so it never splits one. */
 function topicTargetAt(
-  topicId: string,
   kind: DropTarget["kind"],
   id: string,
   place: "before" | "after",
 ): DropTarget | null {
-  const { topics, workspaces } = readCodepitState();
-  if (kind === "topic") {
-    if (id === topicId) return null;
-    const open =
-      topics.some((topic) => topic.id === id && !topic.collapsed) &&
-      workspaces.some((workspace) => workspace.topicId === id && !workspace.archivedAt);
-    return { kind, id, place: open ? "before" : place };
-  }
-  const over = workspaces.find((workspace) =>
+  if (kind === "topic") return { kind, id, place: isTopicOpen(id) ? "before" : place };
+  const over = readCodepitState().workspaces.find((workspace) =>
     kind === "tab" ? workspace.tabs.some((tab) => tab.id === id) : workspace.id === id,
   );
   if (over === undefined) return null;
-  // Workspaces outside every topic stay above the first one.
-  const target: DropTarget | null =
-    over.topicId !== null
-      ? { kind: "topic", id: over.topicId, place: "after" }
-      : topics[0] !== undefined
-        ? { kind: "topic", id: topics[0].id, place: "before" }
-        : null;
-  return target?.id === topicId ? null : target;
+  if (over.topicId !== null) return { kind: "topic", id: over.topicId, place: "after" };
+  return { kind: "workspace", id: over.id, place: kind === "tab" ? "after" : place };
 }
 
 /** What the pointer is over: undefined between rows, null where the item can't go. */
@@ -100,7 +109,7 @@ function targetAt(
     event.target instanceof Element
       ? event.target.closest<HTMLElement>("[data-codepit-drop]")
       : null;
-  const kind = zone?.dataset.codepitDrop as DropTarget["kind"] | undefined;
+  const kind = zone?.dataset.codepitDrop as DropZoneKind | undefined;
   const id = zone?.dataset.codepitDropId;
   if (!zone || kind === undefined || id === undefined) return undefined;
   const rect = zone.getBoundingClientRect();
@@ -112,14 +121,23 @@ function targetAt(
   if (item.kind === "tool" || kind === "tool") {
     return item.kind === kind && id !== item.id ? { kind, id, place } : null;
   }
-  // The tab bar has no topics to order.
-  if (item.kind === "topic") return axis === "y" ? topicTargetAt(item.id, kind, id, place) : null;
+  if (kind === "end" || item.kind === "topic") {
+    // The tab bar has no topics to order, and a tab is always in a workspace.
+    if (axis === "x" || item.kind === "tab") return null;
+    const target = kind === "end" ? endTarget() : topicTargetAt(kind, id, place);
+    return target?.id === item.id ? null : target;
+  }
   const { workspaces } = readCodepitState();
   const holderOf = (tabId: string) =>
     workspaces.find((workspace) => workspace.tabs.some((tab) => tab.id === tabId));
 
   if (item.kind === "workspace") {
-    if (kind === "topic") return { kind, id, place: "into" };
+    if (kind === "topic") {
+      // The heading's edges are for a place next to the topic, the rest for one in it.
+      const part = (event.clientY - rect.top) / rect.height;
+      if (part < 1 / 3) return { kind, id, place: "before" };
+      return { kind, id, place: part > 2 / 3 && !isTopicOpen(id) ? "after" : "into" };
+    }
     // The open workspace's tabs are part of its row.
     const over = kind === "tab" ? holderOf(id)?.id : id;
     if (over === undefined || over === item.id) return null;
@@ -159,7 +177,9 @@ export function useDropArea(
     if (item.kind === "workspace") {
       const topicId =
         target.kind === "topic"
-          ? target.id || null
+          ? target.place === "into"
+            ? target.id
+            : null
           : (state.workspaces.find((workspace) => workspace.id === target.id)?.topicId ?? null);
       state.moveWorkspace(item.id, topicId, beside);
       return;
@@ -204,10 +224,6 @@ export function useDropArea(
 }
 
 export const useIsDragged = (id: string) => useDragStore((state) => state.item?.id === id);
-
-/** The workspace being dragged, if one is. */
-export const useDraggedWorkspaceId = () =>
-  useDragStore((state) => (state.item?.kind === "workspace" ? state.item.id : null));
 
 /** Where a drop on this element would land, while something is held over it. */
 export const useDropPlace = (kind: DropTarget["kind"], id: string) =>

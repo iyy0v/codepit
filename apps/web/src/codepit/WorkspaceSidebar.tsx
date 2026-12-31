@@ -54,7 +54,6 @@ import {
   dragSource,
   DropLine,
   dropZone,
-  useDraggedWorkspaceId,
   useDropArea,
   useDropPlace,
   useIsDragged,
@@ -74,6 +73,7 @@ import {
   type CodepitTopic,
   type CodepitWorkspace,
 } from "./codepitStore";
+import { sidebarRows } from "./codepitMoves";
 import { showContextMenu } from "./contextMenu";
 import { InlineRename } from "./InlineRename";
 import { useTabBranchFolder } from "./tabFolder";
@@ -146,6 +146,11 @@ function summarize(
     terminals: workspace.tabs.filter((tab) => tab.kind === "terminal").length,
   };
 }
+
+/** One entry of the sidebar's own list: a topic with its workspaces, or a loose workspace. */
+type SidebarRow =
+  | { readonly topic: CodepitTopic; readonly members: ReadonlyArray<WorkspaceSummary> }
+  | { readonly topic: null; readonly summary: WorkspaceSummary };
 
 function matchesQuery(summary: WorkspaceSummary, query: string) {
   const haystack = [
@@ -573,6 +578,8 @@ function TopicHeader(props: {
   readonly count: number;
   /** Just made, so it opens with its name ready to type. */
   readonly naming: boolean;
+  /** Its workspaces follow, and the line for a drop after the topic goes below them. */
+  readonly open: boolean;
   readonly onNewWorkspace: (topicId: string) => void;
 }) {
   const { topic } = props;
@@ -603,7 +610,7 @@ function TopicHeader(props: {
       {...dropZone("topic", topic.id)}
       onDoubleClick={() => setRenaming(true)}
     >
-      {dropPlace === "before" ? <DropLine axis="y" place="before" /> : null}
+      <DropLine axis="y" place={props.open && dropPlace === "after" ? null : dropPlace} />
       <CollapsibleSectionHeader
         expanded={!topic.collapsed}
         onClick={() => readCodepitState().toggleTopic(topic.id)}
@@ -635,28 +642,15 @@ function TopicHeader(props: {
   );
 }
 
-/** The line for a topic dropped after this one goes below its workspaces. */
-function TopicEnd({ topicId }: { readonly topicId: string }) {
-  if (useDropPlace("topic", topicId) !== "after") return null;
+/** Set in from the heading, so a loose workspace below the topic doesn't look like part of it. */
+function TopicWorkspaces(props: { readonly topicId: string; readonly children: ReactNode }) {
+  const dropPlace = useDropPlace("topic", props.topicId);
   return (
-    <li aria-hidden className="relative -mt-px h-0 list-none">
-      <DropLine axis="y" place="after" />
-    </li>
-  );
-}
-
-/** Shown while dragging when every workspace is in a topic, so one can still be taken out. */
-function NoTopicDropRow() {
-  const dropPlace = useDropPlace("topic", "");
-  return (
-    <li
-      className={cn(
-        "mx-0.5 flex h-8 list-none items-center justify-center rounded-md border border-dashed border-sidebar-border text-xs text-sidebar-muted-foreground",
-        dropPlace === "into" && DROP_INTO,
-      )}
-      {...dropZone("topic", "")}
-    >
-      No topic
+    <li className="relative list-none">
+      {dropPlace === "after" ? <DropLine axis="y" place="after" /> : null}
+      <ul className="ms-2.5 flex flex-col gap-px border-s border-sidebar-border ps-1">
+        {props.children}
+      </ul>
     </li>
   );
 }
@@ -732,6 +726,7 @@ export function WorkspaceSidebar() {
   const router = useRouter();
   const topics = useCodepitStore((state) => state.topics);
   const workspaces = useCodepitStore((state) => state.workspaces);
+  const sidebarOrder = useCodepitStore((state) => state.sidebarOrder);
   const activeWorkspaceId = useCodepitStore((state) => state.activeWorkspaceId);
   const routeTab = useRouteCodepitTab();
   const attention = useCodepitAttention(workspaces);
@@ -747,7 +742,6 @@ export function WorkspaceSidebar() {
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [namingTopicId, setNamingTopicId] = useState<string | null>(null);
   const dropArea = useDropArea("y", routeTab?.tab.id ?? null);
-  const draggedWorkspaceId = useDraggedWorkspaceId();
   useCodepitShortcuts(routeTab, attention);
   useHerdrAutoImport();
 
@@ -785,7 +779,16 @@ export function WorkspaceSidebar() {
   };
   const moveToNewTopic = (workspaceId: string) =>
     readCodepitState().moveWorkspace(workspaceId, addTopic());
-  const ungrouped = live.filter((summary) => summary.workspace.topicId === null);
+  const topicById = new Map(topics.map((topic) => [topic.id, topic]));
+  const liveById = new Map(live.map((summary) => [summary.workspace.id, summary]));
+  const rows = sidebarRows({ topics, workspaces, sidebarOrder }).flatMap((id): SidebarRow[] => {
+    const topic = topicById.get(id);
+    if (topic) {
+      return [{ topic, members: live.filter((summary) => summary.workspace.topicId === id) }];
+    }
+    const summary = liveById.get(id);
+    return summary ? [{ topic: null, summary }] : [];
+  });
 
   const renderWorkspace = (summary: WorkspaceSummary) => {
     const active = summary.workspace.id === currentWorkspaceId;
@@ -810,8 +813,7 @@ export function WorkspaceSidebar() {
     return (
       <>
         <CompactWorkspaceSidebar
-          live={live}
-          topics={topics}
+          rows={rows}
           currentWorkspaceId={currentWorkspaceId}
           routeTabId={routeTabId}
           onSearch={() => {
@@ -956,22 +958,29 @@ export function WorkspaceSidebar() {
                   ) : null}
                 </li>
               ) : null}
-              {draggedWorkspaceId !== null && ungrouped.length === 0 ? <NoTopicDropRow /> : null}
-              {ungrouped.flatMap(renderWorkspace)}
-              {topics.flatMap((topic) => {
-                const members = live.filter((summary) => summary.workspace.topicId === topic.id);
+              {rows.flatMap((row) => {
+                if (row.topic === null) return renderWorkspace(row.summary);
+                const { topic, members } = row;
+                const open = !topic.collapsed && members.length > 0;
                 return [
                   <TopicHeader
                     key={`topic:${topic.id}`}
                     topic={topic}
                     count={members.length}
                     naming={topic.id === namingTopicId}
+                    open={open}
                     onNewWorkspace={openDialog}
                   />,
-                  ...(topic.collapsed ? [] : members.flatMap(renderWorkspace)),
-                  <TopicEnd key={`topic:${topic.id}:end`} topicId={topic.id} />,
+                  open ? (
+                    <TopicWorkspaces key={`topic:${topic.id}:workspaces`} topicId={topic.id}>
+                      {members.flatMap(renderWorkspace)}
+                    </TopicWorkspaces>
+                  ) : null,
                 ];
               })}
+              {rows.length > 0 ? (
+                <li aria-hidden className="min-h-8 flex-1 list-none" {...dropZone("end", "")} />
+              ) : null}
               {archived.length > 0 ? (
                 <li className="relative mx-0.5 mt-auto h-8 list-none pt-2">
                   <CollapsibleSectionHeader
@@ -1065,8 +1074,7 @@ function CompactDragRow(props: {
 
 /** Codepit: the collapsed sidebar stays on screen as a column of workspace avatars. */
 function CompactWorkspaceSidebar(props: {
-  readonly live: ReadonlyArray<WorkspaceSummary>;
-  readonly topics: ReadonlyArray<CodepitTopic>;
+  readonly rows: ReadonlyArray<SidebarRow>;
   readonly currentWorkspaceId: string | null;
   readonly routeTabId: string | null;
   readonly onSearch: () => void;
@@ -1075,12 +1083,17 @@ function CompactWorkspaceSidebar(props: {
 }) {
   const router = useRouter();
   const dropArea = useDropArea("y", props.routeTabId);
-  const groups = [
-    props.live.filter((summary) => summary.workspace.topicId === null),
-    ...props.topics
-      .filter((topic) => !topic.collapsed)
-      .map((topic) => props.live.filter((summary) => summary.workspace.topicId === topic.id)),
-  ].filter((group) => group.length > 0);
+  const groups: WorkspaceSummary[][] = [];
+  for (const row of props.rows) {
+    const last = groups.at(-1);
+    if (row.topic !== null) {
+      if (!row.topic.collapsed && row.members.length > 0) groups.push([...row.members]);
+    } else if (last?.[0]?.workspace.topicId === null) {
+      last.push(row.summary);
+    } else {
+      groups.push([row.summary]);
+    }
+  }
   return (
     <div className="flex min-h-0 flex-1 flex-col items-center gap-1 py-2">
       <Link
