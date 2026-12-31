@@ -1,8 +1,11 @@
 import { scopeProjectRef, scopeThreadRef } from "@codepit/client-runtime/environment";
 import { NEW_PLAN_PROMPT } from "@codepit/shared/planRun";
+import type { ScopedThreadRef } from "@codepit/contracts/environment";
 import type { AnyRouter } from "@tanstack/react-router";
 
-import { DraftId, useComposerDraftStore } from "../composerDraftStore";
+import { hasPendingKeys } from "../components/chat/pendingKeys";
+import { countPreparingComposerImages } from "../components/chat/preparingComposerImages";
+import { composerDraftHasUserContent, DraftId, useComposerDraftStore } from "../composerDraftStore";
 import { createNewThreadHandler } from "../hooks/useHandleNewThread";
 import { randomUUID } from "../lib/utils";
 import { readThreadShell } from "../state/entities";
@@ -73,17 +76,70 @@ function withSharedNotes(workspace: CodepitWorkspace, prompt: string | undefined
   return prompt ? `${notes}\n---\n\n${prompt}` : `${notes}\n---\n\n`;
 }
 
+/** A chat written in but not sent is listed nowhere, so its tab is the only way back to it. */
+function hasUnsentContent({ draftId }: CodepitAgentTab) {
+  if (draftId === null) return false;
+  const id = DraftId.make(draftId);
+  const { getComposerDraft, getDraftSession } = useComposerDraftStore.getState();
+  return (
+    getDraftSession(id) !== null &&
+    (hasPendingKeys(id) ||
+      countPreparingComposerImages(id) > 0 ||
+      composerDraftHasUserContent(getComposerDraft(id)))
+  );
+}
+
+/**
+ * Shows another chat in an agent's tab, or goes to the tab that already has it. A tab with an
+ * unsent message keeps it, and the chat gets a tab of its own.
+ */
+export function openSessionInTab(
+  router: AnyRouter,
+  current: { readonly workspace: CodepitWorkspace; readonly tab: CodepitAgentTab },
+  threadRef: ScopedThreadRef,
+) {
+  const open = findAgentTab(readCodepitState().workspaces, { threadId: threadRef.threadId });
+  if (open !== null) {
+    openCodepitTab(router, open.workspace, open.tab);
+    return;
+  }
+  const session = { ...threadRef, draftId: null, title: undefined };
+  if (hasUnsentContent(current.tab)) {
+    const tab: CodepitAgentTab = { id: randomUUID(), kind: "agent", ...session };
+    readCodepitState().addTab(current.workspace.id, tab);
+    openCodepitTab(router, current.workspace, tab);
+    return;
+  }
+  readCodepitState().updateTab(current.workspace.id, current.tab.id, session);
+  openCodepitTab(router, current.workspace, { ...current.tab, ...session });
+}
+
 /** Opens a draft in the workspace's project and keeps it as a tab. */
 export async function addAgentTab(
   router: AnyRouter,
   workspace: CodepitWorkspace,
-  options?: { prompt?: string },
+  options?: {
+    prompt?: string;
+    /** An agent tab that shows the new chat, in place of a tab of its own. */
+    replaceTabId?: string;
+  },
 ): Promise<boolean> {
   if (workspace.projectId === null) return false;
   const prompt = withSharedNotes(workspace, options?.prompt);
+  // A new session in a tab goes on with the tab's branch.
+  const replaced = workspace.tabs.find((tab) => tab.id === options?.replaceTabId);
+  const shell =
+    replaced?.kind === "agent"
+      ? readThreadShell(scopeThreadRef(replaced.environmentId, replaced.threadId))
+      : null;
   const created = await createNewThreadHandler(router)(
     scopeProjectRef(workspace.environmentId, workspace.projectId),
-    prompt === undefined ? undefined : { prompt },
+    {
+      ...(prompt === undefined ? {} : { prompt }),
+      ...(shell?.worktreePath
+        ? { branch: shell.branch, worktreePath: shell.worktreePath, envMode: "worktree" as const }
+        : {}),
+    },
   );
   if (created === null) return false;
   // The project keeps one unsent draft, so a second "new agent" reopens the same one. It comes
@@ -96,13 +152,16 @@ export async function addAgentTab(
     readCodepitState().setActiveTab(workspace.id, existing.tab.id);
     return true;
   }
-  readCodepitState().addTab(workspace.id, {
-    id: randomUUID(),
-    kind: "agent",
+  const chat = {
     environmentId: workspace.environmentId,
     threadId: created.threadId,
     draftId: created.draftId,
-  });
+  };
+  if (options?.replaceTabId !== undefined) {
+    readCodepitState().updateTab(workspace.id, options.replaceTabId, { ...chat, title: undefined });
+    return true;
+  }
+  readCodepitState().addTab(workspace.id, { id: randomUUID(), kind: "agent", ...chat });
   return true;
 }
 
@@ -125,6 +184,8 @@ export function addTerminalTab(
     restore?: boolean;
     activate?: boolean;
     cwd?: string;
+    /** The branch `cwd` is the own folder of. */
+    branch?: string;
   },
 ) {
   const count = workspace.tabs.filter((tab) => tab.kind === "terminal").length;
@@ -135,6 +196,7 @@ export function addTerminalTab(
     title: options?.title ?? (count === 0 ? "Terminal" : `Terminal ${count + 1}`),
     ...(options?.startupCommand ? { startupCommand: options.startupCommand } : {}),
     ...(options?.cwd ? { cwd: options.cwd } : {}),
+    ...(options?.branch ? { branch: options.branch } : {}),
     ...(options?.restore && options.startupCommand
       ? { restoreCommand: options.startupCommand }
       : {}),

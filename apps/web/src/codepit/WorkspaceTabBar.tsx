@@ -4,6 +4,7 @@ import {
   BotIcon,
   Columns2Icon,
   DatabaseIcon,
+  FolderGit2Icon,
   PlusIcon,
   SquareTerminalIcon,
   XIcon,
@@ -13,6 +14,7 @@ import { useState } from "react";
 
 import { Button } from "../components/ui/button";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../components/ui/menu";
+import { observeResize } from "../lib/observeResize";
 import { cn } from "../lib/utils";
 import { COLLAPSED_SIDEBAR_TITLEBAR_INSET_CLASS } from "../workspaceTitlebar";
 import {
@@ -25,8 +27,22 @@ import {
 } from "./codepitDrag";
 import { addAgentTab, addPlanTab, addTerminalTab, openCodepitTab } from "./codepitNavigation";
 import { readCodepitState, type CodepitTab, type CodepitWorkspace } from "./codepitStore";
+import { showContextMenu } from "./contextMenu";
+import { InlineRename } from "./InlineRename";
+import { canRenameTab, tabTitle, useRenameTab } from "./tabNames";
 import { shellStatusPill, useAgentTabShell } from "./codepitStatus";
+import { useTabBranchFolder } from "./tabFolder";
 import type { RouteCodepitTab } from "./useRouteCodepitTab";
+
+/** Keeps the tab in view, also when it grows or a side panel makes the bar narrower. */
+const reveal = (node: HTMLElement | null) => {
+  if (node === null) return;
+  const show = () => node.scrollIntoView({ block: "nearest", inline: "nearest" });
+  const stops = [node, node.parentElement].flatMap((each) =>
+    each === null ? [] : [observeResize(each, show)],
+  );
+  return () => stops.forEach((stop) => stop());
+};
 
 function TabChip(props: {
   readonly workspace: CodepitWorkspace;
@@ -38,8 +54,13 @@ function TabChip(props: {
   const m = useMessages();
   const shell = useAgentTabShell(props.tab);
   const pill = props.tab.kind === "agent" ? shellStatusPill(shell) : null;
-  const title = props.tab.kind === "agent" ? (shell?.title ?? "New agent") : props.tab.title;
+  const title = tabTitle(props.tab, shell);
+  const branch = useTabBranchFolder(props.tab)?.branch ?? null;
+  const renameTab = useRenameTab();
   const [renaming, setRenaming] = useState(false);
+  const startRename = () => {
+    if (canRenameTab(props.tab)) setRenaming(true);
+  };
   const dragged = useIsDragged(props.tab.id);
   const dropPlace = useDropPlace("tab", props.tab.id);
 
@@ -55,6 +76,7 @@ function TabChip(props: {
 
   return (
     <div
+      ref={props.active ? reveal : undefined}
       role="tab"
       aria-selected={props.active}
       tabIndex={0}
@@ -64,13 +86,23 @@ function TabChip(props: {
       onAuxClick={(event) => {
         if (event.button === 1) close();
       }}
-      onDoubleClick={() => props.tab.kind !== "agent" && setRenaming(true)}
-      onKeyDown={(event) => {
-        if (event.key === "Enter") openCodepitTab(router, props.workspace, props.tab);
+      onDoubleClick={startRename}
+      onContextMenu={(event) => {
+        void showContextMenu(event, [
+          ...(canRenameTab(props.tab) ? [{ label: "Rename", run: startRename }] : []),
+          { label: "Close tab", run: close },
+        ]);
       }}
-      title={pill ? `${title} · ${m(pill.label)}` : title}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return;
+        if (event.key === "Enter") openCodepitTab(router, props.workspace, props.tab);
+        if (event.key === "F2") startRename();
+      }}
+      title={[title, branch && `separate folder on ${branch}`, pill ? m(pill.label) : null]
+        .filter(Boolean)
+        .join(" · ")}
       className={cn(
-        "group/tab relative flex h-7 max-w-52 min-w-24 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-transparent px-2 text-xs text-muted-foreground select-none hover:bg-accent hover:text-foreground",
+        "group/tab relative flex h-7 max-w-64 min-w-24 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-transparent px-2 text-xs text-muted-foreground select-none hover:bg-accent hover:text-foreground",
         props.active && "border-border bg-background text-foreground shadow-xs",
         props.split && "border-dashed border-border text-foreground",
         dragged && "opacity-50",
@@ -84,26 +116,28 @@ function TabChip(props: {
       ) : (
         <SquareTerminalIcon className="size-3.5 shrink-0" />
       )}
-      {renaming && props.tab.kind !== "agent" ? (
-        <input
-          autoFocus
-          defaultValue={props.tab.title}
-          className="min-w-0 flex-1 rounded-sm bg-background px-1 outline-1 outline-ring"
-          onClick={(event) => event.stopPropagation()}
-          onBlur={(event) => {
+      {renaming ? (
+        <InlineRename
+          className="text-xs"
+          value={title}
+          onDone={(next) => {
             setRenaming(false);
-            const next = event.target.value.trim();
-            if (next)
-              readCodepitState().updateTab(props.workspace.id, props.tab.id, { title: next });
-          }}
-          onKeyDown={(event) => {
-            event.stopPropagation();
-            if (event.key === "Enter" || event.key === "Escape") event.currentTarget.blur();
+            if (next) void renameTab(props.workspace.id, props.tab, next);
           }}
         />
       ) : (
         <span className="min-w-0 flex-1 truncate" dir="auto">
           {title}
+        </span>
+      )}
+      {branch === null || renaming ? null : (
+        <span
+          data-codepit-tab-branch=""
+          className="inline-flex max-w-24 shrink-0 items-center gap-0.5 text-2xs text-info-foreground"
+          dir="ltr"
+        >
+          <FolderGit2Icon className="size-3 shrink-0" />
+          <span className="truncate">{branch}</span>
         </span>
       )}
       {pill ? <span className={cn("size-1.5 shrink-0 rounded-full", pill.dotClass)} /> : null}
@@ -128,6 +162,7 @@ export function WorkspaceTabBar(props: {
 }) {
   const router = useRouter();
   const { workspace } = props.current;
+  const folder = useTabBranchFolder(props.current.tab);
   const dropArea = useDropArea("x", props.current.tab.id);
   // A split shows a terminal beside the current tab.
   const splitCandidate = workspace.tabs.find(
@@ -151,7 +186,10 @@ export function WorkspaceTabBar(props: {
       >
         {workspace.name}
       </span>
-      <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto" {...dropArea}>
+      <div
+        className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none]"
+        {...dropArea}
+      >
         {workspace.tabs.map((tab) => (
           <TabChip
             key={tab.id}
@@ -183,6 +221,19 @@ export function WorkspaceTabBar(props: {
             <MenuItem onClick={() => addTerminalTab(router, workspace)}>
               <SquareTerminalIcon /> Terminal
             </MenuItem>
+            {folder?.branch ? (
+              <MenuItem
+                onClick={() =>
+                  addTerminalTab(router, workspace, {
+                    cwd: folder.path,
+                    ...(folder.branch === null ? {} : { branch: folder.branch }),
+                  })
+                }
+              >
+                <SquareTerminalIcon />
+                <span className="max-w-56 truncate">Terminal on {folder.branch}</span>
+              </MenuItem>
+            ) : null}
           </MenuPopup>
         </Menu>
       </div>

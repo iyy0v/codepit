@@ -17,6 +17,7 @@ import {
   type DraftThreadState,
   useComposerDraftStore,
 } from "../composerDraftStore";
+import { keepsUnsentChat } from "../codepit/codepitStore";
 import { hasPendingKeys } from "../components/chat/pendingKeys";
 import { countPreparingComposerImages } from "../components/chat/preparingComposerImages";
 import { newDraftId, newThreadId } from "../lib/utils";
@@ -296,7 +297,9 @@ export function createNewThreadHandler(router: AnyRouter) {
       markPromotedDraftThreadByRef(storedDraftThreadRef);
     }
     const emptyStoredDraftThread =
-      reusableStoredDraftThread && !hasContent(reusableStoredDraftThread.draftId)
+      reusableStoredDraftThread &&
+      !hasContent(reusableStoredDraftThread.draftId) &&
+      !keepsUnsentChat(reusableStoredDraftThread.draftId, reusableStoredDraftThread)
         ? reusableStoredDraftThread
         : null;
     const latestActiveDraftThread: DraftThreadState | null = currentRouteTarget
@@ -387,7 +390,8 @@ export function createNewThreadHandler(router: AnyRouter) {
       // An open group draft stays that group's draft; an ordinary draft does not become one.
       latestActiveDraftThread.group?.id === group?.id &&
       latestActiveDraftThread.promotedTo == null &&
-      !hasContent(currentRouteTarget.draftId)
+      !hasContent(currentRouteTarget.draftId) &&
+      !keepsUnsentChat(currentRouteTarget.draftId, latestActiveDraftThread)
     ) {
       if (
         hasBranchOption ||

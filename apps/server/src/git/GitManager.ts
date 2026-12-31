@@ -83,6 +83,7 @@ import {
   limitCommandOutput,
   selectHistory,
 } from "@codepit/provider-core/server/handoffBudget";
+import { copyEnvFilesToWorktree } from "../codepit/envFiles.ts";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
 import {
   conventionalCommitsTextGenerationPolicy,
@@ -1174,6 +1175,12 @@ export const make = Effect.gen(function* () {
       ...options,
       submodules,
     });
+    yield* copyEnvFilesToWorktree(input.cwd, result.worktree.path).pipe(
+      Effect.provideService(FileSystem.FileSystem, fileSystem),
+      Effect.provideService(Path.Path, path),
+      Effect.provideService(GitVcsDriver.GitVcsDriver, gitCore),
+      Effect.ignoreCause({ log: true }),
+    );
     if (input.newRefName && input.baseRefName) {
       yield* shareBranchBase(input.cwd, input.newRefName);
     }

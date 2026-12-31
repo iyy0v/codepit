@@ -49,7 +49,8 @@ export function composerShortcutCommands(
     "composer.mode": openControl(composerRef, "composer.mode"),
     "composer.workspace": openControl(composerRef, "composer.workspace"),
     "composer.branch": ({ event }) => {
-      if (!event.repeat) branchToolbarRef.current?.openBranchPicker();
+      if (event.repeat || branchToolbarRef.current?.openBranchPicker()) return;
+      composerRef.current?.openControl("composer.branch");
     },
     "composer.previousWorktree": ({ event }) => {
       if (!event.repeat) branchToolbarRef.current?.usePreviousWorktree();

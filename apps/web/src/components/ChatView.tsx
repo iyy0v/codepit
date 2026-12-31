@@ -4192,6 +4192,11 @@ export default function ChatView(props: ChatViewProps) {
   // buttons move into the tab bar.
   const codepitToolbarSlot = codepitFrame !== null && !embedded ? codepitFrame.toolbarSlot : null;
   const codepitFramed = codepitFrame !== null && !embedded;
+  // The composer's own branch selector covers all but the options of a branch still to be made.
+  const branchPickedInComposer =
+    codepitFramed &&
+    isGitRepo &&
+    !(envMode === "worktree" && (activeThread?.worktreePath ?? null) === null);
 
   const content = (
     <div
@@ -4743,7 +4748,7 @@ export default function ChatView(props: ChatViewProps) {
                                   projectId={activeThread.projectId}
                                   worktreePath={activeThread.worktreePath}
                                   isServerThread={isServerThread}
-                                  showGitControls={workspaceModesOffered}
+                                  showGitControls={workspaceModesOffered && !branchPickedInComposer}
                                   showBranchControls={isGitRepo}
                                   {...(routeKind === "draft" && draftId ? { draftId } : {})}
                                   onEnvModeChange={onEnvModeChangeStable}

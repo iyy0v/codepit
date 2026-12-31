@@ -89,11 +89,16 @@ export function measureRestingComposerControls(
   const separatorAndGapWidth = separatorWidth > 0 ? separatorWidth + gap : 0;
   const blocks = Array.from(controls.querySelectorAll<HTMLElement>("[data-resting-block]"));
   const widths = blocks.map(controlBlockWidths);
+  // Always shown beside the picker. They are left out of the minimum, which hides every control.
+  const pinned = Array.from(controls.querySelectorAll<HTMLElement>("[data-composer-pinned]"))
+    .map(elementOuterWidth)
+    .reduce((sum, width) => (width === 0 ? sum : sum + width + gap), 0);
   return {
     gap,
     naturalFixedWidth:
       (picker ? providerModelPickerNaturalWidth(picker) : elementOuterWidth(leadingControl)) +
-      separatorAndGapWidth,
+      separatorAndGapWidth +
+      pinned,
     minimumFixedWidth:
       (picker ? providerModelPickerMinimumWidth(picker) : elementOuterWidth(leadingControl)) +
       separatorAndGapWidth,

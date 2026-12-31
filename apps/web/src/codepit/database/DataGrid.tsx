@@ -13,7 +13,7 @@ import {
 import { writeTextToClipboard } from "../../hooks/useCopyToClipboard";
 import { observeResize } from "../../lib/observeResize";
 import { cn } from "../../lib/utils";
-import { showDatabaseMenu } from "./databaseChat";
+import { showContextMenu } from "../contextMenu";
 import type { GridBox } from "./databaseReferences";
 
 /**
@@ -275,7 +275,7 @@ export function DataGrid(props: {
     const some = area.right - area.left + 1;
     const point = { top: cell.row, bottom: cell.row, left: cell.column, right: cell.column };
     const partly = (many > 1 || some > 1) && some < columns.length;
-    void showDatabaseMenu(event, [
+    void showContextMenu(event, [
       ...(onPick === undefined
         ? []
         : [
@@ -351,7 +351,7 @@ export function DataGrid(props: {
                   const { onPick } = props;
                   if (onPick === undefined) return;
                   const whole = { top: 0, bottom: rows.length - 1, left: index, right: index };
-                  void showDatabaseMenu(event, [
+                  void showContextMenu(event, [
                     {
                       label: `Add column ${column.name} to chat`,
                       run: () => onPick("column", whole),

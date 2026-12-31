@@ -20,6 +20,8 @@ export interface CodepitAgentTab {
   readonly threadId: ThreadId;
   /** Set until the draft is sent; the tab then opens the server thread. */
   readonly draftId: string | null;
+  /** A name given before the chat was sent; the thread's own title takes over from then on. */
+  readonly title?: string | undefined;
 }
 
 export interface CodepitTerminalTab {
@@ -33,6 +35,8 @@ export interface CodepitTerminalTab {
   readonly startupCommand?: string | undefined;
   /** Where the shell starts; the workspace folder when unset. */
   readonly cwd?: string | undefined;
+  /** Set when `cwd` is a branch's own folder: the branch it was opened for. */
+  readonly branch?: string | undefined;
   /** Typed into the shell when Codepit starts and the shell is idle, to bring a dev server back. */
   readonly restoreCommand?: string | undefined;
 }
@@ -60,6 +64,9 @@ export interface CodepitDatabaseTab {
 }
 
 export type CodepitTab = CodepitAgentTab | CodepitTerminalTab | CodepitDatabaseTab;
+
+/** What a chat does when another agent is already working in the main folder. */
+export type SharedFolderRule = "ask" | "separate" | "share";
 
 /** Classic: edge-to-edge panes. Cards: every region floats as a rounded card. */
 export type CodepitLayoutStyle = "classic" | "cards";
@@ -134,6 +141,7 @@ interface CodepitState {
   /** What each phase's session is told, besides which phase it is; null keeps the default. */
   readonly phaseInstructions: string | null;
   readonly layoutStyle: CodepitLayoutStyle;
+  readonly sharedFolderRule: SharedFolderRule;
 
   readonly addTopic: (name: string) => string;
   readonly renameTopic: (topicId: string, name: string) => void;
@@ -188,6 +196,7 @@ interface CodepitState {
   readonly setThreadPlan: (threadKey: string, path: string | null | undefined) => void;
   readonly setPhaseInstructions: (text: string | null) => void;
   readonly setLayoutStyle: (style: CodepitLayoutStyle) => void;
+  readonly setSharedFolderRule: (rule: SharedFolderRule) => void;
 }
 
 const MAX_PICKED_PLANS = 200;
@@ -218,6 +227,7 @@ export const useCodepitStore = create<CodepitState>()(
       planByThread: {},
       phaseInstructions: null,
       layoutStyle: "classic",
+      sharedFolderRule: "ask",
 
       addTopic: (name) => {
         const id = randomUUID();
@@ -378,6 +388,7 @@ export const useCodepitStore = create<CodepitState>()(
         }),
       setPhaseInstructions: (text) => set({ phaseInstructions: text }),
       setLayoutStyle: (style) => set({ layoutStyle: style }),
+      setSharedFolderRule: (rule) => set({ sharedFolderRule: rule }),
     }),
     {
       name: "codepit:codepit:v1",
@@ -420,6 +431,25 @@ export function findAgentTab(
     }
   }
   return null;
+}
+
+/**
+ * An empty unsent chat is reused for the next new one, unless it was given a branch: its tab
+ * then stays as it is, so chats on several branches can be opened one after another.
+ */
+export function keepsUnsentChat(
+  draftId: string,
+  draft: {
+    readonly worktreePath: string | null;
+    readonly envMode: string;
+    readonly workspaceExplicit?: boolean | undefined;
+  },
+): boolean {
+  return (
+    (draft.worktreePath !== null ||
+      (draft.envMode === "worktree" && draft.workspaceExplicit === true)) &&
+    findAgentTab(readCodepitState().workspaces, { draftId }) !== null
+  );
 }
 
 /** Owner key the server keys a workspace's terminals by; no thread has it. */

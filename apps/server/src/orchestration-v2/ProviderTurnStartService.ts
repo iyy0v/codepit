@@ -124,6 +124,7 @@ import {
   pendingStoppedDelegatedTasks,
   pendingStoppedPullRequestWatches,
   previousTurnInterruptedOnFailure,
+  movedFolderNote,
   SERVER_FAILURE_INTERRUPT_NOTE,
   restartCancelledBackgroundWorkNote,
   stoppedDelegatedTasksNote,
@@ -1694,6 +1695,13 @@ export const layer: Layer.Layer<
         !hasDeliveredTurn &&
         // The start window holds only some completed runs, so it can leave out an older delivered turn.
         !(yield* fullTurnRecords).providerTurns.some(deliveredHere);
+      // Moving a thread detaches its session, and opening it again records the new folder.
+      const previousCwd =
+        providerThread.nativeThreadRef === null || providerSessionId === null
+          ? null
+          : yield* projectionStore
+              .getSessionCwd(providerSessionId)
+              .pipe(Effect.orElseSucceed(() => null));
       // Opened without the broken native id, a session that was not live starts fresh.
       const opensFreshSession =
         brokenNativeThread &&
@@ -2117,11 +2125,23 @@ export const layer: Layer.Layer<
             pullRequests: projection.thread.pullRequests,
             compactionMessageIds: compactionMessageIds(),
           });
+      const movedNote =
+        previousCwd === null ||
+        resolvedRuntimePolicy.cwd === null ||
+        previousCwd === resolvedRuntimePolicy.cwd ||
+        compactionMessageIds().has(run.userMessageId)
+          ? ""
+          : movedFolderNote({
+              from: previousCwd,
+              to: resolvedRuntimePolicy.cwd,
+              branch: projection.thread.branch,
+            });
       const turnContext = [
         !compactionMessageIds().has(run.userMessageId) &&
         previousTurnInterruptedOnFailure({ run, runs: projection.runs, providerTurns })
           ? SERVER_FAILURE_INTERRUPT_NOTE
           : "",
+        movedNote,
         restartCancelledWork.length === 0
           ? ""
           : restartCancelledBackgroundWorkNote(restartCancelledWork),

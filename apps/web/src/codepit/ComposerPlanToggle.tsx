@@ -27,8 +27,13 @@ export function ComposerPlanToggle(props: {
       <TooltipTrigger
         render={
           <ComposerControl
+            data-composer-pinned=""
             size={props.size}
-            className={planning ? "ps-1.5 text-info-foreground" : "ps-1.5"}
+            className={
+              planning
+                ? "ps-1.5 text-info-foreground"
+                : "ps-1.5 @max-[240px]/composer-surface:hidden"
+            }
             aria-pressed={planning}
             aria-label={planning ? "Plan mode on" : "Plan mode off"}
             onClick={() =>
@@ -40,7 +45,9 @@ export function ComposerPlanToggle(props: {
         }
       >
         <ComposerControlIcon icon={ListChecksIcon} size={props.size} className="text-current" />
-        <span data-composer-control-label>Plan</span>
+        <span data-composer-control-label className="@max-[440px]/composer-surface:hidden">
+          Plan
+        </span>
       </TooltipTrigger>
       <TooltipPopup side="top">
         {planning

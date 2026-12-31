@@ -3,6 +3,7 @@ import type { PromptUltrathink } from "./TraitsPicker";
 import type { ProviderInstanceEntry } from "../../providerInstances";
 import { type AppModelOption } from "../../modelSelection";
 import { useGT, useMessages } from "gt-react";
+import { use } from "react";
 import { CircleAlertIcon } from "lucide-react";
 import { CompactComposerControlsMenu } from "./CompactComposerControlsMenu";
 import { ComposerControl } from "./ComposerControl";
@@ -28,8 +29,11 @@ import {
 } from "./ComposerModelEffort";
 import type { useComposerProviderModel } from "./useComposerProviderModel";
 import { resolveComposerControlsOwnership } from "./composerControlsOwnership";
+import { CodepitFrameContext } from "../../codepit/codepitFrameContext";
+import { BranchSelector } from "../../codepit/BranchSelector";
 import { ComposerPlanToggle } from "../../codepit/ComposerPlanToggle";
 import { DefaultModelButton } from "../../codepit/DefaultModelButton";
+import { SessionPicker } from "../../codepit/SessionPicker";
 
 /**
  * The composer footer controls: the model picker (which also holds effort, speed and
@@ -168,6 +172,7 @@ export function ComposerControlsBar(props: {
     onPromptEdit,
   });
   const effort = describeComposerEffort(traitsInput, props.effortDisplay, controlSize, m);
+  const inWorkspace = use(CodepitFrameContext) !== null;
   const planToggle = (
     <ComposerPlanToggle
       target={routeKind === "draft" && draftId ? draftId : (routeThreadRef ?? null)}
@@ -228,8 +233,16 @@ export function ComposerControlsBar(props: {
         "group/model-trigger",
         MODEL_TRIGGER_STATES,
         composerControlsCollapsed ? "min-w-13 shrink text-xs!" : "min-w-13",
+        inWorkspace && "@max-[300px]/composer-surface:min-w-8",
       )}
-      triggerSuffix={effort.suffix}
+      triggerSuffix={
+        inWorkspace ? (
+          // The workspace's own controls take its place in a narrow composer.
+          <span className="contents @max-[420px]/composer-surface:hidden">{effort.suffix}</span>
+        ) : (
+          effort.suffix
+        )
+      }
       triggerDetail={effort.detail}
       triggerShortcuts={
         pickerOwnsModeShortcut ? "composer.effort composer.mode" : "composer.effort"
@@ -286,6 +299,29 @@ export function ComposerControlsBar(props: {
   ) : (
     <>
       {composerModelPicker}
+      {props.projectId === null ? null : (
+        <SessionPicker
+          environmentId={environmentId}
+          projectId={props.projectId}
+          threadRef={routeKind === "server" ? (routeThreadRef ?? null) : null}
+          draftId={routeKind === "draft" ? (draftId ?? null) : null}
+          size={controlSize}
+          disabled={isSendBusy}
+        />
+      )}
+      {props.projectId === null ? null : (
+        <BranchSelector
+          // Its own state must not follow the composer to another chat.
+          key={draftId ?? routeThreadRef?.threadId}
+          environmentId={environmentId}
+          projectId={props.projectId}
+          threadRef={routeKind === "server" ? (routeThreadRef ?? null) : null}
+          draftId={routeKind === "draft" ? (draftId ?? null) : null}
+          size={controlSize}
+          // Several models at once each get a new branch of their own.
+          disabled={isSendBusy || multipleModelSelections !== null}
+        />
+      )}
       {planToggle}
 
       <>

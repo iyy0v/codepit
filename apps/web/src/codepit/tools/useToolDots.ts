@@ -17,6 +17,7 @@ import { useEnvironmentQuery, useEnvironmentQueryData } from "../../state/query"
 import { vcsEnvironment } from "../../state/vcs";
 import { codepitVpnLive } from "../codepitRpc";
 import { terminalOwnerId, type CodepitToolId, type CodepitWorkspace } from "../codepitStore";
+import type { BranchFolder } from "../tabFolder";
 import { useDatabaseState, useWorkspaceFolders } from "../database/databaseClient";
 import { isComposedIn, listContainers } from "./docker";
 
@@ -158,6 +159,7 @@ function useWorkspaceContainers(
 export function useToolDots(
   environmentId: EnvironmentId | null,
   workspace: CodepitWorkspace | null,
+  folder: BranchFolder | null,
 ): Partial<Record<CodepitToolId, ToolDot | null>> {
   const vpn = useEnvironmentQueryData(
     environmentId === null ? null : codepitVpnLive({ environmentId, input: {} }),
@@ -167,7 +169,7 @@ export function useToolDots(
       ? null
       : vcsEnvironment.status({
           environmentId: workspace.environmentId,
-          input: { cwd: workspace.cwd },
+          input: { cwd: folder?.path ?? workspace.cwd },
         }),
   ).data;
   const { servers } = useDiscoveredPortsState(workspace?.environmentId ?? null);

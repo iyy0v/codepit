@@ -50,6 +50,35 @@ Web and desktop hide **Git actions** by default, even after an update if you hav
 
 Select **Cancel** during **Push** or **Commit & push** to stop the action. This keeps any completed commits and won't undo a push the remote already accepted.
 
+## Switch branches, stash, merge, and rebase
+
+On web and desktop, open **Git** in the tool rail to work on a workspace's repository without a terminal.
+
+- **Branches**: Pick a branch in the dropdown to switch to it, or type a new name to create one. If uncommitted changes are in the way, Codepit offers to stash them first. A branch that another worktree has checked out cannot be picked.
+- **Conflicts**: When a merge, rebase, pull, or cherry-pick stops on conflicts, the panel lists the files. Take one side, or edit a file and mark it resolved, then choose **Continue** or **Abort**.
+- **Stashes**: **Pop** puts the changes back and removes the stash. If they conflict, the stash stays until you drop it.
+- **History**: Select a commit to see its changes. Its menu can start a branch there, cherry-pick it, or revert it, and can undo your last commit while keeping its changes.
+- **Force push**: After rebasing a branch you already pushed, use **Force push** in the panel's menu. It stops if the remote has commits you have not fetched.
+
+## Work on several branches at once
+
+On web and desktop, each chat in a workspace works either in the main folder or in a separate folder with its own branch. The folder selector next to the model picker shows which one, and lets you change it.
+
+- **Main folder**: The default. The chat works in the project folder, on whatever branch is checked out there. Every chat in the main folder shares the same files and branch.
+- **Separate folder**: Pick an existing branch, or type a new name to create one from the chat's current branch. The chat gets its own copy of the project on that branch, so it does not touch the main folder or other chats. Several chats can share a branch's folder.
+- **Named from your message**: For a chat you have not sent yet. It starts in a separate folder on a new branch. Choose what it starts from below the composer.
+- **Chats already started**: Switch them the same way once the agent has finished. The conversation continues in the new folder, and uncommitted changes stay in the old one.
+
+This is different from the branch menu in the **Git** panel, which switches the branch of the folder you are in for every chat and terminal working there.
+
+If you send a message while another agent is working in the main folder, Codepit asks whether this chat should use a separate folder or work there too. Tick **Always do this** to stop being asked, and change it later at the bottom of the folder selector. A chat that already started still asks before it moves to a separate folder. Codepit does not notice agents you run yourself in a terminal.
+
+A separate folder starts from a commit, so it does not have the uncommitted changes in the main folder. When the work is done, merge its branch from the **Git** panel.
+
+**Files**, **Git**, and **Databases** in the tool rail follow the branch of the tab you are in, and **+** offers a terminal in its folder. New branch folders get a copy of the `.env` files your repository ignores, and run the project's [setup script](./codepit-json.md) if it has one.
+
+To delete a separate folder, use the trash button next to its branch in the selector. The branch and its commits stay. Codepit does not delete a folder that has uncommitted changes.
+
 ## Start, clone, or publish a project
 
 - **New project**: Run **New project** from the command palette (`Cmd/Ctrl+K`) or **Add Project** to initialize a new Git repo in `~/.codepit/projects/<slug>` with a README, icon, and first commit (optionally creating a private GitHub repo).

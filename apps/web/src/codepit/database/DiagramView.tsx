@@ -23,7 +23,8 @@ import { useState } from "react";
 import { Input } from "../../components/ui/input";
 import { useTheme } from "../../hooks/useTheme";
 import { useCatalog } from "./databaseClient";
-import { showDatabaseMenu, useAddToChat } from "./databaseChat";
+import { showContextMenu } from "../contextMenu";
+import { useAddToChat } from "./databaseChat";
 import { AddToChatButton, Loading, Problem, Toolbar } from "./DatabaseParts";
 import { pickRelation, pickSchema } from "./databaseReferences";
 import type { OpenTable } from "./TableView";
@@ -211,7 +212,7 @@ export function DiagramView(props: {
           onNodeDoubleClick={(_, node) => props.onOpen(node.data.table)}
           onNodeContextMenu={(event, node) => {
             if (add === null || catalog === null) return;
-            void showDatabaseMenu(event, [
+            void showContextMenu(event, [
               {
                 label: `Add ${node.data.table.name} to chat`,
                 run: () => add(pickRelation(catalog, node.data.table)),

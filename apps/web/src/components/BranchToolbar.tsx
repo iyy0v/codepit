@@ -130,7 +130,8 @@ const previousWorktreeSeedAtomFamily = Atom.family((key: string) => {
 });
 
 export interface BranchToolbarHandle {
-  openBranchPicker: () => void;
+  /** False when the toolbar shows no branch picker. */
+  openBranchPicker: () => boolean;
   usePreviousWorktree: () => void;
 }
 
@@ -802,7 +803,10 @@ export const BranchToolbar = memo(function BranchToolbar({
   useImperativeHandle(
     ref,
     () => ({
-      openBranchPicker: () => branchSelectorRef.current?.open(),
+      openBranchPicker: () => {
+        branchSelectorRef.current?.open();
+        return branchSelectorRef.current !== null;
+      },
       usePreviousWorktree: () => {
         if (!showGitControls || !canUsePreviousWorktree || !previousWorktreeSeed) return;
         onUsePreviousWorktree();

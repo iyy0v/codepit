@@ -31,9 +31,9 @@ export function shellUrgency(shell: EnvironmentThreadShell | null): CodepitUrgen
   return pill === null ? 0 : 2;
 }
 
-export function useAgentTabShell(tab: CodepitTab): EnvironmentThreadShell | null {
+export function useAgentTabShell(tab: CodepitTab | null): EnvironmentThreadShell | null {
   return useQuietThreadShell(
-    tab.kind === "agent" ? scopeThreadRef(tab.environmentId, tab.threadId) : null,
+    tab?.kind === "agent" ? scopeThreadRef(tab.environmentId, tab.threadId) : null,
   );
 }
 

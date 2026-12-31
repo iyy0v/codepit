@@ -42,6 +42,7 @@ import {
 import { moveTool, orderedTools } from "../codepitMoves";
 import { CodepitSessionRestore } from "../CodepitSessionRestore";
 import { PaneResizeHandle } from "../PaneResizeHandle";
+import { inTabFolder, useTabBranchFolder, type BranchFolder } from "../tabFolder";
 import { useRouteCodepitTab } from "../useRouteCodepitTab";
 import { DatabasesTool, useDatabaseRequestToast } from "./DatabasesTool";
 import { DockerTool } from "./DockerTool";
@@ -70,6 +71,9 @@ const TOOLS: ReadonlyArray<{ id: CodepitToolId; label: string; icon: LucideIcon 
   { id: "usage", label: "Usage", icon: GaugeIcon },
   { id: "themes", label: "Themes", icon: PaletteIcon },
 ];
+
+/** These show the shown tab's own branch folder, when it has one. */
+const BRANCH_TOOLS: ReadonlySet<CodepitToolId> = new Set(["files", "git", "databases"]);
 
 const RAIL_BUTTON =
   "relative flex size-8 cursor-pointer items-center justify-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset";
@@ -177,9 +181,10 @@ function ToolBody(props: {
   readonly tool: CodepitToolId;
   readonly workspace: CodepitWorkspace | null;
   readonly tab: CodepitTab | null;
+  readonly folder: BranchFolder | null;
 }) {
   const environmentId = usePrimaryEnvironmentId();
-  const { tool, workspace, tab } = props;
+  const { tool, workspace, tab, folder } = props;
   switch (tool) {
     case "docker":
       return environmentId ? (
@@ -192,6 +197,7 @@ function ToolBody(props: {
       return environmentId || workspace ? (
         <DatabasesTool
           workspace={workspace}
+          folder={folder}
           environmentId={workspace?.environmentId ?? environmentId!}
         />
       ) : null;
@@ -207,13 +213,13 @@ function ToolBody(props: {
       return <ThemesTool />;
     case "files":
       return workspace ? (
-        <FilesTool workspace={workspace} tab={tab} />
+        <FilesTool workspace={inTabFolder(workspace, folder)} tab={tab} />
       ) : (
         <NeedsWorkspace label="files" />
       );
     case "git":
       return workspace ? (
-        <GitTool workspace={workspace} tab={tab} />
+        <GitTool workspace={workspace} tab={tab} folder={folder} />
       ) : (
         <NeedsWorkspace label="git" />
       );
@@ -273,12 +279,13 @@ export function CodepitToolRail() {
   const activeTool = useCodepitStore((state) => state.activeTool);
   const width = useCodepitStore((state) => state.toolPanelWidth);
   const { workspace, tab } = useToolContext();
+  const folder = useTabBranchFolder(tab);
   const tool = TOOLS.find((candidate) => candidate.id === activeTool) ?? null;
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const environmentId = workspace?.environmentId ?? primaryEnvironmentId;
   useVpnLoginToast(environmentId);
   useDatabaseRequestToast(environmentId);
-  const dots = useToolDots(environmentId, workspace);
+  const dots = useToolDots(environmentId, workspace, folder);
   const order = orderedTools(
     TOOLS.map(({ id }) => id),
     useCodepitStore((state) => state.toolOrder),
@@ -314,6 +321,7 @@ export function CodepitToolRail() {
             tool.id !== "notes" ? (
               <span className="min-w-0 truncate text-xs text-muted-foreground" dir="auto">
                 {workspace.name}
+                {folder?.branch && BRANCH_TOOLS.has(tool.id) ? ` · ${folder.branch}` : ""}
               </span>
             ) : null}
             <button
@@ -325,7 +333,7 @@ export function CodepitToolRail() {
               <XIcon className="size-3.5" />
             </button>
           </header>
-          <ToolBody tool={tool.id} workspace={workspace} tab={tab} />
+          <ToolBody tool={tool.id} workspace={workspace} tab={tab} folder={folder} />
         </aside>
       ) : null}
       <nav

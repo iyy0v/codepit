@@ -2,6 +2,7 @@ import type { ProjectThreadAwarenessV2Input } from "@codepit/shared/agentAwarene
 import {
   type PlanId,
   type GuestShareId,
+  type ProviderSessionId,
   type ProviderThreadId,
   type ProviderTurnId,
   type RunAttemptId,
@@ -1279,6 +1280,13 @@ export interface ProjectionStoreV2Shape {
     ReadonlyMap<ThreadId, ReadonlyArray<{ readonly cwd: string }>>,
     ProjectionStoreV2Error
   >;
+  /**
+   * The folder a session last ran in, also once it was detached. Null for a session that holds
+   * several threads: it records one folder for all of them.
+   */
+  readonly getSessionCwd: (
+    providerSessionId: ProviderSessionId,
+  ) => Effect.Effect<string | null, ProjectionStoreV2Error>;
   readonly getRuntimeResponseContext: (
     threadId: ThreadId,
     requestId: RuntimeRequestId,
@@ -14238,6 +14246,17 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
         Effect.mapError(shellSnapshotReadError),
       );
 
+    const getSessionCwd: ProjectionStoreV2Shape["getSessionCwd"] = (providerSessionId) =>
+      sql<{ readonly cwd: string }>`
+        SELECT json_extract(payload_json, '$.cwd') AS cwd
+        FROM orchestration_v2_projection_provider_sessions
+        WHERE provider_session_id = ${providerSessionId} AND json_extract(payload_json,
+          '$.capabilities.sessions.supportsMultipleProviderThreadsPerSession') = 0
+      `.pipe(
+        Effect.map((rows) => rows[0]?.cwd ?? null),
+        Effect.mapError(shellSnapshotReadError),
+      );
+
     const readShellRows = Effect.fn("ProjectionStore.readShellRows")(function* (
       threadRows: ReadonlyArray<ShellThreadRow>,
     ) {
@@ -15076,6 +15095,7 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, ProjectionStoreService
       getAgentAwarenessSnapshot: readOnReader(getAgentAwarenessSnapshot),
       getShellSnapshot: readOnReader(getShellSnapshot),
       getLiveSessionCwds: readOnReader(getLiveSessionCwds),
+      getSessionCwd: readOnReader(getSessionCwd),
       getPullRequestSnapshot: readOnReader(getPullRequestSnapshot),
       getPendingHandoffSnapshot: readOnReader(getPendingHandoffSnapshot),
       listActiveSubagentThreadIds: readOnReader(listActiveSubagentThreadIds),

@@ -584,7 +584,7 @@ function ChatWithFindBar(props: { branchOpens: string[]; steps: number[]; closed
     branchToolbarRef: {
       // The stand-in branch toolbar implements only the method this test invokes.
       current: {
-        openBranchPicker: () => void props.branchOpens.push("open"),
+        openBranchPicker: () => props.branchOpens.push("open") > 0,
       } as Partial<BranchToolbarHandle> as BranchToolbarHandle,
     },
     closeThreadFind: () => {},

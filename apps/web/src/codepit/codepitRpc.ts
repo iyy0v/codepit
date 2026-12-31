@@ -1,6 +1,7 @@
 import { WS_METHODS } from "@codepit/contracts/rpc";
 import {
   createEnvironmentRpcCommand,
+  createEnvironmentRpcQueryAtomFamily,
   createEnvironmentRpcSubscriptionAtomFamily,
 } from "@codepit/client-runtime/state/runtime";
 
@@ -104,6 +105,21 @@ export const databaseAct = createEnvironmentRpcCommand(connectionAtomRuntime, {
 export const databaseCall = createEnvironmentRpcCommand(connectionAtomRuntime, {
   label: "environment-data:codepit:database-call",
   tag: WS_METHODS.codepitDatabaseCall,
+});
+
+export const codepitGitState = createEnvironmentRpcQueryAtomFamily(connectionAtomRuntime, {
+  label: "environment-data:codepit:git-state",
+  tag: WS_METHODS.codepitGitState,
+});
+
+export const codepitGitLog = createEnvironmentRpcQueryAtomFamily(connectionAtomRuntime, {
+  label: "environment-data:codepit:git-log",
+  tag: WS_METHODS.codepitGitLog,
+});
+
+export const codepitGitAct = createEnvironmentRpcCommand(connectionAtomRuntime, {
+  label: "environment-data:codepit:git-act",
+  tag: WS_METHODS.codepitGitAct,
 });
 
 export const codepitVpnAssign = createEnvironmentRpcCommand(connectionAtomRuntime, {

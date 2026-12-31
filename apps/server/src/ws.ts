@@ -287,6 +287,7 @@ import { readUsageChat, readUsageOverview } from "./codepit/UsageDetail.ts";
 import { listListeningPorts } from "./codepit/Ports.ts";
 import * as PlanRunner from "./codepit/PlanRunner.ts";
 import * as Databases from "./codepit/Databases.ts";
+import { readGitPanelLog, readGitPanelState, runGitPanelAction } from "./codepit/GitPanel.ts";
 import * as Vpn from "./codepit/Vpn.ts";
 import * as ProcessRunner from "./processRunner.ts";
 import { terminalOutputStream, withOutputWindow } from "./terminal/OutputProtocol.ts";
@@ -1359,6 +1360,9 @@ const CODEPIT_WS_RPC_TAGS = [
   WS_METHODS.codepitDatabaseSave,
   WS_METHODS.codepitDatabaseAct,
   WS_METHODS.codepitDatabaseCall,
+  WS_METHODS.codepitGitState,
+  WS_METHODS.codepitGitLog,
+  WS_METHODS.codepitGitAct,
 ] as const;
 export const CodepitWsRpcGroup = pickServerWsRpcGroup(CODEPIT_WS_RPC_TAGS);
 
@@ -3397,6 +3401,11 @@ export const layerCodepitWsRpc = CodepitWsRpcGroup.toLayer(
     const { priceRecords } = yield* UsageService.UsageService;
     const withSql = Effect.provideService(SqlClient.SqlClient, yield* SqlClient.SqlClient);
     const withRunner = Effect.provideService(ProcessRunner.ProcessRunner, processRunner);
+    const vcsStatusBroadcaster = yield* VcsStatusBroadcaster.VcsStatusBroadcaster;
+    const gitServices = yield* Effect.context<
+      | Effect.Services<ReturnType<typeof runGitPanelAction>>
+      | Effect.Services<ReturnType<typeof assertCheckoutIdle>>
+    >();
     return CodepitWsRpcGroup.of({
       [WS_METHODS.codepitReadHerdrSession]: () =>
         readHerdrSession().pipe(
@@ -3429,6 +3438,17 @@ export const layerCodepitWsRpc = CodepitWsRpcGroup.toLayer(
       [WS_METHODS.codepitDatabaseSave]: (input) => databases.save(input),
       [WS_METHODS.codepitDatabaseAct]: (input) => databases.act(input),
       [WS_METHODS.codepitDatabaseCall]: (input) => databases.call(input),
+      [WS_METHODS.codepitGitState]: (input) =>
+        readGitPanelState(input).pipe(Effect.provide(gitServices)),
+      [WS_METHODS.codepitGitLog]: (input) =>
+        readGitPanelLog(input).pipe(Effect.provide(gitServices)),
+      [WS_METHODS.codepitGitAct]: (input) =>
+        captureBeforeCheckout("GitPanel.runAction", input.cwd).pipe(
+          Effect.flatMap((beforeCheckout) => runGitPanelAction(input, { beforeCheckout })),
+          // A failed action may still have moved something, so the views refresh either way.
+          Effect.ensuring(vcsStatusBroadcaster.refreshAfterCheckout(input.cwd)),
+          Effect.provide(gitServices),
+        ),
     });
   }),
 ).pipe(Layer.provide(ProcessRunner.layer));

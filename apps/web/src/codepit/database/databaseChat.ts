@@ -1,12 +1,9 @@
-import type { ContextMenuItem } from "@codepit/contracts/ipc";
 import type { DatabaseConnection } from "@codepit/contracts/codepitDatabase";
 import { useRouter, type AnyRouter } from "@tanstack/react-router";
-import { createContext, use, type MouseEvent } from "react";
+import { createContext, use } from "react";
 
 import { toastManager } from "../../components/ui/toast";
 import { useComposerDraftStore } from "../../composerDraftStore";
-import { contextMenuSourceOf } from "../../contextMenuSource";
-import { readLocalApi } from "../../localApi";
 import type { CodepitWorkspace } from "../codepitStore";
 import { openWorkspaceAgent, workspaceAgentComposer } from "../terminalToAgent";
 import { databaseReference, type Picked } from "./databaseReferences";
@@ -57,28 +54,4 @@ export function useAddToWorkspaceChat(
   const router = useRouter();
   if (workspace === null || connection === undefined) return null;
   return (picked) => void addToChat(router, workspace, connection, picked);
-}
-
-interface MenuEntry {
-  readonly label: string;
-  readonly run: () => void;
-  readonly separatorBefore?: boolean;
-}
-
-export async function showDatabaseMenu(
-  event: Pick<MouseEvent, "preventDefault" | "clientX" | "clientY" | "nativeEvent">,
-  entries: ReadonlyArray<MenuEntry>,
-) {
-  const api = readLocalApi();
-  if (api === undefined || entries.length === 0) return;
-  event.preventDefault();
-  const items = entries.map(({ label, separatorBefore }, at): ContextMenuItem => ({
-    id: String(at),
-    label,
-    ...(separatorBefore === undefined ? {} : { separatorBefore }),
-  }));
-  const clicked = await api.contextMenu
-    .show(items, { x: event.clientX, y: event.clientY }, contextMenuSourceOf(event.nativeEvent))
-    .catch(() => null);
-  if (clicked !== null) entries[Number(clicked)]?.run();
 }

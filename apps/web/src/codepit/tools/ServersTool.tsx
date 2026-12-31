@@ -15,6 +15,7 @@ import {
   type CodepitWorkspace,
 } from "../codepitStore";
 import { inside } from "../folders";
+import { readBranchFolders } from "../tabFolder";
 
 const REFRESH_MS = 5000;
 const SECTION_TITLE = "text-2xs font-medium tracking-wide text-muted-foreground uppercase";
@@ -92,16 +93,25 @@ function HostPorts({ workspace }: { readonly workspace: CodepitWorkspace }) {
   }
   const owned = result.ports.filter((port) => port.pid !== null && !isAgentInternal(port.command));
   const groups = new Map<string, typeof owned>();
+  const folders = workspaces.flatMap((candidate) => [
+    { label: candidate.name, path: candidate.cwd },
+    ...readBranchFolders(candidate).map(({ path, branch }) => ({
+      label: branch === null ? candidate.name : `${candidate.name} · ${branch}`,
+      path,
+    })),
+  ]);
+  const isShown = (label: string) =>
+    label === workspace.name || label.startsWith(`${workspace.name} · `);
   for (const port of owned) {
-    const owner = workspaces
-      .filter((candidate) => port.cwd !== null && inside(port.cwd, candidate.cwd))
-      .toSorted((left, right) => right.cwd.length - left.cwd.length)[0];
-    const label = owner?.name ?? "Other processes";
+    const owner = folders
+      .filter(({ path }) => port.cwd !== null && inside(port.cwd, path))
+      .toSorted((left, right) => right.path.length - left.path.length)[0];
+    const label = owner?.label ?? "Other processes";
     groups.set(label, [...(groups.get(label) ?? []), port]);
   }
   const ordered = [...groups.entries()].toSorted(
     ([left], [right]) =>
-      Number(right === workspace.name) - Number(left === workspace.name) ||
+      Number(isShown(right)) - Number(isShown(left)) ||
       Number(left === "Other processes") - Number(right === "Other processes") ||
       left.localeCompare(right),
   );

@@ -6,6 +6,7 @@ import { CodepitFrameContext } from "./codepitFrameContext";
 import { readCodepitState, useCodepitStore } from "./codepitStore";
 import type { RouteCodepitTab } from "./useRouteCodepitTab";
 import { PaneResizeHandle } from "./PaneResizeHandle";
+import { SharedFolderQuestion } from "./SharedFolderQuestion";
 import { WorkspaceTabBar } from "./WorkspaceTabBar";
 import { WorkspaceTerminalPane } from "./WorkspaceTerminalPane";
 
@@ -65,6 +66,7 @@ export function CodepitWorkspaceFrame(props: {
           </div>
         ) : null}
       </div>
+      <SharedFolderQuestion />
     </div>
   );
 }

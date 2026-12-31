@@ -24,6 +24,8 @@ import {
   withMessageContext,
   makeThreadErrorSetter,
 } from "../ChatView.logic";
+import { useSharedFolderCheck } from "../../codepit/sharedFolder";
+import { namedDraftTitle } from "../../codepit/tabNames";
 import { isUsageLimitsCommand } from "@codepit/shared/usageLimits";
 import { isSkillReloadCommand } from "@codepit/client-runtime/providerSkills";
 import { AuthOrchestrationOperateScope } from "@codepit/contracts/auth";
@@ -425,6 +427,7 @@ export function useComposerSend(input: ComposerSendInput) {
   const linkedEnvironments = useLinkedEnvironments(environmentId);
   const handleNewThread = useNewThreadHandler();
   const navigate = useNavigate();
+  const checkSharedFolder = useSharedFolderCheck(environmentId);
   const clientSettingsHydrated = useClientSettingsHydrated();
   const startThreadTurn = useOrchestrationCommand(startComposerTurn, {
     reportFailure: false,
@@ -1073,6 +1076,21 @@ export function useComposerSend(input: ComposerSendInput) {
       );
       return;
     }
+    const sharedFolderCheck =
+      isGitRepo &&
+      detachedOverride === undefined &&
+      isCurrentRouteThread() &&
+      sendEnvMode === "local" &&
+      activeThread.worktreePath === null &&
+      multipleModelSelections === null
+        ? checkSharedFolder({
+            project: activeProject,
+            threadId: activeThread.id,
+            title: activeThread.title,
+            draftId: isLocalDraftThread ? draftId : null,
+          })
+        : null;
+    if (sharedFolderCheck !== null) return { sharedFolderCheck };
     const threadIdForSend = activeThread.id;
     const sendSnapshot = snapshotComposerSend({
       prompt: promptForSend,
@@ -1610,7 +1628,8 @@ export function useComposerSend(input: ComposerSendInput) {
     clearComposerDraftContent(composerDraftTarget, { keepSavedUntil: messageSent.promise });
     writeToEditor("");
 
-    const title = deriveComposerSendTitle(sendSnapshot, m);
+    const chosenTitle = isLocalDraftThread ? namedDraftTitle(draftId) : null;
+    const title = chosenTitle ?? deriveComposerSendTitle(sendSnapshot, m);
     const threadCreateModelSelection = createModelSelection(
       ctxSelectedModelSelection.instanceId,
       ctxSelectedModel || activeProjectDefaultModelSelection?.model || DEFAULT_MODEL,
@@ -1749,7 +1768,8 @@ export function useComposerSend(input: ComposerSendInput) {
             }),
           },
           modelSelection: ctxSelectedModelSelection,
-          titleSeed: title,
+          // Without a seed the thread keeps its title instead of getting a generated one.
+          ...(chosenTitle === null ? { titleSeed: title } : {}),
           runtimeMode,
           interactionMode,
           dispatchMode: turnDispatchMode,
@@ -2082,16 +2102,26 @@ export function useComposerSend(input: ComposerSendInput) {
     if (draftStatus === "edited") reportDraftChangedBeforeSend();
     return { result, draftReady: draftStatus === "ready", sameRoute };
   };
+  const sendInChosenFolder = async (...args: Parameters<typeof onSend>) => {
+    const held = await onSend(...args);
+    if (!held) return;
+    const { result, draftReady, sameRoute } = await waitBeforeSend(held.sharedFolderCheck);
+    if (result === "cancelled" || !draftReady) return;
+    if (!sameRoute) return reportDraftChangedBeforeSend();
+    // Starts over, as the chat may have a folder of its own now.
+    await onSendLatest(...args);
+  };
+  const sendInChosenFolderLatest = useStableCallback(sendInChosenFolder);
   const sendWithEnvironmentRefresh = async (...args: Parameters<typeof onSend>) => {
     const refresh =
       args[3] || sendInFlightRef.current || readPendingEnvironmentChange() !== null
         ? null
         : refreshBeforeSend(isGitRepo);
-    if (refresh === null) return onSend(...args);
+    if (refresh === null) return sendInChosenFolder(...args);
     const { result, draftReady } = await waitBeforeSend(refresh);
     if (!draftReady) return;
     if (result === "changed" || !isStillOpen()) return reportDraftChangedBeforeSend();
-    if (result) return onSendLatest(...args);
+    if (result) return sendInChosenFolderLatest(...args);
   };
   const sendWithEnvironmentRefreshLatest = useStableCallback(sendWithEnvironmentRefresh);
   const onSendWithRouting = async (...args: Parameters<typeof onSend>) => {

@@ -45,9 +45,11 @@ import { Menu, MenuItem, MenuPopup, MenuSeparator, MenuTrigger } from "../../com
 import { ToggleGroup, ToggleGroupItem } from "../../components/ui/toggle-group";
 import { toastManager } from "../../components/ui/toast";
 import { cn } from "../../lib/utils";
+import { showContextMenu } from "../contextMenu";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import { useEnvironmentQuery } from "../../state/query";
 import { vcsEnvironment } from "../../state/vcs";
+import type { BranchFolder } from "../tabFolder";
 import { openDatabaseTab } from "../codepitNavigation";
 import { databaseAct, databaseDiscover } from "../codepitRpc";
 import {
@@ -70,12 +72,7 @@ import {
   useWritable,
 } from "../database/databaseClient";
 import { ENGINES } from "../database/databaseNames";
-import {
-  AddToChatContext,
-  showDatabaseMenu,
-  useAddToChat,
-  useAddToWorkspaceChat,
-} from "../database/databaseChat";
+import { AddToChatContext, useAddToChat, useAddToWorkspaceChat } from "../database/databaseChat";
 import { AddToChatButton, LabelBadge } from "../database/DatabaseParts";
 import { pickQuery, pickRelation, pickSchema } from "../database/databaseReferences";
 import { DatabaseQuestion } from "../database/DatabaseQuestion";
@@ -198,7 +195,7 @@ function Contents(props: {
             title={query.text}
             onContextMenu={(event) => {
               if (add === null) return;
-              void showDatabaseMenu(event, [
+              void showContextMenu(event, [
                 {
                   label: `Add ${query.name} to chat`,
                   run: () => add(pickQuery(query.text, query.name)),
@@ -311,7 +308,7 @@ function Contents(props: {
                   className="px-2 pt-1 font-mono text-2xs text-muted-foreground"
                   onContextMenu={(event) => {
                     if (add === null) return;
-                    void showDatabaseMenu(event, [
+                    void showContextMenu(event, [
                       {
                         label: `Add schema ${schema} to chat`,
                         run: () => add(pickSchema(catalog, connection.name, schema)),
@@ -331,7 +328,7 @@ function Contents(props: {
                     className={ROW}
                     onContextMenu={(event) => {
                       if (add === null || catalog === null) return;
-                      void showDatabaseMenu(event, [
+                      void showContextMenu(event, [
                         {
                           label: `Add ${relation.name} to chat`,
                           run: () => add(pickRelation(catalog, relation)),
@@ -767,13 +764,18 @@ function AddByHand(props: {
 }
 
 /** The workspace's project: its own connections, which one this branch uses, and its links. */
-function WorkspaceDatabases({ workspace }: { readonly workspace: CodepitWorkspace }) {
+function WorkspaceDatabases(props: {
+  readonly workspace: CodepitWorkspace;
+  /** The shown tab's own branch folder; its branch picks the database. */
+  readonly tabFolder: BranchFolder | null;
+}) {
+  const { workspace, tabFolder } = props;
   const { environmentId } = workspace;
   const { folder, folders, project, queries, state } = useWorkspaceDatabases(workspace);
   const status = useEnvironmentQuery(
     vcsEnvironment.status({
       environmentId,
-      input: { cwd: workspace.cwd, omitWorkingTreeFiles: true },
+      input: { cwd: tabFolder?.path ?? workspace.cwd, omitWorkingTreeFiles: true },
     }),
   );
   const branch = status.data?.refName ?? null;
@@ -935,6 +937,7 @@ function GlobalDatabases(props: {
 
 export function DatabasesTool(props: {
   readonly workspace: CodepitWorkspace | null;
+  readonly folder: BranchFolder | null;
   readonly environmentId: EnvironmentId;
 }) {
   const { workspace } = props;
@@ -976,7 +979,7 @@ export function DatabasesTool(props: {
         )),
       )}
       {scope === "workspace" && workspace ? (
-        <WorkspaceDatabases workspace={workspace} />
+        <WorkspaceDatabases workspace={workspace} tabFolder={props.folder} />
       ) : (
         <GlobalDatabases environmentId={environmentId} workspace={workspace} />
       )}

@@ -35,6 +35,9 @@ export function BranchPicker({
   statusText,
   isLoadingRefs = false,
   notice,
+  heading,
+  searchPlaceholder,
+  footer,
   originControl,
   popupProps,
   renderItem,
@@ -55,6 +58,9 @@ export function BranchPicker({
   statusText: string | null;
   isLoadingRefs?: boolean;
   notice?: string | null | undefined;
+  heading?: string;
+  searchPlaceholder?: string;
+  footer?: ReactNode;
   originControl?: { checked: boolean; onCheckedChange: (checked: boolean) => void } | undefined;
   popupProps: Omit<ComponentProps<typeof ComboboxPopup>, "children">;
   renderItem: (value: string, index: number) => ReactNode;
@@ -108,10 +114,11 @@ export function BranchPicker({
     >
       {children}
       <ComboboxPopup {...popupProps}>
+        {heading ? <div className="px-3 pt-2.5 text-sm font-medium">{heading}</div> : null}
         <ComboboxSearchInput
           dir="ltr"
           pending={isLoadingRefs || isFetchingNextPage}
-          placeholder={gt`Search refs...`}
+          placeholder={searchPlaceholder ?? gt`Search refs...`}
           value={query}
           onChange={(event) => {
             onQueryChange(event.target.value);
@@ -202,6 +209,7 @@ export function BranchPicker({
           ) : statusText ? (
             <ComboboxStatus>{statusText}</ComboboxStatus>
           ) : null}
+          {footer}
         </div>
       </ComboboxPopup>
     </Combobox>

@@ -10,7 +10,7 @@ import {
   AuthOrchestrationOperateScope,
   AuthSourceControlWriteScope,
 } from "@codepit/contracts/auth";
-import type { ProjectId, ThreadId } from "@codepit/contracts/baseSchemas";
+import type { EnvironmentId, ProjectId, ThreadId } from "@codepit/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@codepit/contracts/environment";
 import type { GitStackedAction, VcsStatusResult } from "@codepit/contracts/git";
 import {
@@ -26,7 +26,16 @@ import {
 } from "@codepit/client-runtime/state/runtime";
 import { useNavigate } from "@tanstack/react-router";
 import * as Option from "effect/Option";
-import { memo, useEffect, useEffectEvent, useId, useRef, useState } from "react";
+import {
+  memo,
+  useEffect,
+  useEffectEvent,
+  useId,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type Ref,
+} from "react";
 import { useDeadlinePassed } from "../hooks/useDeadline";
 import { useNowSecond } from "../hooks/useNowSecond";
 import { flushSync } from "react-dom";
@@ -157,6 +166,11 @@ export interface GitActionsBranchFollower {
   readonly follow: (branch: string) => void;
 }
 
+/** Lets other buttons beside the control start its actions, with its dialogs and progress. */
+export interface GitActionsHandle {
+  readonly start: (action: "commit" | "push") => void;
+}
+
 interface GitActionsViewProps {
   compact?: boolean;
   showActions?: boolean;
@@ -169,6 +183,9 @@ interface GitActionsControlProps extends GitActionsViewProps {
   target: GitActionsTarget | null;
   /** Picks the environment and where toasts and links open. */
   threadRef: ScopedThreadRef | null;
+  /** The environment when no thread picks one. */
+  environmentId?: EnvironmentId;
+  handleRef?: Ref<GitActionsHandle>;
   /** The work the actions belong to: its settings apply, and a created pull request links to it. */
   owner?: { readonly threadId?: ThreadId; readonly projectId?: ProjectId };
   /** Absent when no thread's branch follows this folder; a new branch then needs no thread. */
@@ -1013,7 +1030,7 @@ const failedCommits = new Map<string, FailedCommit>();
 // Local state belongs to one checkout; a new key drops it when the target changes.
 export const GitActionsControl = memo(function GitActionsControl(props: GitActionsControlProps) {
   const checkoutKey = JSON.stringify([
-    props.threadRef?.environmentId ?? null,
+    props.threadRef?.environmentId ?? props.environmentId ?? null,
     props.target?.key ?? null,
     props.target?.cwd ?? null,
   ]);
@@ -1023,6 +1040,8 @@ export const GitActionsControl = memo(function GitActionsControl(props: GitActio
 function CheckoutGitActionsControl({
   target,
   threadRef: activeThreadRef,
+  environmentId,
+  handleRef,
   owner,
   branchFollower,
   quietUntilWork = false,
@@ -1040,7 +1059,7 @@ function CheckoutGitActionsControl({
   const progressLabelId = useId();
   const gitCwd = target?.cwd ?? null;
   const panelAnchorRef = useRef<HTMLDivElement | null>(null);
-  const activeEnvironmentId = activeThreadRef?.environmentId ?? null;
+  const activeEnvironmentId = activeThreadRef?.environmentId ?? environmentId ?? null;
   const canWriteSourceControl = useEnvironmentScope(
     activeEnvironmentId,
     AuthSourceControlWriteScope,
@@ -1537,6 +1556,13 @@ function CheckoutGitActionsControl({
     setIsEditingFiles(false);
     setIsCommitDialogOpen(true);
   };
+
+  useImperativeHandle(handleRef, () => ({
+    start: (action) => {
+      const item = gitActionMenuItems.find((candidate) => candidate.id === action);
+      if (item && canWriteSourceControl) openDialogForMenuItem(item);
+    },
+  }));
 
   const openChangedFileInEditor = (filePath: string) => {
     if (workingTreeRoot === null) {

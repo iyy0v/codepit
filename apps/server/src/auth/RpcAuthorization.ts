@@ -240,6 +240,8 @@ export const RPC_REQUIRED_SCOPES = {
   [WS_METHODS.codepitDatabaseSave]: AuthTerminalOperateScope,
   [WS_METHODS.codepitDatabaseAct]: AuthTerminalOperateScope,
   [WS_METHODS.codepitDatabaseCall]: AuthTerminalOperateScope,
+  [WS_METHODS.codepitGitState]: AuthOrchestrationReadScope,
+  [WS_METHODS.codepitGitLog]: AuthFilesystemReadScope,
   [WS_METHODS.agentSessionsScan]: AuthOrchestrationReadScope,
   [WS_METHODS.agentSessionsImport]: AuthOrchestrationOperateScope,
   [WS_METHODS.assetsCreateUrl]: AuthOrchestrationReadScope,

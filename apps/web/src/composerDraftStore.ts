@@ -83,6 +83,7 @@ import {
   insertInAddedOrder,
 } from "@codepit/client-runtime/state/attachments";
 import { subscribeMovedThreadDrafts } from "@codepit/client-runtime/state/peerLinks";
+import { keepsUnsentChat } from "./codepit/codepitStore";
 import { waitForDraftHeroTransition } from "./components/chat/draftHeroTransition";
 import { readThreadPreviewState } from "./previewStateStore";
 import {
@@ -3231,7 +3232,11 @@ const composerDraftStore = create<ComposerDraftStoreState>()(
               !composerDraftHasUserContent(
                 state.draftsByThreadKey[previousThreadKeyForLogicalProject],
               ) &&
-              !draftThreadHasOpenPreview(previousDraftThread)
+              !draftThreadHasOpenPreview(previousDraftThread) &&
+              !(
+                previousDraftThread !== undefined &&
+                keepsUnsentChat(previousThreadKeyForLogicalProject, previousDraftThread)
+              )
             ) {
               delete nextDraftThreadsByThreadKey[previousThreadKeyForLogicalProject];
               if (state.draftsByThreadKey[previousThreadKeyForLogicalProject] !== undefined) {

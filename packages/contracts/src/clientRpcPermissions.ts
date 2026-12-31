@@ -46,6 +46,7 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.codepitDatabaseSave]: AuthTerminalOperateScope,
   [WS_METHODS.codepitDatabaseAct]: AuthTerminalOperateScope,
   [WS_METHODS.codepitDatabaseCall]: AuthTerminalOperateScope,
+  [WS_METHODS.codepitGitAct]: AuthSourceControlWriteScope,
   [WS_METHODS.serverRunStorageCleanup]: AuthSettingsWriteScope,
   // Restarts the server, as an update does.
   [WS_METHODS.serverReclaimDatabaseSpace]: AuthEnvironmentMaintainScope,

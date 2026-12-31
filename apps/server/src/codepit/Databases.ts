@@ -57,6 +57,7 @@ import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerConfig from "../config.ts";
 import { AgentNetwork } from "../process/agentNetwork.ts";
 import * as ProcessRunner from "../processRunner.ts";
+import { findEnvFiles } from "./envFiles.ts";
 import {
   containerAt,
   type DatabaseContainer,
@@ -322,26 +323,6 @@ const make = Effect.gen(function* () {
     });
   }).pipe(Effect.orElseSucceed(() => []));
 
-  const SKIPPED = /^(node_modules|vendor|dist|build|out|target|coverage|venv|__pycache__|\..*)$/;
-  const envFiles = Effect.fn("Databases.envFiles")(function* (folder: string) {
-    const found: string[] = [];
-    let level = [folder];
-    for (let depth = 0; depth <= 3 && level.length > 0; depth += 1) {
-      const below: string[] = [];
-      for (const at of level) {
-        const names = yield* fileSystem.readDirectory(at).pipe(Effect.orElseSucceed(() => []));
-        for (const name of names) {
-          const full = path.join(at, name);
-          if (!/^\.env(\.|$)|\.env$/.test(name)) {
-            // Reading a file as a folder just finds nothing; most of them have an extension.
-            if (!name.includes(".") && !SKIPPED.test(name)) below.push(full);
-          } else if (!/example|sample|template|dist$/i.test(name)) found.push(full);
-        }
-      }
-      level = below.slice(0, 500);
-    }
-    return found.slice(0, 60);
-  });
   const databasesOfFile = (file: string) =>
     fileSystem
       .readFileString(file)
@@ -352,24 +333,30 @@ const make = Effect.gen(function* () {
       if (!path.isAbsolute(folder)) return yield* failWith("look for databases", "Pick a folder.");
       const running = yield* containers;
       const taken = new Set<string>();
-      const fromFiles = yield* Effect.forEach(yield* envFiles(folder), (file) =>
-        databasesOfFile(file).pipe(
-          Effect.orElseSucceed(() => []),
-          Effect.map((all) =>
-            all.map(({ key, target }): DatabaseCandidate => {
-              const container = containerAt(target, folder, running);
-              if (container !== null) taken.add(container.name);
-              const place = path.relative(folder, file);
-              return {
-                name: target.database && target.engine !== "redis" ? target.database : target.host,
-                here: true,
-                label: guessLabel(place, target),
-                target,
-                source: { kind: "env", path: file, key },
-              };
-            }),
-          ),
+      const fromFiles = yield* Effect.forEach(
+        yield* findEnvFiles(folder).pipe(
+          Effect.provideService(FileSystem.FileSystem, fileSystem),
+          Effect.provideService(Path.Path, path),
         ),
+        (file) =>
+          databasesOfFile(file).pipe(
+            Effect.orElseSucceed(() => []),
+            Effect.map((all) =>
+              all.map(({ key, target }): DatabaseCandidate => {
+                const container = containerAt(target, folder, running);
+                if (container !== null) taken.add(container.name);
+                const place = path.relative(folder, file);
+                return {
+                  name:
+                    target.database && target.engine !== "redis" ? target.database : target.host,
+                  here: true,
+                  label: guessLabel(place, target),
+                  target,
+                  source: { kind: "env", path: file, key },
+                };
+              }),
+            ),
+          ),
       );
       const fromDocker = running
         .filter(({ name }) => !taken.has(name))

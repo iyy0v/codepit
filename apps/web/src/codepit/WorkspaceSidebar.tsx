@@ -6,6 +6,7 @@ import {
   ArchiveIcon,
   BotIcon,
   DownloadIcon,
+  FolderGit2Icon,
   FolderPlusIcon,
   MoreHorizontalIcon,
   PanelLeftCloseIcon,
@@ -73,6 +74,10 @@ import {
   type CodepitTopic,
   type CodepitWorkspace,
 } from "./codepitStore";
+import { showContextMenu } from "./contextMenu";
+import { InlineRename } from "./InlineRename";
+import { useTabBranchFolder } from "./tabFolder";
+import { canRenameTab, tabTitle, useRenameTab } from "./tabNames";
 import { NewWorkspaceDialog } from "./NewWorkspaceDialog";
 import { jumpToNextAttention, useCodepitShortcuts } from "./useCodepitShortcuts";
 import { runHerdrImport, useHerdrAutoImport } from "./useHerdrImport";
@@ -108,10 +113,6 @@ interface WorkspaceSummary {
   readonly activityAt: string;
   readonly agents: number;
   readonly terminals: number;
-}
-
-function tabTitle(tab: CodepitTab, shell: EnvironmentThreadShell | undefined) {
-  return tab.kind === "agent" ? (shell?.title ?? "New agent") : tab.title;
 }
 
 function summarize(
@@ -159,28 +160,6 @@ function matchesQuery(summary: WorkspaceSummary, query: string) {
     .split(/\s+/)
     .filter(Boolean)
     .every((word) => haystack.includes(word));
-}
-
-function InlineRename(props: {
-  readonly value: string;
-  readonly onDone: (next: string | null) => void;
-}) {
-  const [draft, setDraft] = useState(props.value);
-  return (
-    <input
-      autoFocus
-      className="min-w-0 flex-1 rounded-sm bg-background px-1 text-sm outline-1 outline-ring"
-      value={draft}
-      onClick={(event) => event.stopPropagation()}
-      onChange={(event) => setDraft(event.target.value)}
-      onBlur={() => props.onDone(draft.trim() || null)}
-      onKeyDown={(event) => {
-        event.stopPropagation();
-        if (event.key === "Enter") props.onDone(draft.trim() || null);
-        if (event.key === "Escape") props.onDone(null);
-      }}
-    />
-  );
 }
 
 function StatusLabel({ pill }: { readonly pill: ThreadStatusPill }) {
@@ -440,16 +419,125 @@ function WorkspaceCard(props: {
 }
 
 /** The branch of the tree one tab sits on; the tab can be dragged along it or off it. */
-function TabBranch(props: { readonly tabId: string; readonly children: ReactNode }) {
-  const dragged = useIsDragged(props.tabId);
+function TabRow(props: {
+  readonly workspace: CodepitWorkspace;
+  readonly tab: CodepitTab;
+  readonly shell: EnvironmentThreadShell | undefined;
+  readonly active: boolean;
+}) {
+  const router = useRouter();
+  const renameTab = useRenameTab();
+  const [renaming, setRenaming] = useState(false);
+  const { workspace, tab, shell, active } = props;
+  const dragged = useIsDragged(tab.id);
+  const dropPlace = useDropPlace("tab", tab.id);
+  const pill = tab.kind === "agent" ? shellStatusPill(shell ?? null) : null;
+  const title = tabTitle(tab, shell);
+  const branch = useTabBranchFolder(tab)?.branch ?? null;
+  const startRename = () => {
+    if (canRenameTab(tab)) setRenaming(true);
+  };
+  const close = () => {
+    const state = readCodepitState();
+    state.removeTab(workspace.id, tab.id);
+    if (!active) return;
+    const next = state.workspaces
+      .find((candidate) => candidate.id === workspace.id)
+      ?.tabs.find((candidate) => candidate.id !== tab.id);
+    if (next) openCodepitTab(router, workspace, next);
+    else void router.navigate({ to: "/" });
+  };
   return (
     <li
       className={cn(TREE_BRANCH, dragged && "opacity-50")}
-      {...dragSource("tab", props.tabId)}
-      {...dropZone("tab", props.tabId)}
+      {...dragSource("tab", tab.id, !renaming)}
+      {...dropZone("tab", tab.id)}
     >
-      <DropLine axis="y" place={useDropPlace("tab", props.tabId)} />
-      {props.children}
+      <DropLine axis="y" place={dropPlace} />
+      <div
+        role="button"
+        tabIndex={0}
+        aria-current={active ? "page" : undefined}
+        className={cn(
+          ROW_SURFACE,
+          active ? ROW_ACTIVE : ROW_IDLE,
+          "flex h-8 items-center gap-2 ps-2 pe-2.5",
+        )}
+        onClick={() => openCodepitTab(router, workspace, tab)}
+        onDoubleClick={startRename}
+        onContextMenu={(event) => {
+          void showContextMenu(event, [
+            ...(canRenameTab(tab) ? [{ label: "Rename", run: startRename }] : []),
+            { label: "Close tab", run: close },
+          ]);
+        }}
+        onKeyDown={(event) => {
+          if (event.target !== event.currentTarget) return;
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            openCodepitTab(router, workspace, tab);
+          }
+          if (event.key === "F2") startRename();
+        }}
+      >
+        {tab.kind === "agent" ? (
+          <BotIcon className="size-3.5 shrink-0 text-(--sidebar-icon-color)" />
+        ) : tab.kind === "database" ? (
+          <DatabaseIcon className="size-3.5 shrink-0 text-(--sidebar-icon-color)" />
+        ) : (
+          <SquareTerminalIcon className="size-3.5 shrink-0 text-(--sidebar-icon-color)" />
+        )}
+        {renaming ? (
+          <InlineRename
+            value={title}
+            onDone={(next) => {
+              setRenaming(false);
+              if (next) void renameTab(workspace.id, tab, next);
+            }}
+          />
+        ) : (
+          <span
+            className={cn(
+              "min-w-0 flex-1 truncate text-sm",
+              active ? "text-sidebar-foreground" : "text-sidebar-foreground/80",
+            )}
+            dir="auto"
+          >
+            {title}
+          </span>
+        )}
+        {branch === null || renaming ? null : (
+          <span
+            className="shrink-0 text-info-foreground"
+            title={`Works in a separate folder, on ${branch}`}
+          >
+            <FolderGit2Icon
+              aria-label={`Separate folder, on ${branch}`}
+              className="size-3.5 text-current"
+            />
+          </span>
+        )}
+        <span className="group/sidebar-status-slot relative flex h-5 shrink-0 items-stretch justify-end text-xs">
+          {pill ? (
+            <span className={SLOT_LABEL}>
+              <StatusLabel pill={pill} />
+            </span>
+          ) : null}
+          <span className={SLOT_CONTROLS}>
+            <button
+              type="button"
+              aria-label="Close tab"
+              className={cn(ROW_ACTION, "-mr-1")}
+              onClick={(event) => {
+                event.stopPropagation();
+                close();
+              }}
+            >
+              <XIcon className="size-3.5" />
+            </button>
+          </span>
+        </span>
+      </div>
     </li>
   );
 }
@@ -458,85 +546,24 @@ function TabRows(props: {
   readonly summary: WorkspaceSummary;
   readonly routeTabId: string | null;
 }) {
-  const router = useRouter();
   const { workspace } = props.summary;
   const dragged = useIsDragged(workspace.id);
   const dropPlace = useDropPlace("workspace", workspace.id);
-  const rows = workspace.tabs.map((tab) => {
-    const shell = props.summary.shellByTabId.get(tab.id);
-    const pill = tab.kind === "agent" ? shellStatusPill(shell ?? null) : null;
-    const active = props.routeTabId === tab.id;
-    return (
-      <TabBranch key={tab.id} tabId={tab.id}>
-        <div
-          role="button"
-          tabIndex={0}
-          aria-current={active ? "page" : undefined}
-          className={cn(
-            ROW_SURFACE,
-            active ? ROW_ACTIVE : ROW_IDLE,
-            "flex h-8 items-center gap-2 ps-2 pe-2.5",
-          )}
-          onClick={() => openCodepitTab(router, workspace, tab)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" || event.key === " ") {
-              event.preventDefault();
-              openCodepitTab(router, workspace, tab);
-            }
-          }}
-        >
-          {tab.kind === "agent" ? (
-            <BotIcon className="size-3.5 shrink-0 text-(--sidebar-icon-color)" />
-          ) : tab.kind === "database" ? (
-            <DatabaseIcon className="size-3.5 shrink-0 text-(--sidebar-icon-color)" />
-          ) : (
-            <SquareTerminalIcon className="size-3.5 shrink-0 text-(--sidebar-icon-color)" />
-          )}
-          <span
-            className={cn(
-              "min-w-0 flex-1 truncate text-sm",
-              active ? "text-sidebar-foreground" : "text-sidebar-foreground/80",
-            )}
-            dir="auto"
-          >
-            {tabTitle(tab, shell)}
-          </span>
-          <span className="group/sidebar-status-slot relative flex h-5 shrink-0 items-stretch justify-end text-xs">
-            {pill ? (
-              <span className={SLOT_LABEL}>
-                <StatusLabel pill={pill} />
-              </span>
-            ) : null}
-            <span className={SLOT_CONTROLS}>
-              <button
-                type="button"
-                aria-label="Close tab"
-                className={cn(ROW_ACTION, "-mr-1")}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  const state = readCodepitState();
-                  state.removeTab(workspace.id, tab.id);
-                  if (!active) return;
-                  const next = state.workspaces
-                    .find((candidate) => candidate.id === workspace.id)
-                    ?.tabs.find((candidate) => candidate.id !== tab.id);
-                  if (next) openCodepitTab(router, workspace, next);
-                  else void router.navigate({ to: "/" });
-                }}
-              >
-                <XIcon className="size-3.5" />
-              </button>
-            </span>
-          </span>
-        </div>
-      </TabBranch>
-    );
-  });
   // Under the workspace's icon: a tree line runs down and branches into each tab.
   return (
     <li className={cn("relative -mt-0.5 list-none", dragged && "opacity-50")}>
       {dropPlace === "after" ? <DropLine axis="y" place="after" /> : null}
-      <ul className="ms-3 flex flex-col pb-0.5">{rows}</ul>
+      <ul className="ms-3 flex flex-col pb-0.5">
+        {workspace.tabs.map((tab) => (
+          <TabRow
+            key={tab.id}
+            workspace={workspace}
+            tab={tab}
+            shell={props.summary.shellByTabId.get(tab.id)}
+            active={props.routeTabId === tab.id}
+          />
+        ))}
+      </ul>
     </li>
   );
 }

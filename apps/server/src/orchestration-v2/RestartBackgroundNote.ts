@@ -337,6 +337,14 @@ export function previousTurnInterruptedOnFailure(input: {
 export const SERVER_FAILURE_INTERRUPT_NOTE =
   "Note: Codepit stopped your previous turn because of a server error, not because of the user. A tool call reported as rejected or interrupted by the user in that turn was cut short by that error; no person asked you to stop.";
 
+/** A resumed session remembers paths of the folder it worked in before its thread moved. */
+export const movedFolderNote = (input: {
+  readonly from: string;
+  readonly to: string;
+  readonly branch: string | null;
+}) =>
+  `Note: This thread now works in another folder${input.branch === null ? "" : `, on branch \`${input.branch}\``}: ${input.to}. It worked in ${input.from} before. Use the new folder from here on; files may differ there, so read them again before you edit.`;
+
 type ProviderTurnState = Pick<
   OrchestrationV2ProviderTurn,
   "runAttemptId" | "providerThreadId" | "status" | "promptDropped"

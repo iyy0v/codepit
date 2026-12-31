@@ -181,6 +181,14 @@ import {
   DatabaseSubscribeInput,
 } from "./codepitDatabase.ts";
 import {
+  GitPanelActInput,
+  GitPanelActResult,
+  GitPanelLog,
+  GitPanelLogInput,
+  GitPanelState,
+  GitPanelStateInput,
+} from "./codepitGit.ts";
+import {
   AssetAccessError,
   AssetCreateUrlInput,
   AssetCreateUrlResult,
@@ -628,6 +636,9 @@ export const WS_METHODS = {
   codepitDatabaseSave: "codepit.databaseSave",
   codepitDatabaseAct: "codepit.databaseAct",
   codepitDatabaseCall: "codepit.databaseCall",
+  codepitGitState: "codepit.gitState",
+  codepitGitLog: "codepit.gitLog",
+  codepitGitAct: "codepit.gitAct",
   codepitUsageOverview: "codepit.usageOverview",
   codepitUsageChat: "codepit.usageChat",
   assetsCreateUrl: "assets.createUrl",
@@ -2168,6 +2179,24 @@ const WsCodepitDatabaseCallRpc = Rpc.make(WS_METHODS.codepitDatabaseCall, {
   error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
 });
 
+const WsCodepitGitStateRpc = Rpc.make(WS_METHODS.codepitGitState, {
+  payload: GitPanelStateInput,
+  success: GitPanelState,
+  error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
+});
+
+const WsCodepitGitLogRpc = Rpc.make(WS_METHODS.codepitGitLog, {
+  payload: GitPanelLogInput,
+  success: GitPanelLog,
+  error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
+});
+
+const WsCodepitGitActRpc = Rpc.make(WS_METHODS.codepitGitAct, {
+  payload: GitPanelActInput,
+  success: GitPanelActResult,
+  error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
+});
+
 const WsCodepitUsageOverviewRpc = Rpc.make(WS_METHODS.codepitUsageOverview, {
   payload: CodepitUsageOverviewInput,
   success: CodepitUsageOverview,
@@ -3204,6 +3233,9 @@ export const WsRpcGroup = RpcGroup.make(
   WsCodepitDatabaseSaveRpc,
   WsCodepitDatabaseActRpc,
   WsCodepitDatabaseCallRpc,
+  WsCodepitGitStateRpc,
+  WsCodepitGitLogRpc,
+  WsCodepitGitActRpc,
   WsAgentSessionsScanRpc,
   WsAgentSessionsImportRpc,
   WsAssetsCreateUrlRpc,
