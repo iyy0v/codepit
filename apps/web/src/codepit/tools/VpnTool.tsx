@@ -5,7 +5,7 @@ import {
   type CodepitVpnActInput,
   type CodepitVpnAssignInput,
   type CodepitVpnHost,
-  codepitVpnChoice,
+  codepitFolderChoice,
   type CodepitVpnLogin as VpnLogin,
   type CodepitVpnProfile,
   type CodepitVpnState,
@@ -436,7 +436,7 @@ export function VpnTool(props: {
     : undefined;
   // What the workspace falls back to: a folder above it, else the default.
   const above = workspace
-    ? codepitVpnChoice(
+    ? codepitFolderChoice(
         state.folders.filter((folder) => folder !== own),
         workspace.cwd,
       )

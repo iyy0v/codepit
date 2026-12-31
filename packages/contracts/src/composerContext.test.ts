@@ -127,6 +127,17 @@ const knownRecords: Record<(typeof COMPOSER_CONTEXT_KINDS)[number], Record<strin
     what: "1 row of orders",
     text: "id (bigint): 5",
   },
+  email: {
+    ...base,
+    kind: "email",
+    label: "Checkout bug",
+    accountId: "account-1",
+    account: "ann@example.test",
+    folder: "INBOX",
+    uid: 57,
+    what: "email",
+    text: "Subject: Checkout bug",
+  },
   response: {
     ...base,
     kind: "response",

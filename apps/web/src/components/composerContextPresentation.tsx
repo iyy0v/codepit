@@ -12,6 +12,7 @@ import type { ChatAttachment } from "@codepit/contracts/chatAttachment";
 import type {
   ComposerContextId,
   DatabaseContextRecord,
+  EmailContextRecord,
   EnvironmentContextRecord,
   MentionContextRecords,
   ThreadContextRecord,
@@ -56,6 +57,7 @@ import type { ReviewCommentContext } from "~/reviewCommentContext";
 import { isQueuedFileAttachment, isQueuedImageAttachment } from "./chat/queuedMessageEdit";
 import { ComposerPendingTerminalContextChip } from "./chat/ComposerPendingTerminalContexts";
 import { DatabaseContextChip } from "../codepit/database/DatabaseContextChip";
+import { EmailContextChip } from "../codepit/mail/EmailContextChip";
 import { EnvironmentContextChip } from "./EnvironmentContextChip";
 import { ThreadContextChip } from "./ThreadContextChip";
 import { useLinkedEnvironments } from "~/state/peerLinks";
@@ -102,7 +104,8 @@ export type ComposerDraftContextRecord =
     }
   | { kind: "thread"; record: ThreadContextRecord }
   | { kind: "environment"; record: EnvironmentContextRecord }
-  | { kind: "database"; record: DatabaseContextRecord };
+  | { kind: "database"; record: DatabaseContextRecord }
+  | { kind: "email"; record: EmailContextRecord };
 
 export {
   ComposerContextActionsContext,
@@ -202,7 +205,11 @@ export function composerContextRecordsFromDraft(input: {
   for (const record of input.environmentContexts ?? []) {
     records.set(
       record.contextId,
-      record.kind === "database" ? { kind: "database", record } : { kind: "environment", record },
+      record.kind === "database"
+        ? { kind: "database", record }
+        : record.kind === "email"
+          ? { kind: "email", record }
+          : { kind: "environment", record },
     );
   }
   return records;
@@ -612,6 +619,7 @@ const composerContextPresentationRegistry = createContextPresentationRegistry<
     "thread",
     "environment",
     "database",
+    "email",
   ],
   handlers: [
     {
@@ -718,6 +726,16 @@ const composerContextPresentationRegistry = createContextPresentationRegistry<
       render: (entry, context) =>
         entry.kind === "database" ? (
           <DatabaseContextChip record={entry.record} />
+        ) : (
+          <UnresolvedContextChip label={context.label} />
+        ),
+    },
+    {
+      kind: "email",
+      canRender: (entry) => entry.kind === "email",
+      render: (entry, context) =>
+        entry.kind === "email" ? (
+          <EmailContextChip record={entry.record} />
         ) : (
           <UnresolvedContextChip label={context.label} />
         ),

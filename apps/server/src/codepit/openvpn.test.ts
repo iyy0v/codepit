@@ -1,4 +1,4 @@
-import { codepitVpnChoice } from "@codepit/contracts/codepit";
+import { codepitFolderChoice } from "@codepit/contracts/codepit";
 import { assert, describe, it } from "@effect/vitest";
 
 import { accountReply, cleanOpenVpnProfile, parseManagementLine } from "./openvpn.ts";
@@ -79,8 +79,8 @@ it("a folder uses the nearest choice at or above it", () => {
     { path: "/work", profileId: "a" },
     { path: "/work/shop", profileId: null },
   ];
-  assert.strictEqual(codepitVpnChoice(folders, "/work/shop/api")?.profileId, null);
-  assert.strictEqual(codepitVpnChoice(folders, "/work/shopping/")?.profileId, "a");
-  assert.isUndefined(codepitVpnChoice(folders, "/home/work"));
-  assert.strictEqual(codepitVpnChoice([{ path: "/", profileId: "r" }], "/x")?.profileId, "r");
+  assert.strictEqual(codepitFolderChoice(folders, "/work/shop/api")?.profileId, null);
+  assert.strictEqual(codepitFolderChoice(folders, "/work/shopping/")?.profileId, "a");
+  assert.isUndefined(codepitFolderChoice(folders, "/home/work"));
+  assert.strictEqual(codepitFolderChoice([{ path: "/", profileId: "r" }], "/x")?.profileId, "r");
 });

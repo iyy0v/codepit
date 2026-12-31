@@ -3333,6 +3333,7 @@ export const CLAUDE_READ_ONLY_CODEPIT_MCP_ALLOWED_TOOLS: ReadonlyArray<string> =
   "mcp__codepit__codepit_environment_links",
   "mcp__codepit__codepit_mcp_servers_read",
   "mcp__codepit__codepit_database_read",
+  "mcp__codepit__codepit_email_read",
   "mcp__codepit__codepit_theme_read",
   "mcp__codepit__codepit_widget_list",
   "mcp__codepit__html_preview",

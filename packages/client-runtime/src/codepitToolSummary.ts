@@ -1620,6 +1620,52 @@ export function summarizeCodepitToolCalls(
           );
       break;
     }
+    case "email-read": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Read email ${{ count }} time`,
+                other: part`Read email ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to read email ${{ count }} time`,
+                other: part`Tried to read email ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
+    case "email-send": {
+      const count = selected.length;
+      label = done
+        ? resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Wrote an email ${{ count }} time`,
+                other: part`Wrote an email ${{ count }} times`,
+              },
+            )}`,
+          )
+        : resolve(
+            msg`${plural(
+              { count },
+              {
+                one: part`Tried to write an email ${{ count }} time`,
+                other: part`Tried to write an email ${{ count }} times`,
+              },
+            )}`,
+          );
+      break;
+    }
     case "theme-read": {
       const count = selected.length;
       label = done

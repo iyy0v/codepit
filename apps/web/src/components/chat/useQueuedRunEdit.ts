@@ -371,7 +371,7 @@ export function useQueuedRunEdit(input: {
         target,
         records.filter(
           (record): record is MentionContextRecords =>
-            record.kind === "environment" || record.kind === "database",
+            record.kind === "environment" || record.kind === "database" || record.kind === "email",
         ),
       );
       if (reply) store.setReplyTo(target, reply);

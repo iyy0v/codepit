@@ -287,6 +287,7 @@ import { readUsageChat, readUsageOverview } from "./codepit/UsageDetail.ts";
 import { listListeningPorts } from "./codepit/Ports.ts";
 import * as PlanRunner from "./codepit/PlanRunner.ts";
 import * as Databases from "./codepit/Databases.ts";
+import * as Mail from "./codepit/Mail.ts";
 import { readGitPanelLog, readGitPanelState, runGitPanelAction } from "./codepit/GitPanel.ts";
 import * as Vpn from "./codepit/Vpn.ts";
 import * as ProcessRunner from "./processRunner.ts";
@@ -1360,6 +1361,10 @@ const CODEPIT_WS_RPC_TAGS = [
   WS_METHODS.codepitDatabaseSave,
   WS_METHODS.codepitDatabaseAct,
   WS_METHODS.codepitDatabaseCall,
+  WS_METHODS.codepitMailSubscribe,
+  WS_METHODS.codepitMailSave,
+  WS_METHODS.codepitMailAct,
+  WS_METHODS.codepitMailCall,
   WS_METHODS.codepitGitState,
   WS_METHODS.codepitGitLog,
   WS_METHODS.codepitGitAct,
@@ -3398,6 +3403,7 @@ export const layerCodepitWsRpc = CodepitWsRpcGroup.toLayer(
     const planRunner = yield* PlanRunner.PlanRunner;
     const vpn = yield* Vpn.Vpn;
     const databases = yield* Databases.Databases;
+    const mail = yield* Mail.Mail;
     const { priceRecords } = yield* UsageService.UsageService;
     const withSql = Effect.provideService(SqlClient.SqlClient, yield* SqlClient.SqlClient);
     const withRunner = Effect.provideService(ProcessRunner.ProcessRunner, processRunner);
@@ -3438,6 +3444,10 @@ export const layerCodepitWsRpc = CodepitWsRpcGroup.toLayer(
       [WS_METHODS.codepitDatabaseSave]: (input) => databases.save(input),
       [WS_METHODS.codepitDatabaseAct]: (input) => databases.act(input),
       [WS_METHODS.codepitDatabaseCall]: (input) => databases.call(input),
+      [WS_METHODS.codepitMailSubscribe]: () => mail.watch,
+      [WS_METHODS.codepitMailSave]: (input) => mail.save(input),
+      [WS_METHODS.codepitMailAct]: (input) => mail.act(input),
+      [WS_METHODS.codepitMailCall]: (input) => mail.call(input),
       [WS_METHODS.codepitGitState]: (input) =>
         readGitPanelState(input).pipe(Effect.provide(gitServices)),
       [WS_METHODS.codepitGitLog]: (input) =>

@@ -61,6 +61,8 @@
     "./grepOutput": "./src/grepOutput.ts",
     "./toolActivity": "./src/toolActivity.ts",
     "./databaseText": "./src/databaseText.ts",
+    "./mail": "./src/mail.ts",
+    "./mailProviders": "./src/mailProviders.ts",
     "./databaseUrl": "./src/databaseUrl.ts",
     "./redisText": "./src/redisText.ts",
     "./sqlText": "./src/sqlText.ts",

@@ -46,6 +46,7 @@ If the VPN carries all traffic, the agent's own connection to its AI provider go
 
 - Agents other than Claude
 - Docker containers
+- The [email](./email.md) panel
 - Git LFS downloads while switching branches, and forges Codepit reaches without their command-line
   tool, such as Bitbucket
 - The **Servers** panel, which doesn't list servers you start in a VPN terminal. They still open at

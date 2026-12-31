@@ -100,9 +100,11 @@ export function Choice<T extends string>(props: {
   readonly options: ReadonlyArray<{ readonly value: T; readonly label: string }>;
   readonly onPick: (value: T) => void;
   readonly size?: "xs" | "default";
+  /** Takes the room there is, and cuts the text off when it needs more. */
+  readonly fill?: boolean;
 }) {
   return (
-    <span className="inline-flex w-fit shrink-0">
+    <span className={props.fill ? "flex min-w-0 flex-1" : "inline-flex w-fit shrink-0"}>
       <Select
         value={props.value}
         onValueChange={(value) => value !== null && props.onPick(value as T)}

@@ -107,6 +107,26 @@ export const databaseCall = createEnvironmentRpcCommand(connectionAtomRuntime, {
   tag: WS_METHODS.codepitDatabaseCall,
 });
 
+export const mailLive = createEnvironmentRpcSubscriptionAtomFamily(connectionAtomRuntime, {
+  label: "environment-data:codepit:mail",
+  tag: WS_METHODS.codepitMailSubscribe,
+});
+
+export const mailSave = createEnvironmentRpcCommand(connectionAtomRuntime, {
+  label: "environment-data:codepit:mail-save",
+  tag: WS_METHODS.codepitMailSave,
+});
+
+export const mailAct = createEnvironmentRpcCommand(connectionAtomRuntime, {
+  label: "environment-data:codepit:mail-act",
+  tag: WS_METHODS.codepitMailAct,
+});
+
+export const mailCall = createEnvironmentRpcCommand(connectionAtomRuntime, {
+  label: "environment-data:codepit:mail-call",
+  tag: WS_METHODS.codepitMailCall,
+});
+
 export const codepitGitState = createEnvironmentRpcQueryAtomFamily(connectionAtomRuntime, {
   label: "environment-data:codepit:git-state",
   tag: WS_METHODS.codepitGitState,

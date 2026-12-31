@@ -385,11 +385,15 @@ export function parseCodepitVpnHosts(text: string): ReadonlyArray<CodepitVpnHost
   });
 }
 
+export interface FolderChoice {
+  readonly path: string;
+}
+
 /** The nearest choice made for an absolute POSIX folder or one above it, if any. */
-export function codepitVpnChoice(
-  folders: CodepitVpnState["folders"],
+export function codepitFolderChoice<Choice extends FolderChoice>(
+  folders: ReadonlyArray<Choice>,
   folder: string,
-): CodepitVpnState["folders"][number] | undefined {
+): Choice | undefined {
   let at = folder.length > 1 ? folder.replace(/\/+$/, "") : folder;
   while (at !== "") {
     const own = folders.find((entry) => entry.path === at);

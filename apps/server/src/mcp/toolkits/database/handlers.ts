@@ -3,10 +3,9 @@ import { type DatabaseConnection, databasesOfFolders } from "@codepit/contracts/
 import { OrchestratorMcpFailure } from "@codepit/contracts/orchestratorMcp";
 import { catalogText } from "@codepit/shared/databaseText";
 import * as Effect from "effect/Effect";
-import * as Option from "effect/Option";
 
 import * as Databases from "../../../codepit/Databases.ts";
-import * as ProjectService from "../../../project/ProjectService.ts";
+import { callerFolders } from "../../callerFolders.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
 import { loadCaller, unavailable } from "../../threadAccess.ts";
 import { answerTexts, RESULT, tableText } from "./resultText.ts";
@@ -23,17 +22,7 @@ const visible = Effect.fn("mcp.database.visible")(function* () {
 
 /** The visible databases, and the one the user works with on the caller's branch, first. */
 const visibleHere = Effect.fn("mcp.database.visibleHere")(function* () {
-  const { caller } = yield* loadCaller();
-  if (caller === undefined) return yield* unavailable();
-  const projects = yield* ProjectService.ProjectService;
-  const project = yield* projects.getById(caller.projectId).pipe(Effect.mapError(unavailable));
-  const folders = [
-    ...(caller.worktreePath === null ? [] : [caller.worktreePath]),
-    ...Option.match(project, {
-      onNone: () => [],
-      onSome: ({ workspaceRoot }) => [workspaceRoot],
-    }),
-  ];
+  const folders = yield* callerFolders();
   const databases = yield* Databases.Databases;
   const connections = databasesOfFolders(yield* databases.agents.connections, folders);
   const forBranch = yield* databases.agents.forBranch(connections, folders);

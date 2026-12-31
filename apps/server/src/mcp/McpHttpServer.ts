@@ -99,6 +99,8 @@ import { HomeWidgetToolkit } from "./toolkits/homeWidgets/tools.ts";
 import * as HomeWidgetHandlers from "./toolkits/homeWidgets/handlers.ts";
 import * as DatabaseHandlers from "./toolkits/database/handlers.ts";
 import { DatabaseToolkit } from "./toolkits/database/tools.ts";
+import * as MailHandlers from "./toolkits/mail/handlers.ts";
+import { MailToolkit } from "./toolkits/mail/tools.ts";
 import { ProjectToolkit } from "./toolkits/project/tools.ts";
 import * as ProjectHandlers from "./toolkits/project/handlers.ts";
 import { AttachmentToolkit } from "./toolkits/attachment/tools.ts";
@@ -1733,6 +1735,9 @@ const layerIssuesToolkit = servedToolkitRegistration(IssuesToolkit, IssuesHandle
 /** Codepit: the databases of a thread's project. */
 const layerDatabaseToolkit = servedToolkitRegistration(DatabaseToolkit, DatabaseHandlers.layer);
 
+/** Codepit: the email account of a thread's project. */
+const layerMailToolkit = servedToolkitRegistration(MailToolkit, MailHandlers.layer);
+
 const layerDeviceStandardToolkitRegistration = servedToolkitRegistration(
   DeviceStandardToolkit,
   DeviceHandlers.layerStandard,
@@ -1794,6 +1799,7 @@ export const layerTools = Layer.mergeAll(
   layerPullRequestsToolkit,
   layerIssuesToolkit,
   layerDatabaseToolkit,
+  layerMailToolkit,
   layerDeviceToolkit,
   layerHtmlToolkit,
   layerMessageToolkit,

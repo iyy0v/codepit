@@ -181,6 +181,16 @@ import {
   DatabaseSubscribeInput,
 } from "./codepitDatabase.ts";
 import {
+  MailActInput,
+  MailActResult,
+  MailAnswer,
+  MailCallInput,
+  MailSaveInput,
+  MailSaveResult,
+  MailState,
+  MailSubscribeInput,
+} from "./codepitMail.ts";
+import {
   GitPanelActInput,
   GitPanelActResult,
   GitPanelLog,
@@ -636,6 +646,10 @@ export const WS_METHODS = {
   codepitDatabaseSave: "codepit.databaseSave",
   codepitDatabaseAct: "codepit.databaseAct",
   codepitDatabaseCall: "codepit.databaseCall",
+  codepitMailSubscribe: "codepit.mailSubscribe",
+  codepitMailSave: "codepit.mailSave",
+  codepitMailAct: "codepit.mailAct",
+  codepitMailCall: "codepit.mailCall",
   codepitGitState: "codepit.gitState",
   codepitGitLog: "codepit.gitLog",
   codepitGitAct: "codepit.gitAct",
@@ -2148,6 +2162,31 @@ const WsCodepitVpnSetHostsRpc = Rpc.make(WS_METHODS.codepitVpnSetHosts, {
   error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
 });
 
+const WsCodepitMailSubscribeRpc = Rpc.make(WS_METHODS.codepitMailSubscribe, {
+  payload: MailSubscribeInput,
+  success: MailState,
+  error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
+  stream: true,
+});
+
+const WsCodepitMailSaveRpc = Rpc.make(WS_METHODS.codepitMailSave, {
+  payload: MailSaveInput,
+  success: MailSaveResult,
+  error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
+});
+
+const WsCodepitMailActRpc = Rpc.make(WS_METHODS.codepitMailAct, {
+  payload: MailActInput,
+  success: MailActResult,
+  error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
+});
+
+const WsCodepitMailCallRpc = Rpc.make(WS_METHODS.codepitMailCall, {
+  payload: MailCallInput,
+  success: MailAnswer,
+  error: Schema.Union([CodepitHostError, EnvironmentAuthorizationError]),
+});
+
 const WsCodepitDatabaseSubscribeRpc = Rpc.make(WS_METHODS.codepitDatabaseSubscribe, {
   payload: DatabaseSubscribeInput,
   success: DatabaseState,
@@ -3233,6 +3272,10 @@ export const WsRpcGroup = RpcGroup.make(
   WsCodepitDatabaseSaveRpc,
   WsCodepitDatabaseActRpc,
   WsCodepitDatabaseCallRpc,
+  WsCodepitMailSubscribeRpc,
+  WsCodepitMailSaveRpc,
+  WsCodepitMailActRpc,
+  WsCodepitMailCallRpc,
   WsCodepitGitStateRpc,
   WsCodepitGitLogRpc,
   WsCodepitGitActRpc,

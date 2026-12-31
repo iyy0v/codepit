@@ -9,7 +9,7 @@ import {
   type CodepitVpnProfile,
   type CodepitVpnSetHostsInput,
   type CodepitVpnState,
-  codepitVpnChoice,
+  codepitFolderChoice,
   CodepitVpnHost,
   codepitVpnHostProblem,
 } from "@codepit/contracts/codepit";
@@ -708,10 +708,10 @@ const make = Effect.gen(function* () {
   const profileFor = Effect.fn("Vpn.profileFor")(function* (cwd: string) {
     const { folders, defaultProfileId } = yield* SubscriptionRef.get(settings);
     if (folders.length === 0) return defaultProfileId;
-    const own = codepitVpnChoice(folders, path.resolve(cwd));
+    const own = codepitFolderChoice(folders, path.resolve(cwd));
     if (own !== undefined) return own.profileId;
     const repository = yield* mainRepository(path.resolve(cwd));
-    const inherited = repository === null ? undefined : codepitVpnChoice(folders, repository);
+    const inherited = repository === null ? undefined : codepitFolderChoice(folders, repository);
     return inherited === undefined ? defaultProfileId : inherited.profileId;
   });
 

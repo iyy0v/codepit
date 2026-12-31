@@ -1,10 +1,11 @@
 import type { EnvironmentId } from "@codepit/contracts/baseSchemas";
 import {
-  codepitVpnChoice,
+  codepitFolderChoice,
   type CodepitDockerContainer,
   type CodepitVpnState,
 } from "@codepit/contracts/codepit";
 import { type DatabaseConnection, projectDatabases } from "@codepit/contracts/codepitDatabase";
+import { mailAccountOf, type MailState } from "@codepit/contracts/codepitMail";
 import type { ServerProvider } from "@codepit/contracts/server";
 import { remainingPercent } from "@codepit/shared/usageLimits";
 import { limitsNotice } from "@codepit/shared/usageLimitsCopy";
@@ -19,6 +20,7 @@ import { codepitVpnLive } from "../codepitRpc";
 import { terminalOwnerId, type CodepitToolId, type CodepitWorkspace } from "../codepitStore";
 import type { BranchFolder } from "../tabFolder";
 import { useDatabaseState, useWorkspaceFolders } from "../database/databaseClient";
+import { useMailFolders, useMailState } from "../mail/mailClient";
 import { isComposedIn, listContainers } from "./docker";
 
 const DOCKER_REFRESH_MS = 15_000;
@@ -38,7 +40,7 @@ function vpnDot(state: CodepitVpnState | null, folder: string | null): ToolDot |
     return { tone: "busy", label: `${asking.map(({ name }) => name).join(", ")} needs a login` };
   }
   if (folder === null) return null;
-  const choice = codepitVpnChoice(state.folders, folder);
+  const choice = codepitFolderChoice(state.folders, folder);
   const id = choice === undefined ? state.defaultProfileId : choice.profileId;
   const profile = state.profiles.find((candidate) => candidate.id === id);
   if (profile === undefined) return null;
@@ -88,6 +90,25 @@ function databaseDot(
   if (failed.length > 0) return { tone: "bad", label: `${names(failed)} not connected` };
   const on = own.filter(({ status }) => status === "on");
   return on.length > 0 ? { tone: "good", label: `${names(on)} connected` } : null;
+}
+
+function mailDot(state: MailState | null, folders: ReadonlyArray<string>): ToolDot | null {
+  if (state === null) return null;
+  const asked = state.accounts.filter(({ requests }) => requests.length > 0);
+  if (asked.length > 0) {
+    return {
+      tone: "busy",
+      label: `an agent wants to send from ${asked.map(({ address }) => address).join(", ")}`,
+    };
+  }
+  const account = mailAccountOf(state, folders);
+  if (account === null) return null;
+  const { address, fresh, status } = account;
+  if (status === "connecting") return { tone: "busy", label: `${address} connecting` };
+  if (status !== "on") return { tone: "bad", label: `${address} not connected` };
+  return fresh > 0
+    ? { tone: "info", label: `${count(fresh, "new email")} in ${address}` }
+    : { tone: "good", label: `${address} connected` };
 }
 
 function usageDot(providers: ReadonlyArray<ServerProvider>, now: number): ToolDot | null {
@@ -176,6 +197,8 @@ export function useToolDots(
   const containers = useWorkspaceContainers(workspace);
   const databases = useDatabaseState(environmentId)?.connections ?? [];
   const folders = useWorkspaceFolders(workspace);
+  const mail = useMailState(environmentId);
+  const mailFolders = useMailFolders(workspace);
   const providers = useEnvironmentProviders();
   const now = Date.parse(`${useNowMinute()}:00Z`);
 
@@ -224,6 +247,7 @@ export function useToolDots(
         : null,
     docker: dockerDot(containers),
     databases: databaseDot(databases, projectDatabases(databases, folders)),
+    email: mailDot(mail, mailFolders),
     usage: usageDot(environmentId === null ? [] : (providers.get(environmentId) ?? []), now),
     notes: workspace?.notes.trim() ? { tone: "quiet", label: "this workspace has notes" } : null,
   };

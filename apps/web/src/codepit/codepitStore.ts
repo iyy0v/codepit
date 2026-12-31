@@ -78,6 +78,7 @@ export type CodepitToolId =
   | "servers"
   | "docker"
   | "databases"
+  | "email"
   | "vpn"
   | "notes"
   | "usage"

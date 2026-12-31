@@ -57,6 +57,8 @@ export type CodepitMcpToolSummaryAction =
   | "environment-update"
   | "database-read"
   | "database-query"
+  | "email-read"
+  | "email-send"
   | "theme-read"
   | "theme-set"
   | "widget-set"
@@ -488,6 +490,8 @@ const CODEPIT_MCP_TOOL_DEFINITIONS = {
   ),
   codepit_database_read: tool(["Read", "Reading", "Read", "databases"], "database-read"),
   codepit_database_query: tool(["Query", "Querying", "Queried", "a database"], "database-query"),
+  codepit_email_read: tool(["Read", "Reading", "Read", "email"], "email-read"),
+  codepit_email_send: tool(["Write", "Writing", "Wrote", "an email"], "email-send"),
   codepit_theme_read: tool(["Read", "Reading", "Read", "themes"], "theme-read"),
   codepit_theme_set: tool(["Set", "Setting", "Set", "the theme"], "theme-set"),
   codepit_widget_set: tool(["Set", "Setting", "Set", "a Home Screen widget"], "widget-set"),

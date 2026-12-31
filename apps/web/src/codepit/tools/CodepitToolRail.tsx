@@ -8,6 +8,7 @@ import {
   FolderTreeIcon,
   GaugeIcon,
   GitBranchIcon,
+  MailIcon,
   NotebookPenIcon,
   PaletteIcon,
   ServerIcon,
@@ -16,7 +17,7 @@ import {
   XIcon,
   type LucideIcon,
 } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import { lazy, Suspense, type CSSProperties, type ReactNode } from "react";
 
 import { updateClientSettings, useClientSettings } from "../../hooks/useSettings";
 import { toastManager } from "../../components/ui/toast";
@@ -42,6 +43,7 @@ import {
 import { moveTool, orderedTools } from "../codepitMoves";
 import { CodepitSessionRestore } from "../CodepitSessionRestore";
 import { PaneResizeHandle } from "../PaneResizeHandle";
+import { useMailRequestToast } from "../mail/mailClient";
 import { inTabFolder, useTabBranchFolder, type BranchFolder } from "../tabFolder";
 import { useRouteCodepitTab } from "../useRouteCodepitTab";
 import { DatabasesTool, useDatabaseRequestToast } from "./DatabasesTool";
@@ -57,6 +59,8 @@ import { useToolDots, type ToolDot } from "./useToolDots";
 import { useVpnLoginToast, VpnTool } from "./VpnTool";
 import { useCodepitDefaultTheme } from "../useCodepitDefaultTheme";
 
+const MailTool = lazy(() => import("./MailTool").then((module) => ({ default: module.MailTool })));
+
 export const CODEPIT_RAIL_WIDTH = 44;
 
 const TOOLS: ReadonlyArray<{ id: CodepitToolId; label: string; icon: LucideIcon }> = [
@@ -66,6 +70,7 @@ const TOOLS: ReadonlyArray<{ id: CodepitToolId; label: string; icon: LucideIcon 
   { id: "servers", label: "Servers", icon: ServerIcon },
   { id: "docker", label: "Docker", icon: BoxesIcon },
   { id: "databases", label: "Databases", icon: DatabaseIcon },
+  { id: "email", label: "Email", icon: MailIcon },
   { id: "vpn", label: "VPN", icon: ShieldIcon },
   { id: "notes", label: "Notes", icon: NotebookPenIcon },
   { id: "usage", label: "Usage", icon: GaugeIcon },
@@ -201,6 +206,15 @@ function ToolBody(props: {
           environmentId={workspace?.environmentId ?? environmentId!}
         />
       ) : null;
+    case "email":
+      return environmentId || workspace ? (
+        <Suspense fallback={null}>
+          <MailTool
+            workspace={workspace}
+            environmentId={workspace?.environmentId ?? environmentId!}
+          />
+        </Suspense>
+      ) : null;
     case "vpn":
       return environmentId ? (
         <VpnTool environmentId={workspace?.environmentId ?? environmentId} workspace={workspace} />
@@ -285,6 +299,7 @@ export function CodepitToolRail() {
   const environmentId = workspace?.environmentId ?? primaryEnvironmentId;
   useVpnLoginToast(environmentId);
   useDatabaseRequestToast(environmentId);
+  useMailRequestToast(environmentId);
   const dots = useToolDots(environmentId, workspace, folder);
   const order = orderedTools(
     TOOLS.map(({ id }) => id),

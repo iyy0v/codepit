@@ -30,6 +30,7 @@ export const COMPOSER_CONTEXT_KINDS = [
   "thread",
   "environment",
   "database",
+  "email",
   "response",
 ] as const;
 export type KnownComposerContextKind = (typeof COMPOSER_CONTEXT_KINDS)[number];
@@ -262,10 +263,28 @@ export const DatabaseContextRecord = Schema.Struct({
 });
 export type DatabaseContextRecord = typeof DatabaseContextRecord.Type;
 
-/** Codepit: records a draft keeps whole, side by side: machines and database references. */
+export const COMPOSER_CONTEXT_EMAIL_TEXT_MAX_CHARS = 48_000;
+
+/** Codepit: an email, or part of one, the user gave to the chat. */
+export const EmailContextRecord = Schema.Struct({
+  ...recordBase,
+  kind: Schema.Literal("email"),
+  accountId: ShortString,
+  /** The account's address. */
+  account: ShortString,
+  folder: ShortString,
+  uid: NonNegativeInt,
+  /** What was picked, such as "email" or "conversation of 3 emails". */
+  what: ShortString,
+  text: BoundedString(COMPOSER_CONTEXT_EMAIL_TEXT_MAX_CHARS),
+});
+export type EmailContextRecord = typeof EmailContextRecord.Type;
+
+/** Codepit: records a draft keeps whole, side by side: machines, database and email references. */
 export const MentionContextRecords = Schema.Union([
   EnvironmentContextRecord,
   DatabaseContextRecord,
+  EmailContextRecord,
 ]);
 export type MentionContextRecords = typeof MentionContextRecords.Type;
 
@@ -325,6 +344,7 @@ export const KnownComposerContextRecord = Schema.Union([
   ThreadContextRecord,
   EnvironmentContextRecord,
   DatabaseContextRecord,
+  EmailContextRecord,
   ResponseContextRecord,
 ]);
 export type KnownComposerContextRecord = typeof KnownComposerContextRecord.Type;
