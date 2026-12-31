@@ -5,7 +5,7 @@ import { createJSONStorage, persist } from "zustand/middleware";
 
 import { resolveStorage } from "../lib/storage";
 import { randomUUID } from "../lib/utils";
-import { moveTab, moveWorkspace, withoutTab, type Beside } from "./codepitMoves";
+import { moveTab, moveTopic, moveWorkspace, withoutTab, type Beside } from "./codepitMoves";
 
 /**
  * Codepit: topics hold workspaces, and a workspace holds tabs. An agent tab is an ordinary
@@ -148,6 +148,7 @@ interface CodepitState {
   readonly renameTopic: (topicId: string, name: string) => void;
   readonly removeTopic: (topicId: string) => void;
   readonly toggleTopic: (topicId: string) => void;
+  readonly moveTopic: (topicId: string, beside: Beside) => void;
 
   readonly addWorkspace: (input: {
     readonly name: string;
@@ -253,6 +254,8 @@ export const useCodepitStore = create<CodepitState>()(
             topic.id === topicId ? { ...topic, collapsed: !topic.collapsed } : topic,
           ),
         })),
+      moveTopic: (topicId, beside) =>
+        set((state) => ({ topics: moveTopic(state.topics, topicId, beside) })),
 
       addWorkspace: (input) => {
         const id = randomUUID();

@@ -577,6 +577,7 @@ function TopicHeader(props: {
 }) {
   const { topic } = props;
   const [renaming, setRenaming] = useState(props.naming);
+  const dragged = useIsDragged(topic.id);
   const dropPlace = useDropPlace("topic", topic.id);
   if (renaming) {
     return (
@@ -595,11 +596,14 @@ function TopicHeader(props: {
     <li
       className={cn(
         "group/topic relative mx-0.5 mt-2 list-none rounded-md",
+        dragged && "opacity-50",
         dropPlace === "into" && DROP_INTO,
       )}
+      {...dragSource("topic", topic.id)}
       {...dropZone("topic", topic.id)}
       onDoubleClick={() => setRenaming(true)}
     >
+      {dropPlace === "before" ? <DropLine axis="y" place="before" /> : null}
       <CollapsibleSectionHeader
         expanded={!topic.collapsed}
         onClick={() => readCodepitState().toggleTopic(topic.id)}
@@ -627,6 +631,16 @@ function TopicHeader(props: {
           </MenuPopup>
         </Menu>
       </span>
+    </li>
+  );
+}
+
+/** The line for a topic dropped after this one goes below its workspaces. */
+function TopicEnd({ topicId }: { readonly topicId: string }) {
+  if (useDropPlace("topic", topicId) !== "after") return null;
+  return (
+    <li aria-hidden className="relative -mt-px h-0 list-none">
+      <DropLine axis="y" place="after" />
     </li>
   );
 }
@@ -955,6 +969,7 @@ export function WorkspaceSidebar() {
                     onNewWorkspace={openDialog}
                   />,
                   ...(topic.collapsed ? [] : members.flatMap(renderWorkspace)),
+                  <TopicEnd key={`topic:${topic.id}:end`} topicId={topic.id} />,
                 ];
               })}
               {archived.length > 0 ? (

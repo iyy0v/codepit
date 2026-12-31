@@ -1,4 +1,4 @@
-import type { CodepitTab, CodepitToolId, CodepitWorkspace } from "./codepitStore";
+import type { CodepitTab, CodepitToolId, CodepitTopic, CodepitWorkspace } from "./codepitStore";
 
 /** The row something lands next to. */
 export interface Beside {
@@ -39,6 +39,20 @@ export function moveTool(
   if (beside.id === tool) return order;
   const rest = order.filter((id) => id !== tool).map((id) => ({ id }));
   return insertBeside(rest, { id: tool }, beside).map(({ id }) => id);
+}
+
+export function moveTopic(
+  topics: ReadonlyArray<CodepitTopic>,
+  topicId: string,
+  beside: Beside,
+): ReadonlyArray<CodepitTopic> {
+  const topic = topics.find((candidate) => candidate.id === topicId);
+  if (!topic || beside.id === topicId) return topics;
+  return insertBeside(
+    topics.filter((candidate) => candidate !== topic),
+    topic,
+    beside,
+  );
 }
 
 /** The workspace without one tab; the tab that takes its place becomes the active one. */

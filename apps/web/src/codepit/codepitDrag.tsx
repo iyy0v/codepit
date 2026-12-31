@@ -8,11 +8,14 @@ import { openCodepitTab } from "./codepitNavigation";
 import { readCodepitState } from "./codepitStore";
 
 /**
- * Dragging workspaces, tabs and the rail's tools. The sidebar and the tab bar sit in different
+ * Dragging topics, workspaces, tabs and the rail's tools. The sidebar and the tab bar sit in different
  * parts of the page, so this uses the browser's own drag and drop: a tab picked up in one can land
  * in the other.
  */
-type DragItem = { readonly kind: "workspace" | "tab" | "tool"; readonly id: string };
+type DragItem = {
+  readonly kind: "topic" | "workspace" | "tab" | "tool";
+  readonly id: string;
+};
 
 interface DropTarget {
   readonly kind: "workspace" | "tab" | "topic" | "tool";
@@ -58,6 +61,35 @@ export const dropZone = (kind: DropTarget["kind"], id: string) => ({
   "data-codepit-drop-id": id,
 });
 
+/** Where a dragged topic lands: a topic's rows all count as that topic, so it never splits one. */
+function topicTargetAt(
+  topicId: string,
+  kind: DropTarget["kind"],
+  id: string,
+  place: "before" | "after",
+): DropTarget | null {
+  const { topics, workspaces } = readCodepitState();
+  if (kind === "topic") {
+    if (id === topicId) return null;
+    const open =
+      topics.some((topic) => topic.id === id && !topic.collapsed) &&
+      workspaces.some((workspace) => workspace.topicId === id && !workspace.archivedAt);
+    return { kind, id, place: open ? "before" : place };
+  }
+  const over = workspaces.find((workspace) =>
+    kind === "tab" ? workspace.tabs.some((tab) => tab.id === id) : workspace.id === id,
+  );
+  if (over === undefined) return null;
+  // Workspaces outside every topic stay above the first one.
+  const target: DropTarget | null =
+    over.topicId !== null
+      ? { kind: "topic", id: over.topicId, place: "after" }
+      : topics[0] !== undefined
+        ? { kind: "topic", id: topics[0].id, place: "before" }
+        : null;
+  return target?.id === topicId ? null : target;
+}
+
 /** What the pointer is over: undefined between rows, null where the item can't go. */
 function targetAt(
   event: DragEvent,
@@ -80,6 +112,8 @@ function targetAt(
   if (item.kind === "tool" || kind === "tool") {
     return item.kind === kind && id !== item.id ? { kind, id, place } : null;
   }
+  // The tab bar has no topics to order.
+  if (item.kind === "topic") return axis === "y" ? topicTargetAt(item.id, kind, id, place) : null;
   const { workspaces } = readCodepitState();
   const holderOf = (tabId: string) =>
     workspaces.find((workspace) => workspace.tabs.some((tab) => tab.id === tabId));
@@ -116,6 +150,10 @@ export function useDropArea(
     const beside = target.place === "into" ? null : { id: target.id, place: target.place };
     if (item.kind === "tool") {
       if (beside !== null) onTool?.(item.id, beside);
+      return;
+    }
+    if (item.kind === "topic") {
+      if (beside !== null) state.moveTopic(item.id, beside);
       return;
     }
     if (item.kind === "workspace") {
