@@ -398,6 +398,7 @@ export class ProviderSessionManagerV2 extends Context.Service<
 
 interface LiveSessionEntry {
   readonly openedCwd: string | null;
+  readonly openedNetwork: string | null;
   readonly attachedThreadIds: ReadonlySet<ThreadId>;
   readonly lastDetachedThreadId?: ThreadId;
   readonly loadedProviderThreadKeyByThread: ReadonlyMap<ThreadId, string>;
@@ -4016,7 +4017,15 @@ export const layerWithOptions = (
                 // A session that is kept waits this once, then has a new connection.
                 existing?.internetAddressByThread.set(input.threadId, dead ? now : last);
               }
-              if (existing?.runtime.programReplaced && (yield* existing.runtime.programReplaced)) {
+              // A process stays on the VPN it started on. Shared ones have a session for each VPN.
+              const network = cwd === null ? null : yield* agentScope.networkOf(cwd);
+              const isOutdated =
+                existing !== undefined &&
+                ((!existing.supportsMultipleProviderThreads &&
+                  existing.openedNetwork !== network) ||
+                  (existing.runtime.programReplaced !== undefined &&
+                    (yield* existing.runtime.programReplaced)));
+              if (isOutdated) {
                 // Read again: a turn or activity can have changed the entry during the file check.
                 const latest = (yield* Ref.get(sessions)).get(key);
                 const openedElsewhere = [...(latest?.openScopes ?? [])].some(
@@ -4203,6 +4212,7 @@ export const layerWithOptions = (
                   .supportsMultipleProviderThreadsPerSession;
               const entry: LiveSessionEntry = {
                 openedCwd: cwd,
+                openedNetwork: network,
                 attachedThreadIds: new Set([input.threadId]),
                 loadedProviderThreadKeyByThread: new Map(),
                 mcpCredentialIdByThread:

@@ -19,6 +19,7 @@ import { resolveCommandPaths } from "@codepit/shared/shell";
 import * as NodeSocket from "@effect/platform-node/NodeSocket";
 import * as Context from "effect/Context";
 import * as SecureRandom from "effect/crypto/SecureRandom";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
@@ -144,6 +145,10 @@ export class Vpn extends Context.Service<
       input: CodepitVpnSetHostsInput,
     ) => Effect.Effect<CodepitVpnState, CodepitHostError>;
     readonly network: AgentNetworkShape;
+    /** Puts a command that only looks around inside each VPN's network. */
+    readonly insideEach: (
+      command: NetworkedCommand,
+    ) => Effect.Effect<ReadonlyArray<NetworkedCommand>>;
   }
 >()("codepit/codepit/Vpn") {}
 
@@ -574,7 +579,13 @@ const make = Effect.gen(function* () {
       if (event === null) return;
       switch (event.kind) {
         case "hold":
-          return yield* write("hold release\n");
+          // OpenVPN leaves its pause between attempts to whoever releases it. Without one, a server
+          // that says no gets hundreds of logins a second.
+          yield* Effect.sleep(Duration.seconds(event.seconds)).pipe(
+            Effect.andThen(write("hold release\n")),
+            Effect.forkScoped,
+          );
+          return;
         case "fatal":
           fatal = event.message;
           return;
@@ -636,7 +647,11 @@ const make = Effect.gen(function* () {
             return yield* change(id, {
               status: "connecting",
               address: null,
-              detail: silent ? "The VPN server isn't answering. Still trying…" : null,
+              detail: silent
+                ? "The VPN server isn't answering. Still trying…"
+                : event.reason === "auth-failure"
+                  ? "The VPN server refused the login. Still trying…"
+                  : null,
             });
           }
           return;
@@ -741,6 +756,12 @@ const make = Effect.gen(function* () {
     function* (cwd, command, options) {
       const id = yield* profileFor(cwd);
       if (id === null) return command;
+      if (options.offline === true) {
+        return yield* Effect.zip(requireTools, requireNetwork(id)).pipe(
+          Effect.map(([found, { pid }]) => VpnNetwork.joinNetwork(found, pid, command)),
+          Effect.orElseSucceed(() => command),
+        );
+      }
       const found = yield* requireTools;
       if (options.connect && !keptOff.has(id)) {
         yield* requireNetwork(id);
@@ -924,8 +945,12 @@ const make = Effect.gen(function* () {
     function* ({ folder, use }) {
       if (use.kind === "profile") yield* known("choose the VPN", use.id);
       const profileId = use.kind === "profile" ? use.id : null;
+      // Without the tools the choice is still saved, and the panel says what is missing.
+      const connectChosen =
+        profileId === null || "problem" in (yield* tools) ? Effect.void : connect(profileId);
       if (folder === null) {
         yield* save((before) => ({ ...before, defaultProfileId: profileId }));
+        yield* connectChosen;
         return yield* read;
       }
       if (!path.isAbsolute(folder)) {
@@ -939,6 +964,7 @@ const make = Effect.gen(function* () {
           ...(use.kind === "inherit" ? [] : [{ path: at, profileId }]),
         ],
       }));
+      yield* connectChosen;
       return yield* read;
     },
     Effect.mapError(problem("choose the VPN")),
@@ -985,7 +1011,19 @@ const make = Effect.gen(function* () {
     login,
     assign,
     setHosts,
-    network: { enter, reach, networkOf: profileFor },
+    network: {
+      enter,
+      reach,
+      networkOf: profileFor,
+      insiders: Effect.sync(() => [...networks.values()].map(({ pid }) => pid)),
+    },
+    insideEach: Effect.fn("Vpn.insideEach")(function* (command) {
+      const found = yield* SubscriptionRef.get(host);
+      if ("problem" in found) return [];
+      return [...networks.values()].map(({ pid }) =>
+        VpnNetwork.inspectNetwork(found, pid, command),
+      );
+    }),
   });
 });
 

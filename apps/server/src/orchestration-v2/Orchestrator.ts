@@ -111,6 +111,7 @@ import {
   threadPullRequestKeysEqual,
   legacyThreadPullRequestKey,
 } from "../sourceControl/threadPullRequests.ts";
+import { AgentScope } from "@codepit/shared/AgentScope";
 import * as KeyedLock from "@codepit/shared/KeyedLock";
 import { threadToolOverridesEqual } from "@codepit/shared/agentTools";
 import { modelSelectionsEqual } from "@codepit/shared/model";
@@ -1941,6 +1942,7 @@ function sessionsReleasedByFreshContext(
 }
 
 const FRESH_CONTEXT_DETACH_REASON = "Started a fresh session.";
+const VPN_DETACH_REASON = "The workspace's VPN changed.";
 
 function uniqueSessions(
   sessions: ReadonlyArray<OrchestrationV2ProviderSession>,
@@ -2073,6 +2075,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
   const providerSwitchService = yield* ProviderSwitchServiceV2;
   const serverSettings = yield* ServerSettings.ServerSettingsService;
   const runtimePolicy = yield* RuntimePolicyV2;
+  const agentScope = yield* AgentScope;
   // Dispatch records the checkpoint root. ProviderTurnStartService discovers the live folders after commit.
   const resolveCheckpointCwd = (thread: OrchestrationV2AppThread, modelSelection: ModelSelection) =>
     runtimePolicy
@@ -2166,25 +2169,63 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       ),
     );
 
-  const providerSessionIdFor = (input: {
+  // A shared process stays on the VPN it started on, so each VPN has a session of its own.
+  const sharedSessionIdFor = Effect.fnUntraced(function* (
+    thread: OrchestrationV2AppThread,
+    modelSelection: ModelSelection,
+  ) {
+    const cwd = yield* resolveCheckpointCwd(thread, modelSelection);
+    const network = cwd === null ? null : yield* agentScope.networkOf(cwd);
+    return idAllocator.derive.providerSession({
+      providerInstanceId: modelSelection.instanceId,
+      network: network ?? undefined,
+    });
+  });
+
+  const providerSessionIdFor = Effect.fnUntraced(function* (input: {
     readonly adapter: ProviderAdapter.ProviderAdapter["Service"];
-    readonly providerInstanceId: ProviderInstanceId;
-    readonly threadId: ThreadId;
-  }) =>
-    input.adapter.getCapabilities().pipe(
-      Effect.flatMap((capabilities) =>
-        capabilities.sessions.supportsMultipleProviderThreadsPerSession
-          ? Effect.succeed(
-              idAllocator.derive.providerSession({
-                providerInstanceId: input.providerInstanceId,
-              }),
-            )
-          : idAllocator.allocate.providerSession({
-              providerInstanceId: input.providerInstanceId,
-              threadId: input.threadId,
-            }),
-      ),
+    readonly thread: OrchestrationV2AppThread;
+    readonly modelSelection: ModelSelection;
+  }) {
+    const capabilities = yield* input.adapter.getCapabilities();
+    return capabilities.sessions.supportsMultipleProviderThreadsPerSession
+      ? yield* sharedSessionIdFor(input.thread, input.modelSelection)
+      : yield* idAllocator.allocate.providerSession({
+          providerInstanceId: input.modelSelection.instanceId,
+          threadId: input.thread.id,
+        });
+  });
+
+  /** The shared session a thread leaves because its folder changed VPNs, if it can leave now. */
+  const sessionLeftForVpn = Effect.fn("Orchestrator.sessionLeftForVpn")(function* (
+    projection: Pick<
+      OrchestrationV2ThreadProjection,
+      "thread" | "providerSessions" | "providerThreads"
+    >,
+    providerThread: OrchestrationV2ProviderThread | undefined,
+    modelSelection: ModelSelection,
+  ) {
+    const session = projection.providerSessions.find(
+      ({ id }) => id === providerThread?.providerSessionId,
     );
+    if (
+      session?.capabilities.sessions.supportsMultipleProviderThreadsPerSession !== true ||
+      session.providerInstanceId !== modelSelection.instanceId
+    ) {
+      return undefined;
+    }
+    const wanted = yield* sharedSessionIdFor(projection.thread, modelSelection);
+    const hostSession = idAllocator.derive.providerSession({
+      providerInstanceId: modelSelection.instanceId,
+    });
+    // An account switch gives a session an id that names no VPN; it stays where it is on the host.
+    if (session.id === wanted || (wanted === hostSession && !session.id.startsWith(hostSession))) {
+      return undefined;
+    }
+    return (yield* sessionHasBackgroundWork(session, projection.providerThreads))
+      ? undefined
+      : session;
+  });
 
   const makeEvent =
     /* This helper runs for individual orchestration events; the enclosing operation owns the span. */
@@ -3704,8 +3745,17 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             createdAt: now,
           })
           .pipe(mapQueuedStartError));
+      const sessionLeft = yield* sessionLeftForVpn(
+        projection,
+        queuedProviderThread,
+        queuedRun.modelSelection,
+      ).pipe(mapQueuedStartError);
+      if (sessionLeft !== undefined && !sessionsToDetach.includes(sessionLeft)) {
+        sessionsToDetach.push(sessionLeft);
+      }
       const providerSessionId =
         (!canResumeAcrossInstances &&
+        sessionLeft === undefined &&
         queuedProviderThread.providerSessionId !== null &&
         !switchPlan?.releaseProviderSessionIds.includes(queuedProviderThread.providerSessionId)
           ? queuedProviderThread.providerSessionId
@@ -3714,8 +3764,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           Effect.flatMap((adapter) =>
             providerSessionIdFor({
               adapter,
-              providerInstanceId: queuedRun.providerInstanceId,
-              threadId,
+              thread: projection.thread,
+              modelSelection: queuedRun.modelSelection,
             }),
           ),
           Effect.mapError(
@@ -8329,8 +8379,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         (yield* mapDispatchError(input.command)(
           providerSessionIdFor({
             adapter: targetAdapter,
-            providerInstanceId: input.modelSelection.instanceId,
-            threadId: input.command.threadId,
+            thread: input.projection.thread,
+            modelSelection: input.modelSelection,
           }),
         ));
       const targetProviderThreadBase: OrchestrationV2ProviderThread =
@@ -10367,6 +10417,10 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       (!isProviderSwitch || freshContext)
     ) {
       const reusableProviderThread = freshContext ? undefined : activeProviderThread;
+      const sessionLeft = yield* mapDispatchError(command)(
+        sessionLeftForVpn(projection, reusableProviderThread, modelSelection),
+      );
+      if (sessionLeft !== undefined) sessionsToDetach.push(sessionLeft);
       const adapter = yield* providerAdapters.get(modelSelection.instanceId).pipe(
         Effect.mapError(
           (cause) =>
@@ -10378,13 +10432,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         ),
       );
       const providerSessionId =
-        reusableProviderThread?.providerSessionId ??
+        (sessionLeft === undefined ? reusableProviderThread?.providerSessionId : undefined) ??
         (yield* mapDispatchError(command)(
-          providerSessionIdFor({
-            adapter,
-            providerInstanceId: modelSelection.instanceId,
-            threadId: command.threadId,
-          }),
+          providerSessionIdFor({ adapter, thread: projection.thread, modelSelection }),
         ));
       const providerThreadId =
         reusableProviderThread?.id ??
@@ -10708,6 +10758,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       }
       for (const session of sessionsToDetach) {
         if (session.id === providerSessionId) continue;
+        const detachReason =
+          session === sessionLeft ? VPN_DETACH_REASON : FRESH_CONTEXT_DETACH_REASON;
         yield* emitEvent({
           type: "provider-session.detached",
           threadId: command.threadId,
@@ -10717,7 +10769,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           payload: {
             providerSessionId: session.id,
             detachedAt: now,
-            reason: FRESH_CONTEXT_DETACH_REASON,
+            reason: detachReason,
           },
         });
         yield* Ref.update(effects, (existing) => [
@@ -10729,7 +10781,7 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             request: {
               type: "provider-session.detach",
               providerSessionId: session.id,
-              detail: FRESH_CONTEXT_DETACH_REASON,
+              detail: detachReason,
             },
           } satisfies PendingOrchestrationEffectV2,
         ]);
@@ -10828,14 +10880,18 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             yield* readProviderThreadsRetiredByCompaction(projection),
           )[0]
         : activeProviderThread;
+    const sessionLeft = yield* mapDispatchError(command)(
+      sessionLeftForVpn(projection, targetProviderThread, modelSelection),
+    );
+    if (sessionLeft !== undefined && !sessionsToDetach.includes(sessionLeft)) {
+      sessionsToDetach.push(sessionLeft);
+    }
     const providerSessionId =
-      (canResumeAcrossInstances ? undefined : targetProviderThread?.providerSessionId) ??
+      (canResumeAcrossInstances || sessionLeft !== undefined
+        ? undefined
+        : targetProviderThread?.providerSessionId) ??
       (yield* mapDispatchError(command)(
-        providerSessionIdFor({
-          adapter,
-          providerInstanceId: modelSelection.instanceId,
-          threadId: command.threadId,
-        }),
+        providerSessionIdFor({ adapter, thread: projection.thread, modelSelection }),
       ));
     const existingProviderSession = projection.providerSessions.find(
       (candidate) => candidate.id === providerSessionId,

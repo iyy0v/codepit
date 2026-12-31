@@ -1728,6 +1728,7 @@ export const makeMuseAdapter = Effect.fn("makeMuseAdapter")(function* (
           args: [],
           name: "muse",
           threadId: input.threadId,
+          cwd: input.runtimePolicy.cwd ?? undefined,
           env: environment,
         });
         // Finalizers run in reverse order: reap detached work after closing the host.

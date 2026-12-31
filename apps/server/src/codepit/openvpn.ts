@@ -131,7 +131,7 @@ export type OpenVpnChallenge =
     };
 
 export type OpenVpnEvent =
-  | { readonly kind: "hold" }
+  | { readonly kind: "hold"; readonly seconds: number }
   | {
       readonly kind: "ask-account";
       readonly challenge: Extract<OpenVpnChallenge, { kind: "static" }> | null;
@@ -153,7 +153,9 @@ const decodeBase64 = (text: string) => Buffer.from(text, "base64").toString("utf
 const encodeBase64 = (text: string) => Buffer.from(text, "utf8").toString("base64");
 
 export function parseManagementLine(line: string): OpenVpnEvent | null {
-  if (line.startsWith(">HOLD:")) return { kind: "hold" };
+  if (line.startsWith(">HOLD:")) {
+    return { kind: "hold", seconds: Number(/:(\d+)$/.exec(line)?.[1] ?? 0) };
+  }
   if (line.startsWith(">FATAL:")) return { kind: "fatal", message: line.slice(7) };
   if (line.startsWith(">STATE:")) {
     const [, name = "", reason = "", address = ""] = line.slice(7).split(",");

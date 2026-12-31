@@ -752,6 +752,7 @@ const openClient = Effect.fn("CopilotSdk.open")(function* (input: CopilotClientI
     args: [],
     name: "copilot",
     threadId: input.threadId,
+    cwd: input.cwd,
     env: input.environment,
   });
   const stopper = createScopeStopper(agentScope, unit);

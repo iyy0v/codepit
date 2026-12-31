@@ -731,6 +731,7 @@ export const make = Effect.gen(function* () {
         unit,
       };
     }),
+    networkOf: network.networkOf,
     oomKilled,
     stop,
     hold: (unit, pid) =>

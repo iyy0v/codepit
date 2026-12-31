@@ -532,6 +532,7 @@ export const makePiAdapter = Effect.fn("makePiAdapter")(function* (options: PiAd
             args: launch.args,
             name: "pi",
             threadId: input.threadId,
+            cwd,
             env: launch.env,
           });
           // Finalizers run in reverse order: reap detached work after terminating Pi.

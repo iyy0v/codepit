@@ -45,6 +45,7 @@ import {
 } from "../provider/Drivers/ClaudeSkills.ts";
 import { resolveAttachmentPath } from "../attachmentStore.ts";
 import * as ServerConfig from "../config.ts";
+import { AgentNetwork } from "../process/agentNetwork.ts";
 
 const CLAUDE_TIMEOUT_MS = 180_000;
 /** `--tools` takes bare names; patterns go in the allow list. */
@@ -139,6 +140,7 @@ export const makeClaudeTextGeneration = Effect.fn("makeClaudeTextGeneration")(fu
   ) => Effect.Effect<ClaudeModelCatalog> = Effect.succeed,
 ) {
   const commandSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+  const network = yield* AgentNetwork;
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const serverConfig = yield* ServerConfig.ServerConfig;
@@ -370,7 +372,12 @@ export const makeClaudeTextGeneration = Effect.fn("makeClaudeTextGeneration")(fu
         ],
         { env: claudeEnvironment },
       );
-      const command = ChildProcess.make(spawnCommand.command, spawnCommand.args, {
+      const launch = yield* network
+        .reach(cwd, spawnCommand, { connect: true })
+        .pipe(
+          Effect.mapError((cause) => normalizeCliError("claude", operation, cause, cause.detail)),
+        );
+      const command = ChildProcess.make(launch.command, launch.args, {
         env: claudeEnvironment,
         cwd: workingDirectory,
         shell: spawnCommand.shell,

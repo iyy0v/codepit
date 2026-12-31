@@ -58,7 +58,7 @@ const make = Effect.gen(function* () {
     const scoped =
       platform === "win32"
         ? undefined
-        : yield* agentScope.wrap({ ...command, name: "mcp", shared: true, env });
+        : yield* agentScope.wrap({ ...command, name: "mcp", shared: true, cwd, env });
     const child = scoped
       ? launch(scoped.command, scoped.args, {
           cwd,

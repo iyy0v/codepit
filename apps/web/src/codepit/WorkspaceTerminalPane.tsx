@@ -16,6 +16,7 @@ import {
   type CodepitWorkspace,
 } from "./codepitStore";
 import { useCodepitTerminalContext } from "./terminalToAgent";
+import { TerminalVpnNotice } from "./TerminalVpnNotice";
 
 export function WorkspaceTerminalPane(props: {
   readonly workspace: CodepitWorkspace;
@@ -33,7 +34,9 @@ export function WorkspaceTerminalPane(props: {
   const writeTerminal = useAtomCommand(terminalEnvironment.write, "terminal write");
   const ownerId = terminalOwnerId(workspace, tab);
   const threadRef = scopeThreadRef(workspace.environmentId, ownerId);
+  const closeTerminal = useAtomCommand(terminalEnvironment.close, "terminal close");
   const [exited, setExited] = useState(false);
+  const [restarting, setRestarting] = useState(false);
   const onAddTerminalContext = useCodepitTerminalContext(workspace);
   const cwd = tab.cwd ?? workspace.cwd;
 
@@ -65,6 +68,20 @@ export function WorkspaceTerminalPane(props: {
     writeTerminal,
   ]);
 
+  // Its viewer goes first, or it would report the closed shell as one that exited. It comes back to
+  // resume a running shell, so the new one has to be there.
+  const restart = async () => {
+    setRestarting(true);
+    const { environmentId } = workspace;
+    const terminal = { threadId: ownerId, terminalId: tab.terminalId };
+    const closed = await closeTerminal({ environmentId, input: terminal });
+    if (closed._tag === "Success") {
+      await openTerminal({ environmentId, input: { ...terminal, cwd } });
+    }
+    setRestarting(false);
+  };
+
+  if (restarting) return <div className="flex-1 bg-(--terminal-background)" />;
   if (exited) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
@@ -81,20 +98,29 @@ export function WorkspaceTerminalPane(props: {
   }
 
   return (
-    <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-(--terminal-background) px-3 py-2">
-      <TerminalViewport
-        advancedTypography={advancedTypography}
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <TerminalVpnNotice
         threadRef={threadRef}
-        threadId={ownerId}
         terminalId={tab.terminalId}
-        terminalLabel={tab.title}
         cwd={cwd}
-        onSessionExited={() => setExited(true)}
-        onAddTerminalContext={onAddTerminalContext}
-        autoFocus={props.autoFocus ?? true}
-        visible
-        keybindings={keybindings}
+        workspaceFolder={workspace.cwd}
+        onRestart={() => void restart()}
       />
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-(--terminal-background) px-3 py-2">
+        <TerminalViewport
+          advancedTypography={advancedTypography}
+          threadRef={threadRef}
+          threadId={ownerId}
+          terminalId={tab.terminalId}
+          terminalLabel={tab.title}
+          cwd={cwd}
+          onSessionExited={() => setExited(true)}
+          onAddTerminalContext={onAddTerminalContext}
+          autoFocus={props.autoFocus ?? true}
+          visible
+          keybindings={keybindings}
+        />
+      </div>
     </div>
   );
 }

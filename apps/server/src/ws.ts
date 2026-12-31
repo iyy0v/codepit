@@ -3422,7 +3422,7 @@ export const layerCodepitWsRpc = CodepitWsRpcGroup.toLayer(
       [WS_METHODS.codepitDockerAction]: (input) => runDockerAction(input).pipe(withRunner),
       [WS_METHODS.codepitDockerLogs]: (input) => readDockerLogs(input).pipe(withRunner),
       [WS_METHODS.codepitListPorts]: () =>
-        listListeningPorts().pipe(
+        listListeningPorts(vpn.insideEach).pipe(
           withRunner,
           Effect.provideService(FileSystem.FileSystem, fileSystem),
         ),

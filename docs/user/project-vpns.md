@@ -15,18 +15,27 @@ Codepit. On a machine without a screen, run the command the panel shows in a ter
 ## Set one up
 
 1. Open **VPN** in the tool rail on the right and import your `.ovpn` file.
-2. Pick it under **This workspace**, or under **Default for everything else** to use it everywhere.
-3. Open a terminal or start a Claude session. The VPN connects by itself and asks for your login,
-   including a one-time code if it uses one.
+2. Choose **Use here** next to it, or pick it under **Default for everything else** to use it
+   everywhere. It connects right away and asks for your login, including a one-time code if it uses
+   one.
 
-The choice covers every folder inside the workspace's folder, and its Git worktrees. Terminals,
-sessions and browser tabs that were already open keep the network they started with; open them again
-to switch.
+Importing or connecting a VPN isn't enough on its own: a workspace uses it only once you choose it
+there. The choice covers every folder inside the workspace's folder, and its Git worktrees.
 
-Git actions in Codepit, such as push, pull and pull requests, use the VPN too. So does the
+What was already open when you chose:
+
+- **Terminals** keep the network they started with. A bar above the terminal says so and offers
+  **Restart terminal**, which stops what is running in it.
+- **Chats** switch with your next message, whichever agent they use. If something the agent started
+  is still running, the chat switches once that has ended.
+- **Browser tabs** need to be opened again.
+
+Git actions in Codepit, such as push, pull and pull requests, use the VPN too, along with commit
+hooks and Git LFS. So does the
 [built-in browser](./browser.md): a project with a VPN always gets the browser that runs on the
 Codepit machine, also in the desktop app, with sign-ins of its own for each VPN. The same goes for
-the project's [databases](./databases.md), except those on the Codepit machine itself.
+the project's [databases](./databases.md), except those on the Codepit machine itself. Servers you
+start in a VPN terminal still open at `localhost`.
 
 ## Your login
 
@@ -42,14 +51,12 @@ drops they lose their network until it is back, and then carry on.
 
 If the VPN carries all traffic, the agent's own connection to its AI provider goes through it too.
 
-## What doesn't use the VPN yet
+## What doesn't use the VPN
 
-- Agents other than Claude
-- Docker containers
+- Docker containers, and downloading or building Docker images
 - The [email](./email.md) panel
-- Git LFS downloads while switching branches, and forges Codepit reaches without their command-line
-  tool, such as Bitbucket
-- The **Servers** panel, which doesn't list servers you start in a VPN terminal. They still open at
-  `localhost`.
+- Code hosts and issue trackers that Codepit reaches without a command-line tool, such as Bitbucket
+  and Jira
+- An OpenCode server you run yourself and connect Codepit to
 
 `sudo` doesn't work in a terminal that uses a VPN.
